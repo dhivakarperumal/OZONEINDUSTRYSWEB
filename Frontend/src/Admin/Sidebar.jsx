@@ -137,16 +137,22 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
             className={`flex items-center overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-white/20 transition-all ${
               collapsed
                 ? "mx-auto h-11 w-11 justify-center p-1"
-                : "h-12 w-full justify-start px-3 py-1.5"
+                : "h-12 w-full justify-start gap-3 px-3 py-1.5"
             }`}
           >
             <img
-              src={collapsed ? "/logo1.jpeg" : "/logo.png"}
+              src="/icon.jpeg"
               alt="Ozone Enterprises"
               className={`h-full object-contain ${
-                collapsed ? "w-full rounded-lg" : "w-auto max-w-full"
+                collapsed ? "w-full rounded-lg" : "w-9 shrink-0 rounded-lg"
               }`}
             />
+            {!collapsed && (
+              <span className="min-w-0 text-sm font-bold leading-tight text-[#081A59]">
+                <span className="block">Ozone</span>
+                <span className="block">Enterprises</span>
+              </span>
+            )}
           </Link>
 
           <button

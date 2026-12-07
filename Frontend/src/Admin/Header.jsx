@@ -322,15 +322,6 @@ const Header = ({ onMenuClick }) => {
             </button>
           </div>
 
-          {/* Public Site Link */}
-          <Link
-            to="/"
-            className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#081A59] shadow-xs transition hover:border-[#38B6FF] hover:bg-sky-50/60 md:inline-flex"
-          >
-            <span>View Site</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#38B6FF]" />
-          </Link>
-
           {/* Workspace Updates */}
           <div className="relative" ref={notifRef}>
             <button
