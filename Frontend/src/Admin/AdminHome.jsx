@@ -167,8 +167,13 @@ function AdminHome() {
       detail: `Across ${categoryBreakdown.length} product lines`,
       badge: "Active Catalog",
       icon: Package,
-      iconClass: "from-[#081A59] to-[#1D4ED8]",
-      badgeClass: "bg-sky-50 text-sky-700",
+      topBar: "from-[#081A59] via-[#1D4ED8] to-[#38B6FF]",
+      cardBg: "from-white via-white to-sky-50/80 border-sky-200/70 hover:border-sky-300",
+      iconClass: "from-[#081A59] to-[#1D4ED8] shadow-blue-900/20",
+      badgeClass: "bg-sky-50 text-[#081A59] ring-1 ring-sky-200/80",
+      dotClass: "bg-[#38B6FF]",
+      barColor: "bg-[#38B6FF]/35 group-hover:bg-[#1D4ED8]/70",
+      bars: [42, 68, 55, 86, 74, 100],
       to: "/products",
     },
     {
@@ -177,8 +182,13 @@ function AdminHome() {
       detail: "Best sellers & popular models",
       badge: "Top Picks",
       icon: Award,
-      iconClass: "from-[#059669] to-[#08C98B]",
-      badgeClass: "bg-emerald-50 text-emerald-700",
+      topBar: "from-[#059669] via-[#08C98B] to-[#34D399]",
+      cardBg: "from-white via-white to-emerald-50/80 border-emerald-200/70 hover:border-emerald-300",
+      iconClass: "from-[#059669] to-[#08C98B] shadow-emerald-700/20",
+      badgeClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80",
+      dotClass: "bg-[#08C98B]",
+      barColor: "bg-[#08C98B]/35 group-hover:bg-[#059669]/75",
+      bars: [50, 62, 78, 66, 90, 100],
       to: "/products",
     },
     {
@@ -187,8 +197,13 @@ function AdminHome() {
       detail: `${galleryItems.length} photos · ${reelsData.length} reels`,
       badge: "Media Assets",
       icon: Images,
-      iconClass: "from-[#0284C7] to-[#38B6FF]",
-      badgeClass: "bg-cyan-50 text-cyan-700",
+      topBar: "from-[#0284C7] via-[#38B6FF] to-[#22D3EE]",
+      cardBg: "from-white via-white to-cyan-50/80 border-cyan-200/70 hover:border-cyan-300",
+      iconClass: "from-[#0284C7] to-[#38B6FF] shadow-sky-600/20",
+      badgeClass: "bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/80",
+      dotClass: "bg-[#0284C7]",
+      barColor: "bg-cyan-400/40 group-hover:bg-cyan-600/75",
+      bars: [38, 56, 72, 84, 65, 95],
       to: "/gallery",
     },
     {
@@ -197,8 +212,13 @@ function AdminHome() {
       detail: "Nets, Doors, Blinds & UPVC",
       badge: "Core Lines",
       icon: Layers,
-      iconClass: "from-[#D97706] to-[#F59E0B]",
-      badgeClass: "bg-amber-50 text-amber-700",
+      topBar: "from-[#D97706] via-[#F59E0B] to-[#FBBF24]",
+      cardBg: "from-white via-white to-amber-50/80 border-amber-200/70 hover:border-amber-300",
+      iconClass: "from-[#D97706] to-[#F59E0B] shadow-amber-600/20",
+      badgeClass: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/80",
+      dotClass: "bg-amber-500",
+      barColor: "bg-amber-400/40 group-hover:bg-amber-500/80",
+      bars: [60, 80, 52, 92, 76, 88],
       to: "/fitment-systems",
     },
   ];
@@ -303,35 +323,63 @@ function AdminHome() {
               key={card.label}
               type="button"
               onClick={() => navigate(card.to)}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-lg"
+              className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left shadow-[0_6px_20px_rgba(8,26,89,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(8,26,89,0.09)]`}
             >
-              <div className="flex w-full items-start justify-between gap-3">
+              {/* Top Gradient Accent Bar */}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${card.topBar}`}
+              />
+
+              {/* Card Header */}
+              <div className="flex w-full items-center justify-between gap-3 pt-1">
                 <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${card.iconClass} text-white shadow-sm`}
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${card.iconClass} text-white shadow-md transition-transform duration-300 group-hover:scale-105`}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
+
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${card.badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${card.badgeClass}`}
                 >
+                  <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
                   {card.badge}
                 </span>
               </div>
 
-              <div className="mt-4 flex items-end justify-between gap-2">
+              {/* Metric & Mini Visual Bars */}
+              <div className="mt-5 flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
                     {card.label}
                   </p>
-                  <p className="mt-1 text-3xl font-black tracking-tight text-[#081A59] tabular-nums">
+                  <p className="mt-1 text-3xl font-black tracking-tight text-[#081A59] tabular-nums sm:text-[34px]">
                     {card.value}
                   </p>
-                  <p className="mt-1 text-xs font-medium text-slate-500">
-                    {card.detail}
-                  </p>
                 </div>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-400 transition group-hover:bg-[#081A59] group-hover:text-white">
-                  <ArrowUpRight className="h-4 w-4" />
+
+                <div
+                  aria-hidden="true"
+                  className="flex h-10 items-end gap-1 pb-1"
+                >
+                  {card.bars.map((height, idx) => (
+                    <span
+                      key={idx}
+                      style={{ height: `${height}%` }}
+                      className={`w-1.5 rounded-full transition-colors duration-300 ${card.barColor}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Footer Strip */}
+              <div className="mt-4 flex w-full items-center justify-between border-t border-slate-200/70 pt-3 text-xs">
+                <span className="truncate font-medium text-slate-500">
+                  {card.detail}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 font-bold text-[#081A59] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#059669]">
+                  View
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
               </div>
             </button>
