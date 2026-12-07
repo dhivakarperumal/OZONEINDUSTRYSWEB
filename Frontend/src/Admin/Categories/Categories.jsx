@@ -627,20 +627,6 @@ function Categories() {
         </section>
       ) : (
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
-                Category Directory
-              </h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-                {categories.length}
-              </span>
-            </div>
-            <p className="text-xs font-medium text-slate-500">
-              {categories.length} matching categor{categories.length === 1 ? "y" : "ies"}
-            </p>
-          </div>
-
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
@@ -648,7 +634,7 @@ function Categories() {
                   <th className="w-16 px-4 py-4 text-center text-white">S No</th>
                   <th className="px-4 py-4 text-white">Category</th>
                   <th className="px-4 py-4">Category ID</th>
-                  <th className="px-4 py-4">Hierarchy / Path</th>
+                
                   <th className="px-4 py-4">Status</th>
                   <th className="px-5 py-4 text-right text-white">Actions</th>
                 </tr>
@@ -681,9 +667,7 @@ function Categories() {
                           <p className="max-w-[220px] truncate text-sm font-bold text-[#081A59]">
                             {category.name}
                           </p>
-                          <p className="mt-0.5 max-w-[220px] truncate font-mono text-[11px] text-slate-400">
-                            /{category.slug}
-                          </p>
+                         
                         </div>
                       </div>
                     </td>
@@ -694,20 +678,7 @@ function Categories() {
                       </span>
                     </td>
 
-                    <td className="max-w-xs px-4 py-3.5">
-                      <p className="truncate text-xs font-semibold text-slate-600">
-                        {category.path || category.name}
-                      </p>
-                      {category.parentId ? (
-                        <span className="mt-1 inline-block rounded-md bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">
-                          Subcategory
-                        </span>
-                      ) : (
-                        <span className="mt-1 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                          Top-level
-                        </span>
-                      )}
-                    </td>
+                    
 
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span

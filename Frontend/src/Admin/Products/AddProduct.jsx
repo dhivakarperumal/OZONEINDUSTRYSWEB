@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   ImagePlus,
   Plus,
   Sparkles,
@@ -11,12 +9,6 @@ import {
 } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 
-const formTabs = [
-  { id: "basic", label: "Basic Information" },
-  { id: "details", label: "Features & Specs" },
-  { id: "uses", label: "Applications & Options" },
-  { id: "images", label: "Images & Badge" },
-];
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const colorOptions = [
   "White",
@@ -190,7 +182,6 @@ function ImageCollection({ label, entries, onAdd, onRemove, inputId, limit = 10 
 }
 
 function AddProduct({ product, categories, saving, onClose, onSave }) {
-  const [activeTab, setActiveTab] = useState("basic");
   const [name, setName] = useState(product?.name || "");
   const [slug, setSlug] = useState(product?.slug || "");
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
@@ -303,43 +294,34 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     setCustomColor("");
   };
 
-  const validate = ({ requireCover = false } = {}) => {
+  const validate = () => {
     if (!name.trim() || name.trim().length > 150) {
-      setActiveTab("basic");
       return "Product name is required and must be at most 150 characters.";
     }
     if (!slug.trim() || slug.trim().length > 180 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim())) {
-      setActiveTab("basic");
       return "Use a lowercase URL slug containing letters, numbers, and hyphens.";
     }
     if (!category.trim() || category.trim().length > 100) {
-      setActiveTab("basic");
       return "Choose or enter a category up to 100 characters.";
     }
     if (!shortDescription.trim() || shortDescription.trim().length > 500) {
-      setActiveTab("basic");
       return "Short description is required and must be at most 500 characters.";
     }
     if (!description.trim() || description.trim().length > 10000) {
-      setActiveTab("basic");
       return "Full description is required and must be at most 10000 characters.";
     }
     const filledSpecs = specifications.filter((item) => item.key.trim() || item.value.trim());
     if (filledSpecs.some((item) => !item.key.trim() || !item.value.trim())) {
-      setActiveTab("details");
       return "Complete or remove each specification row.";
     }
     const specKeys = filledSpecs.map((item) => item.key.trim().toLowerCase());
     if (new Set(specKeys).size !== specKeys.length) {
-      setActiveTab("details");
       return "Specification names must be unique.";
     }
-    if (requireCover && !coverFile && !product?.coverImage) {
-      setActiveTab("images");
+    if (!coverFile && !product?.coverImage) {
       return "A cover image is required.";
     }
     if (galleryEntries.length > 10 || additionalEntries.length > 10) {
-      setActiveTab("images");
       return "Use no more than 10 gallery and 10 additional images.";
     }
     return "";
@@ -347,7 +329,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const error = validate({ requireCover: true });
+    const error = validate();
     if (error) {
       setValidationError(error);
       return;
@@ -413,8 +395,6 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     );
   };
 
-  const tabIndex = formTabs.findIndex((tab) => tab.id === activeTab);
-
   return (
     <div className="mx-auto w-full max-w-[1100px] pb-5">
       <section
@@ -446,30 +426,10 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
           </button>
         </header>
 
-        <div className="hide-scrollbar flex gap-1 overflow-x-auto border-b border-slate-100 bg-slate-50/80 px-3 py-2 sm:px-5">
-          {formTabs.map((tab, index) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition sm:px-4 ${
-                activeTab === tab.id
-                  ? "bg-[#081A59] text-white shadow-sm"
-                  : "text-slate-500 hover:bg-white hover:text-[#081A59]"
-              }`}
-            >
-              <span className="mr-1.5 opacity-70">{index + 1}.</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
-          <div className="flex-1 p-5 sm:p-7">
-            {activeTab === "basic" && (
-              <div className="space-y-5">
+          <div className="flex-1 space-y-8 p-5 sm:p-7">
+              <section className="space-y-5 border-b border-slate-100 pb-7">
+                <h3 className="text-lg font-extrabold text-[#081A59]">Basic Information</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                     Product ID
@@ -547,10 +507,10 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                     className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
                 </label>
-              </div>
-            )}
+              </section>
 
-            {activeTab === "details" && (
+            <section className="space-y-5 border-b border-slate-100 pb-7">
+              <h3 className="text-lg font-extrabold text-[#081A59]">Features &amp; Specifications</h3>
               <div className="grid gap-7 lg:grid-cols-2">
                 <TextListEditor
                   label="Features"
@@ -610,9 +570,10 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                   </div>
                 </div>
               </div>
-            )}
+            </section>
 
-            {activeTab === "uses" && (
+            <section className="space-y-5 border-b border-slate-100 pb-7">
+              <h3 className="text-lg font-extrabold text-[#081A59]">Applications &amp; Options</h3>
               <div className="grid gap-7 lg:grid-cols-2">
                 <TextListEditor
                   label="Applications"
@@ -713,9 +674,10 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                   </div>
                 </div>
               </div>
-            )}
+            </section>
 
-            {activeTab === "images" && (
+            <section className="space-y-5">
+              <h3 className="text-lg font-extrabold text-[#081A59]">Images &amp; Badge</h3>
               <div className="space-y-7">
                 <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
                   <div>
@@ -816,7 +778,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                   </div>
                 </div>
               </div>
-            )}
+            </section>
 
             {validationError && (
               <p role="alert" className="mt-5 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
@@ -830,45 +792,13 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
               {product ? `Editing ${product.productId}` : "Product ID will be generated on save"}
             </p>
             <div className="flex gap-2">
-              {tabIndex > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(formTabs[tabIndex - 1].id)}
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
-              )}
-              {tabIndex < formTabs.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeTab === "basic") {
-                      const error = validate();
-                      if (error) {
-                        setValidationError(error);
-                        return;
-                      }
-                    }
-                    setValidationError("");
-                    setActiveTab(formTabs[tabIndex + 1].id);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102a78]"
-                >
-                  Continue
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] transition hover:bg-[#34D399] disabled:cursor-wait disabled:opacity-60"
-                >
-                  {saving ? "Saving product..." : product ? "Save changes" : "Create product"}
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] transition hover:bg-[#34D399] disabled:cursor-wait disabled:opacity-60"
+              >
+                {saving ? "Saving product..." : product ? "Save changes" : "Create product"}
+              </button>
               <button
                 type="button"
                 onClick={onClose}

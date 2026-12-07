@@ -7,7 +7,6 @@ import {
   UsersRound,
   BriefcaseBusiness,
   Images,
-  FolderTree,
   Mail,
   BarChart3,
   ExternalLink,
@@ -30,16 +29,9 @@ const navSections = [
         label: "Products",
         icon: Package,
         children: [
-          { path: "/admin/products", label: "Product Management" },
-          { path: "/products", label: "All Products" },
-          { path: "/fitment-systems", label: "Fitment Systems" },
-          { path: "/balcony-screens", label: "Balcony Screens" },
+          { path: "/admin/products", label: "All Products" },
+          { path: "/admin/categories", label: "Categories" },
         ],
-      },
-      {
-        path: "/admin/categories",
-        label: "Categories",
-        icon: FolderTree,
       },
       {
         path: "/admin/services",
