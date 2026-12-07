@@ -23,6 +23,7 @@ const pageTitles = {
   "/admin/profile": "Account Profile",
   "/admin/gallery": "Gallery Management",
   "/admin/products": "Product Management",
+  "/admin/products/new": "Add New Product",
   "/admin/categories": "Category Management",
   "/admin/services": "Service Management",
   "/products": "All Products",
@@ -132,6 +133,9 @@ const Header = ({ onMenuClick }) => {
   }, [showSearch, searchQuery]);
 
   const getPageTitle = () => {
+    if (/^\/admin\/products\/[^/]+\/edit$/.test(location.pathname)) {
+      return "Edit Product";
+    }
     if (pageTitles[location.pathname]) return pageTitles[location.pathname];
     for (const [path, title] of Object.entries(pageTitles)) {
       if (path !== "/admin" && location.pathname.startsWith(`${path}/`)) return title;

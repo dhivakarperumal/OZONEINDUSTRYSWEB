@@ -738,7 +738,6 @@ function Categories() {
         <CategoryForm
           key={formCategory?.id || "new-category"}
           category={formCategory}
-          allCategories={allCategories}
           saving={saving}
           onClose={() => {
             setFormOpen(false);

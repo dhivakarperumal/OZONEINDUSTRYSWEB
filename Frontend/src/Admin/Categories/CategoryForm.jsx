@@ -20,7 +20,6 @@ function createSlug(value) {
 function CategoryForm({ category, saving, onClose, onSave }) {
   const [name, setName] = useState(category?.name || "");
   const [slug, setSlug] = useState(category?.slug || "");
-  const [slugEdited, setSlugEdited] = useState(Boolean(category?.slug));
   const [description, setDescription] = useState(category?.description || "");
   const icon = category?.icon || "Package";
   const parentId = category?.parentId ? String(category.parentId) : "";
@@ -121,9 +120,9 @@ function CategoryForm({ category, saving, onClose, onSave }) {
         </header>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+          <div className="hide-scrollbar space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
             {/* Category ID & Status */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Category ID
@@ -134,89 +133,29 @@ function CategoryForm({ category, saving, onClose, onSave }) {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs font-bold text-slate-500 outline-none"
                 />
               </div>
-
-              <div>
-                <label
-                  htmlFor="category-status-select"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
-                >
-                  Status
-                </label>
-                <div className="relative">
-                  <select
-                    id="category-status-select"
-                    value={status}
-                    onChange={(event) => setStatus(event.target.value)}
-                    className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                </div>
-              </div>
             </div>
 
-            {/* Name & Slug */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="category-name-input"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
-                >
-                  Category Name
-                </label>
-                <input
-                  id="category-name-input"
-                  required
-                  maxLength={150}
-                  value={name}
-                  onChange={(event) => {
-                    const nextName = event.target.value;
-                    setName(nextName);
-                    if (!slugEdited) {
-                      setSlug(createSlug(nextName));
-                    }
-                  }}
-                  placeholder="e.g. Mosquito Nets"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label
-                    htmlFor="category-slug-input"
-                    className="text-xs font-bold uppercase tracking-wider text-slate-500"
-                  >
-                    URL Slug
-                  </label>
-                  {slugEdited && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSlugEdited(false);
-                        setSlug(createSlug(name));
-                      }}
-                      className="text-[11px] font-bold text-[#059669] hover:underline"
-                    >
-                      Auto-generate
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="category-slug-input"
-                  required
-                  maxLength={180}
-                  value={slug}
-                  onChange={(event) => {
-                    setSlugEdited(true);
-                    setSlug(event.target.value.toLowerCase());
-                  }}
-                  placeholder="e.g. mosquito-nets"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                />
-              </div>
+            {/* Category Name */}
+            <div>
+              <label
+                htmlFor="category-name-input"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Category Name
+              </label>
+              <input
+                id="category-name-input"
+                required
+                maxLength={150}
+                value={name}
+                onChange={(event) => {
+                  const nextName = event.target.value;
+                  setName(nextName);
+                  setSlug(createSlug(nextName));
+                }}
+                placeholder="e.g. Mosquito Nets"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              />
             </div>
 
             {/* Description */}
@@ -290,6 +229,27 @@ function CategoryForm({ category, saving, onClose, onSave }) {
                     JPG, PNG, or WebP · Max 5 MB
                   </p>
                 </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="category-status-select"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Status
+              </label>
+              <div className="relative">
+                <select
+                  id="category-status-select"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                  className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
             </div>
 

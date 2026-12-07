@@ -106,25 +106,14 @@ function ProductFormPage() {
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => navigate("/admin/products")}
-        disabled={saving}
-        className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to products
-      </button>
-      <AddProduct
-        key={product?.id || "new-product"}
-        product={product}
-        categories={categories}
-        saving={saving}
-        onClose={() => navigate("/admin/products")}
-        onSave={saveProduct}
-      />
-    </div>
+    <AddProduct
+      key={product?.id || "new-product"}
+      product={product}
+      categories={categories}
+      saving={saving}
+      onClose={() => navigate("/admin/products")}
+      onSave={saveProduct}
+    />
   );
 }
 
