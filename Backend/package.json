@@ -1,0 +1,21 @@
+{
+  "name": "ozone-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch index.js",
+    "start": "node index.js",
+    "db:create-users": "node scripts/create-users-table.js",
+    "db:migrate-user-id-uuid": "node scripts/migrate-user-id-uuid.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.26.1"
+  }
+}
