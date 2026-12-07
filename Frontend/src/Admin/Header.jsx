@@ -22,6 +22,7 @@ const pageTitles = {
   "/admin": "Dashboard Overview",
   "/admin/profile": "Account Profile",
   "/admin/gallery": "Gallery Management",
+  "/admin/reviews": "Reviews & Ratings",
   "/admin/products": "Product Management",
   "/admin/products/new": "Add New Product",
   "/admin/categories": "Category Management",

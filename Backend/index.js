@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import categoryRouter from "./src/routers/categoryRouter.js";
 import galleryRouter from "./src/routers/galleryRouter.js";
 import productRouter from "./src/routers/productRouter.js";
+import reviewRouter from "./src/routers/reviewRouter.js";
+import adminReviewRouter from "./src/routers/adminReviewRouter.js";
 import serviceRouter from "./src/routers/serviceRouter.js";
 import userRouter from "./src/routers/userRouter.js";
 
@@ -21,6 +23,8 @@ app.use("/api/users", userRouter);
 app.use("/api/admin/categories", categoryRouter);
 app.use("/api/admin/gallery", galleryRouter);
 app.use("/api/admin/products", productRouter);
+app.use("/api/reviews", reviewRouter);
+app.use("/api/admin/reviews", adminReviewRouter);
 app.use("/api/admin/services", serviceRouter);
 
 app.get("/api/health", (_request, response) => {

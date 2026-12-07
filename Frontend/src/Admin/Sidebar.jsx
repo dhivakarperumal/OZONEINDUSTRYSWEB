@@ -22,6 +22,7 @@ import {
   Info,
   Download,
   CircleHelp,
+  Star,
 } from "lucide-react";
 
 const navSections = [
@@ -69,6 +70,7 @@ const navSections = [
         children: [
           { path: "/contact?from=customers", label: "Customer Enquiries", icon: MessagesSquare },
           { path: "/about", label: "About Ozone", icon: Info },
+          { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },
       { path: "/quote?from=enquiry", label: "Quick Enquiry", icon: Mail },
