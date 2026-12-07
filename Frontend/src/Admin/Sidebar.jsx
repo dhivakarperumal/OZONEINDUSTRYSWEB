@@ -20,9 +20,7 @@ import {
 const navSections = [
   {
     title: "Overview",
-    items: [
-      { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    ],
+    items: [{ path: "/admin", label: "Dashboard", icon: LayoutDashboard }],
   },
   {
     title: "Catalog & Solutions",
@@ -85,15 +83,20 @@ const navSections = [
   },
 ];
 
+const normalizePath = (value) => value.replace(/\/+$/, "") || "/";
+
 const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
   const location = useLocation();
 
   const isPathActive = (path) => {
-    const [pathname, query = ""] = path.split("?");
+    const [rawPathname, query = ""] = path.split("?");
+    const currentPathname = normalizePath(location.pathname);
+    const targetPathname = normalizePath(rawPathname);
+
     if (query) {
-      return location.pathname === pathname && location.search === `?${query}`;
+      return currentPathname === targetPathname && location.search === `?${query}`;
     }
-    return location.pathname === pathname;
+    return currentPathname === targetPathname && !location.search;
   };
 
   const [openMenu, setOpenMenu] = useState(() => {
@@ -103,7 +106,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
       );
       if (match) return match.label;
     }
-    return "Products";
+    return null;
   });
 
   return (
@@ -188,28 +191,44 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                             if (collapsed) onToggleCollapse();
                             setOpenMenu(isOpenMenu ? null : item.label);
                           }}
-                          className={`group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all duration-200 ${
-                            isActive || isOpenMenu
-                              ? "bg-white/[0.09] text-white"
-                              : "text-blue-100/75 hover:bg-white/[0.06] hover:text-white"
+                          className={`group relative flex w-full items-center rounded-xl border py-2.5 text-left transition-all duration-200 ${
+                            collapsed ? "justify-center px-2" : "gap-3 px-3"
+                          } ${
+                            isActive
+                              ? "border-[#08C98B]/40 bg-gradient-to-r from-[#08C98B]/20 via-[#08C98B]/10 to-white/[0.04] text-white shadow-[0_6px_18px_rgba(8,201,139,0.14)]"
+                              : isOpenMenu
+                                ? "border-white/10 bg-white/[0.07] text-white"
+                                : "border-transparent text-blue-100/75 hover:border-white/[0.06] hover:bg-white/[0.05] hover:text-white"
                           }`}
                         >
-                          <Icon
-                            className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                          {isActive && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#08C98B] shadow-[0_0_10px_#08C98B]"
+                            />
+                          )}
+
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
                               isActive
-                                ? "text-[#08C98B]"
-                                : "text-blue-200/70 group-hover:text-white"
+                                ? "bg-[#08C98B] text-[#04241C] shadow-sm shadow-emerald-950/30"
+                                : isOpenMenu
+                                  ? "bg-white/10 text-white"
+                                  : "bg-white/[0.04] text-blue-200/75 group-hover:bg-white/10 group-hover:text-white"
                             }`}
-                          />
+                          >
+                            <Icon className="h-[17px] w-[17px]" />
+                          </span>
+
                           {!collapsed && (
                             <>
                               <span className="flex-1 text-[13px] font-semibold tracking-wide">
                                 {item.label}
                               </span>
                               {isOpenMenu ? (
-                                <ChevronDown className="h-4 w-4 shrink-0 text-blue-200/60" />
+                                <ChevronDown className="h-4 w-4 shrink-0 text-blue-200/70" />
                               ) : (
-                                <ChevronRight className="h-4 w-4 shrink-0 text-blue-200/60" />
+                                <ChevronRight className="h-4 w-4 shrink-0 text-blue-200/50 transition-transform group-hover:translate-x-0.5" />
                               )}
                             </>
                           )}
@@ -217,7 +236,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
 
                         {!collapsed && (
                           <div
-                            className={`ml-4 space-y-1 overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ${
+                            className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ${
                               isOpenMenu
                                 ? "max-h-72 py-1 opacity-100"
                                 : "max-h-0 opacity-0"
@@ -230,16 +249,16 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                                   key={child.path}
                                   to={child.path}
                                   onClick={() => isOpen && onClose()}
-                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all ${
                                     isChildActive
-                                      ? "bg-[#08C98B]/15 text-[#6EE7B7]"
-                                      : "text-blue-100/70 hover:bg-white/[0.06] hover:text-white"
+                                      ? "bg-[#08C98B]/20 font-semibold text-white ring-1 ring-[#08C98B]/40"
+                                      : "font-medium text-blue-100/70 hover:bg-white/[0.06] hover:text-white"
                                   }`}
                                 >
                                   <span
-                                    className={`h-1.5 w-1.5 rounded-full ${
+                                    className={`h-1.5 w-1.5 rounded-full transition-all ${
                                       isChildActive
-                                        ? "bg-[#08C98B]"
+                                        ? "bg-[#08C98B] shadow-[0_0_8px_#08C98B]"
                                         : "bg-blue-200/35"
                                     }`}
                                   />
@@ -258,24 +277,42 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                       key={item.label}
                       to={item.path}
                       title={collapsed ? item.label : undefined}
+                      aria-current={isActive ? "page" : undefined}
                       onClick={() => isOpen && onClose()}
-                      className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition-all duration-200 ${
+                      className={`group relative flex items-center rounded-xl border py-2.5 transition-all duration-200 ${
+                        collapsed ? "justify-center px-2" : "gap-3 px-3"
+                      } ${
                         isActive
-                          ? "bg-gradient-to-r from-[#08C98B] to-[#059669] text-white shadow-lg shadow-emerald-950/30"
-                          : "text-blue-100/75 hover:bg-white/[0.06] hover:text-white"
+                          ? "border-[#08C98B]/45 bg-gradient-to-r from-[#08C98B]/25 via-[#08C98B]/12 to-white/[0.05] text-white shadow-[0_8px_22px_rgba(8,201,139,0.18)]"
+                          : "border-transparent text-blue-100/75 hover:border-white/[0.06] hover:bg-white/[0.05] hover:text-white"
                       }`}
                     >
-                      <Icon
-                        className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#08C98B] shadow-[0_0_12px_#08C98B]"
+                        />
+                      )}
+
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
                           isActive
-                            ? "text-white"
-                            : "text-blue-200/70 group-hover:text-white"
+                            ? "bg-[#08C98B] text-[#04241C] shadow-md shadow-emerald-950/30"
+                            : "bg-white/[0.04] text-blue-200/75 group-hover:bg-white/10 group-hover:text-white"
                         }`}
-                      />
+                      >
+                        <Icon className="h-[17px] w-[17px]" />
+                      </span>
+
                       {!collapsed && (
-                        <span className="flex-1 text-[13px] font-semibold tracking-wide">
-                          {item.label}
-                        </span>
+                        <>
+                          <span className="flex-1 text-[13px] font-semibold tracking-wide">
+                            {item.label}
+                          </span>
+                          {isActive && (
+                            <span className="h-2 w-2 rounded-full bg-[#08C98B] shadow-[0_0_8px_#08C98B]" />
+                          )}
+                        </>
                       )}
                     </Link>
                   );
