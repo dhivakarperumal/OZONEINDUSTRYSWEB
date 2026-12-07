@@ -1,13 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  CalendarDays,
+  ChevronDown,
   Eye,
   FileText,
+  IndianRupee,
+  LayoutGrid,
+  List,
   LoaderCircle,
   Plus,
   Printer,
+  RefreshCw,
   Search,
+  ShieldAlert,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -45,6 +53,8 @@ export default function QuotationsList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [periodFilter, setPeriodFilter] = useState("All");
+  const [viewMode, setViewMode] = useState("table");
   const [viewingQuotation, setViewingQuotation] = useState(null);
   const [printQuotation, setPrintQuotation] = useState(null);
 
@@ -59,45 +69,89 @@ export default function QuotationsList() {
     };
   }, [printQuotation]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadQuotations() {
-      setLoading(true);
-      setError("");
-      try {
-        const { data } = await api.get("/api/admin/saved-quotations");
-        if (!Array.isArray(data?.quotations)) {
-          throw new Error("The quotations response was invalid.");
-        }
-        if (!cancelled) setQuotations(data.quotations);
-      } catch (requestError) {
-        if (!cancelled) {
-          setError(requestError.message || "Could not load quotations.");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+  const loadQuotations = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await api.get("/api/admin/saved-quotations");
+      if (!Array.isArray(data?.quotations)) {
+        throw new Error("The quotations response was invalid.");
       }
+      setQuotations(data.quotations);
+    } catch (requestError) {
+      setError(requestError.message || "Could not load quotations.");
+    } finally {
+      setLoading(false);
     }
-
-    void loadQuotations();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  const handlePrint = async (quotation) => {
+    try {
+      const { data } = await api.get("/api/admin/document-profile");
+      if (!data?.profile || typeof data.profile !== "object") {
+        throw new Error("The business document profile response was invalid.");
+      }
+
+      setPrintQuotation({
+        ...quotation,
+        profileSnapshot: {
+          ...quotation.profileSnapshot,
+          logoUrl: data.profile.logoUrl || "",
+        },
+      });
+    } catch (requestError) {
+      toast.error(requestError.message || "Could not load the business logo.");
+    }
+  };
+
+  useEffect(() => {
+    void Promise.resolve().then(loadQuotations);
+  }, [loadQuotations]);
+
+  const currentMonthPrefix = useMemo(() => new Date().toISOString().slice(0, 7), []);
 
   const filteredQuotations = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return quotations;
-    return quotations.filter((quotation) =>
-      [
-        quotation.quoteNumber,
-        quotation.customerName,
-        quotation.customerMobile,
-        quotation.customerEmail,
-      ].some((value) => String(value || "").toLowerCase().includes(query)),
-    );
-  }, [quotations, search]);
+    return quotations.filter((quotation) => {
+      const matchesPeriod =
+        periodFilter === "All" ||
+        (periodFilter === "ThisMonth" &&
+          String(quotation.issueDate || "").startsWith(currentMonthPrefix));
+      const matchesQuery =
+        !query ||
+        [
+          quotation.quoteNumber,
+          quotation.customerName,
+          quotation.customerMobile,
+          quotation.customerEmail,
+        ].some((value) => String(value || "").toLowerCase().includes(query));
+      return matchesPeriod && matchesQuery;
+    });
+  }, [currentMonthPrefix, periodFilter, quotations, search]);
+
+  const totalValue = useMemo(
+    () =>
+      quotations.reduce(
+        (sum, quotation) => sum + (Number(quotation.totalAmount) || 0),
+        0,
+      ),
+    [quotations],
+  );
+
+  const thisMonthCount = useMemo(
+    () =>
+      quotations.filter((quotation) =>
+        String(quotation.issueDate || "").startsWith(currentMonthPrefix),
+      ).length,
+    [currentMonthPrefix, quotations],
+  );
+
+  const hasFilters = Boolean(search.trim() || periodFilter !== "All");
+
+  const resetFilters = () => {
+    setSearch("");
+    setPeriodFilter("All");
+  };
 
   const handleDelete = async (quotation) => {
     if (!window.confirm(`Delete ${quotation.quoteNumber}? This cannot be undone.`)) {
@@ -115,6 +169,45 @@ export default function QuotationsList() {
     }
   };
 
+  const summaryCards = [
+    {
+      label: "Total Quotations",
+      value: quotations.length.toLocaleString(),
+      subtitle: `${filteredQuotations.length} matching current view`,
+      badge: "Records",
+      icon: FileText,
+      cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+      glowClass: "bg-[#38B6FF]/35",
+      dotClass: "bg-[#38B6FF]",
+      onClick: () => setPeriodFilter("All"),
+      selected: periodFilter === "All",
+    },
+    {
+      label: "Combined Value",
+      value: formatMoney(totalValue),
+      subtitle: "Total quoted value",
+      badge: "Total",
+      icon: IndianRupee,
+      cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+      glowClass: "bg-emerald-200/30",
+      dotClass: "bg-[#6EE7B7]",
+      onClick: () => setPeriodFilter("All"),
+      selected: false,
+    },
+    {
+      label: "This Month",
+      value: thisMonthCount.toLocaleString(),
+      subtitle: "Created in current month",
+      badge: "Recent",
+      icon: CalendarDays,
+      cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
+      glowClass: "bg-amber-200/30",
+      dotClass: "bg-amber-200",
+      onClick: () => setPeriodFilter("ThisMonth"),
+      selected: periodFilter === "ThisMonth",
+    },
+  ];
+
   return (
     <>
       <style>{`
@@ -125,141 +218,427 @@ export default function QuotationsList() {
           .quotation-print { display: block !important; position: absolute; inset: 0; width: 100%; max-width: none !important; margin: 0 !important; padding: 0 !important; }
         }
       `}</style>
-      <div className="print:hidden">
-      <div className="mb-6 flex flex-col justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] p-5 text-white shadow-lg sm:flex-row sm:items-center sm:p-7">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
-            <FileText className="h-4 w-4" />
-            Sales · Quotations
-          </div>
-          <h1 className="text-2xl font-black sm:text-3xl">Quotations</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
-            View and manage quotations created in the new quotation workflow.
-          </p>
-        </div>
-        <Link
-          to="/admin/quote"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-4 py-3 text-sm font-extrabold text-[#04241C] shadow-md transition hover:bg-emerald-300"
-        >
-          <Plus className="h-4 w-4" />
-          Add New Quotation
-        </Link>
-      </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
-        >
-          {error}
-        </div>
-      )}
+      <div className="space-y-6 pb-6 print:hidden">
+        {/* Hero Banner */}
+        <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-6 text-white shadow-[0_18px_45px_rgba(8,26,89,0.16)] sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-14 -top-16 -z-10 h-56 w-56 rounded-full bg-[#38B6FF]/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 left-1/3 -z-10 h-56 w-56 rounded-full bg-[#08C98B]/20 blur-3xl"
+          />
 
-      {loading ? (
-        <div className="flex min-h-48 items-center justify-center text-[#081A59]">
-          <LoaderCircle className="h-7 w-7 animate-spin" />
-        </div>
-      ) : (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div>
-              <h2 className="text-base font-extrabold text-[#081A59]">
-                Saved quotations
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {quotations.length} saved quotation{quotations.length === 1 ? "" : "s"}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
+                <Sparkles className="h-3.5 w-3.5" />
+                Sales · Quotations
+              </span>
+              <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Quotations
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
+                View, preview, print, and manage Ozone Enterprises quotations created in the new quotation workflow.
               </p>
             </div>
-            <label className="relative block w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search number or customer"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-emerald-500"
-              />
-            </label>
-          </div>
 
-          {filteredQuotations.length === 0 ? (
-            <div className="px-5 py-12 text-center">
-              <FileText className="mx-auto h-10 w-10 text-slate-300" />
-              <p className="mt-3 text-sm font-bold text-slate-600">
-                {search ? "No matching quotations." : "No quotations saved yet."}
-              </p>
-              {!search && (
-                <Link
-                  to="/admin/quote"
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#081A59] px-4 py-2 text-xs font-bold text-white"
-                >
-                  <Plus className="h-4 w-4" />
-                  Create the first quotation
-                </Link>
-              )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void loadQuotations()}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                <span>Refresh</span>
+              </button>
+              <Link
+                to="/admin/quote"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.5} />
+                <span>Add New Quotation</span>
+              </Link>
             </div>
-          ) : (
+          </div>
+        </section>
+
+        {/* Rich Gradient Summary Cards */}
+        <section
+          aria-label="Quotation summary"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        >
+          {summaryCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={card.onClick}
+                className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                  card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+                />
+                <Icon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
+                />
+
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                    <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+                    {card.badge}
+                  </span>
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
+                    {card.label}
+                  </p>
+                  <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+                    {card.value}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
+        {/* Standalone Filter & Search Bar */}
+        <section
+          aria-label="Search and filter quotations"
+          className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center sm:justify-between"
+        >
+          {/* Left: Search */}
+          <label className="relative block w-full sm:w-80">
+            <span className="sr-only">Search quotations</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search quote no., customer, mobile..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-8 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </label>
+
+          {/* Right: Period Select, Reset & View Switch */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-3.5 w-3.5" />
+                Reset
+              </button>
+            )}
+
+            <label className="relative block">
+              <span className="sr-only">Filter by period</span>
+              <select
+                value={periodFilter}
+                onChange={(event) => setPeriodFilter(event.target.value)}
+                aria-label="Filter by period"
+                className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              >
+                <option value="All">All Time</option>
+                <option value="ThisMonth">This Month</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            </label>
+
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                aria-label="Table view"
+                title="Table view"
+                className={`rounded-lg p-1.5 transition ${
+                  viewMode === "table"
+                    ? "bg-white text-[#081A59] shadow-xs"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <List className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-label="Card view"
+                title="Card view"
+                className={`rounded-lg p-1.5 transition ${
+                  viewMode === "grid"
+                    ? "bg-white text-[#081A59] shadow-xs"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Content */}
+        {error ? (
+          <section
+            role="alert"
+            className="flex flex-col items-center rounded-2xl border border-rose-100 bg-white px-6 py-16 text-center shadow-sm"
+          >
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+              <ShieldAlert className="h-7 w-7" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-800">Could not load quotations</h2>
+            <p className="mt-1 max-w-md text-sm text-slate-500">{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadQuotations()}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102E7A]"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Retry
+            </button>
+          </section>
+        ) : loading && quotations.length === 0 ? (
+          <div
+            role="status"
+            className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white text-sm font-semibold text-slate-500"
+          >
+            <LoaderCircle className="h-7 w-7 animate-spin text-[#08C98B]" />
+            <span>Loading saved quotations...</span>
+          </div>
+        ) : filteredQuotations.length === 0 ? (
+          <section className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white px-6 py-16 text-center shadow-sm">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <FileText className="h-7 w-7" />
+            </span>
+            <h2 className="mt-4 text-base font-bold text-[#081A59]">
+              {hasFilters ? "No matching quotations" : "No quotations saved yet"}
+            </h2>
+            <p className="mt-1 max-w-sm text-sm text-slate-500">
+              {hasFilters
+                ? "Try adjusting your search or resetting the period filter."
+                : "Create your first quotation to view details and generate printable PDF copies."}
+            </p>
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+              >
+                Reset filters
+              </button>
+            ) : (
+              <Link
+                to="/admin/quote"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-sm transition hover:bg-[#34D399]"
+              >
+                <Plus className="h-4 w-4" />
+                Create the First Quotation
+              </Link>
+            )}
+          </section>
+        ) : viewMode === "grid" ? (
+          <section
+            aria-label="Quotation cards"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {filteredQuotations.map((quotation, index) => {
+              const itemCount = (quotation.items || []).length;
+              return (
+                <article
+                  key={quotation.id}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-[#081A59]">
+                          S No. {index + 1} · {quotation.quoteNumber}
+                        </span>
+                        <h3 className="mt-2 truncate text-base font-extrabold text-[#081A59]">
+                          {quotation.customerName}
+                        </h3>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {quotation.customerMobile || quotation.customerEmail || "No contact"}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-[#059669] ring-1 ring-emerald-200/80 tabular-nums">
+                        {formatMoney(quotation.totalAmount)}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1 font-medium">
+                        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                        {formatDate(quotation.issueDate)}
+                      </span>
+                      <span className="font-semibold text-[#081A59]">
+                        {itemCount} line item{itemCount === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setViewingQuotation(quotation)}
+                      aria-label={`View ${quotation.quoteNumber}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handlePrint(quotation)}
+                      aria-label={`Print ${quotation.quoteNumber}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-emerald-300 hover:bg-emerald-50"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                      Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(quotation)}
+                      aria-label={`Delete ${quotation.quoteNumber}`}
+                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        ) : (
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
+                  Saved Quotations
+                </h2>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                  {filteredQuotations.length}
+                </span>
+              </div>
+              <p className="text-xs font-medium text-slate-500">
+                Inspect full line items or print A4 customer quotations.
+              </p>
+            </div>
+
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Quotation no.</th>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3">Customer</th>
-                    <th className="px-5 py-3">Items</th>
-                    <th className="px-5 py-3 text-right">Amount</th>
-                    <th className="px-5 py-3 text-right">Action</th>
+              <table className="w-full min-w-[820px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                    <th scope="col" className="w-16 px-4 py-4 text-center text-white">
+                      S No
+                    </th>
+                    <th scope="col" className="px-4 py-4 text-white">
+                      Quotation No.
+                    </th>
+                    <th scope="col" className="px-4 py-4">
+                      Date
+                    </th>
+                    <th scope="col" className="px-4 py-4">
+                      Customer
+                    </th>
+                    <th scope="col" className="px-4 py-4">
+                      Items
+                    </th>
+                    <th scope="col" className="px-4 py-4 text-right">
+                      Amount
+                    </th>
+                    <th scope="col" className="px-5 py-4 text-right text-white">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredQuotations.map((quotation) => (
-                    <tr key={quotation.id} className="hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-[#081A59]">
-                        {quotation.quoteNumber}
+                  {filteredQuotations.map((quotation, index) => (
+                    <tr
+                      key={quotation.id}
+                      className="text-sm text-slate-700 transition hover:bg-slate-50/80"
+                    >
+                      <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-bold text-slate-500 tabular-nums">
+                        {index + 1}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
+                          {quotation.quoteNumber}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 text-xs font-medium text-slate-600">
+                        <CalendarDays className="mr-1 inline h-3.5 w-3.5 text-slate-400" />
                         {formatDate(quotation.issueDate)}
                       </td>
-                      <td className="px-5 py-4">
-                        <p className="font-bold text-slate-800">{quotation.customerName}</p>
+                      <td className="px-4 py-4">
+                        <p className="font-bold text-[#081A59]">{quotation.customerName}</p>
                         <p className="mt-0.5 text-xs text-slate-500">
                           {quotation.customerMobile || quotation.customerEmail || "—"}
                         </p>
                       </td>
-                      <td className="px-5 py-4 text-slate-600">
-                        {(quotation.items || []).length} line item
-                        {(quotation.items || []).length === 1 ? "" : "s"}
+                      <td className="px-4 py-4 text-xs font-semibold text-slate-600">
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                          {(quotation.items || []).length} line item
+                          {(quotation.items || []).length === 1 ? "" : "s"}
+                        </span>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right font-extrabold text-slate-800">
+                      <td className="whitespace-nowrap px-4 py-4 text-right font-extrabold text-[#081A59] tabular-nums">
                         {formatMoney(quotation.totalAmount)}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setViewingQuotation(quotation)}
                             title="View quotation"
                             aria-label={`View ${quotation.quoteNumber}`}
-                            className="rounded-lg border border-slate-200 p-2 text-[#081A59] hover:border-emerald-300 hover:bg-emerald-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                            View
                           </button>
                           <button
                             type="button"
-                            onClick={() => setPrintQuotation(quotation)}
+                            onClick={() => void handlePrint(quotation)}
                             title="Print quotation"
                             aria-label={`Print ${quotation.quoteNumber}`}
-                            className="rounded-lg border border-slate-200 p-2 text-[#081A59] hover:border-emerald-300 hover:bg-emerald-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-emerald-300 hover:bg-emerald-50"
                           >
-                            <Printer className="h-4 w-4" />
+                            <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                            Print
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDelete(quotation)}
                             title="Delete quotation"
                             aria-label={`Delete ${quotation.quoteNumber}`}
-                            className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                            className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -268,14 +647,13 @@ export default function QuotationsList() {
                 </tbody>
               </table>
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
       </div>
 
       {viewingQuotation && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6 print:hidden"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-6 print:hidden"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setViewingQuotation(null);
           }}
@@ -284,83 +662,118 @@ export default function QuotationsList() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="quotation-view-title"
-            className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
           >
-            <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
-              <div>
-                <h2 id="quotation-view-title" className="text-lg font-extrabold text-[#081A59]">
-                  Quotation details
-                </h2>
-                <p className="mt-1 font-mono text-xs font-bold text-slate-500">
+            <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-300">
+                  <FileText className="h-3.5 w-3.5" />
                   {viewingQuotation.quoteNumber}
                 </p>
+                <h2 id="quotation-view-title" className="mt-1 truncate text-lg font-extrabold">
+                  Quotation Details · {viewingQuotation.customerName}
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingQuotation(null)}
                 aria-label="Close quotation details"
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+                className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </header>
 
-            <div className="space-y-5 p-5">
-              <section className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-5 overflow-y-auto p-5 sm:p-6">
+              <section className="grid gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Customer</p>
-                  <p className="mt-1 font-bold text-slate-800">{viewingQuotation.customerName}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Customer
+                  </p>
+                  <p className="mt-1 font-bold text-[#081A59]">{viewingQuotation.customerName}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Quotation date</p>
-                  <p className="mt-1 text-slate-800">{formatDate(viewingQuotation.issueDate)}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Quotation Date
+                  </p>
+                  <p className="mt-1 font-medium text-slate-800">
+                    {formatDate(viewingQuotation.issueDate)}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Valid until</p>
-                  <p className="mt-1 text-slate-800">{validUntilDate(viewingQuotation)}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Valid Until
+                  </p>
+                  <p className="mt-1 font-medium text-slate-800">
+                    {validUntilDate(viewingQuotation)}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Mobile</p>
-                  <p className="mt-1 text-slate-800">{viewingQuotation.customerMobile || "—"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Mobile
+                  </p>
+                  <p className="mt-1 font-medium text-slate-800">
+                    {viewingQuotation.customerMobile || "—"}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Email</p>
-                  <p className="mt-1 break-all text-slate-800">{viewingQuotation.customerEmail || "—"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Email
+                  </p>
+                  <p className="mt-1 break-all font-medium text-[#059669]">
+                    {viewingQuotation.customerEmail || "—"}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-500">Customer GST</p>
-                  <p className="mt-1 text-slate-800">{viewingQuotation.customerGstNo || "—"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Customer GST
+                  </p>
+                  <p className="mt-1 font-mono text-xs font-bold text-slate-700">
+                    {viewingQuotation.customerGstNo || "—"}
+                  </p>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <p className="text-xs font-bold uppercase text-slate-500">Address</p>
-                  <p className="mt-1 whitespace-pre-line text-slate-800">{viewingQuotation.customerAddress || "—"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Address
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-slate-700">
+                    {viewingQuotation.customerAddress || "—"}
+                  </p>
                 </div>
               </section>
 
-              <section className="overflow-x-auto rounded-xl border border-slate-200">
+              <section className="overflow-x-auto rounded-2xl border border-slate-200/80">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-3 py-2">Item</th>
-                      <th className="px-3 py-2">Dimensions (cm)</th>
-                      <th className="px-3 py-2">Quantity</th>
-                      <th className="px-3 py-2">Area (sq.ft)</th>
-                      <th className="px-3 py-2">Rate</th>
-                      <th className="px-3 py-2 text-right">Amount</th>
+                      <th className="px-4 py-3">Item</th>
+                      <th className="px-4 py-3">Dimensions (cm)</th>
+                      <th className="px-4 py-3">Quantity</th>
+                      <th className="px-4 py-3">Area (sq.ft)</th>
+                      <th className="px-4 py-3">Rate</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {(viewingQuotation.items || []).map((item, index) => (
-                      <tr key={`${item.systemType}-${index}`}>
-                        <td className="px-3 py-3">
-                          <p className="font-bold text-slate-800">{item.systemType}</p>
+                      <tr key={`${item.systemType}-${index}`} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-[#081A59]">{item.systemType}</p>
                           {item.remark && <p className="mt-0.5 text-xs text-slate-500">{item.remark}</p>}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3 text-slate-600">{item.widthCm} × {item.heightCm}</td>
-                        <td className="px-3 py-3 text-slate-600">{item.quantity}</td>
-                        <td className="px-3 py-3 text-slate-600">{Number(item.totalSquareFeet).toFixed(2)}</td>
-                        <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatMoney(item.rate)}</td>
-                        <td className="whitespace-nowrap px-3 py-3 text-right font-bold text-slate-800">{formatMoney(item.amount)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                          {item.widthCm} × {item.heightCm}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">{item.quantity}</td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {Number(item.totalSquareFeet).toFixed(2)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                          {formatMoney(item.rate)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-extrabold text-[#081A59] tabular-nums">
+                          {formatMoney(item.amount)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -368,51 +781,63 @@ export default function QuotationsList() {
               </section>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <section className="rounded-xl border border-slate-200 p-4">
-                  <h3 className="mb-3 text-sm font-extrabold text-[#081A59]">Business snapshot</h3>
-                  <p className="font-bold text-slate-800">{viewingQuotation.profileSnapshot?.businessName || "—"}</p>
-                  <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{viewingQuotation.profileSnapshot?.address || "—"}</p>
+                <section className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                  <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                    Business Snapshot
+                  </h3>
+                  <p className="font-bold text-[#081A59]">
+                    {viewingQuotation.profileSnapshot?.businessName || "—"}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-slate-600">
+                    {viewingQuotation.profileSnapshot?.address || "—"}
+                  </p>
                   <p className="mt-2 text-xs text-slate-500">
                     GST: {viewingQuotation.profileSnapshot?.gstNo || "—"}
                     {" · "}Bank: {viewingQuotation.profileSnapshot?.bankName || "—"}
                   </p>
                 </section>
-                <section className="space-y-2 rounded-xl bg-[#081A59] p-4 text-sm text-white">
-                  <div className="flex justify-between"><span className="text-blue-100/75">Items subtotal</span><span>{formatMoney(viewingQuotation.subtotal)}</span></div>
-                  <div className="flex justify-between"><span className="text-blue-100/75">Technician charges</span><span>{formatMoney(viewingQuotation.technicianCharges)}</span></div>
-                  <div className="flex justify-between"><span className="text-blue-100/75">CGST ({viewingQuotation.cgstRate}%)</span><span>{formatMoney(viewingQuotation.cgstAmount)}</span></div>
-                  <div className="flex justify-between"><span className="text-blue-100/75">SGST ({viewingQuotation.sgstRate}%)</span><span>{formatMoney(viewingQuotation.sgstAmount)}</span></div>
-                  <div className="flex justify-between"><span className="text-blue-100/75">Round off</span><span>{formatMoney(viewingQuotation.roundOff)}</span></div>
-                  <div className="flex justify-between border-t border-white/20 pt-2 text-base font-black"><span>Total</span><span>{formatMoney(viewingQuotation.totalAmount)}</span></div>
-                  <p className="border-t border-white/20 pt-2 text-xs text-blue-100/80">Amount in words: {viewingQuotation.amountInWords || "—"}</p>
+                <section className="space-y-2 rounded-2xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-4 text-sm text-white">
+                  <div className="flex justify-between"><span className="text-blue-100/75">Items subtotal</span><span className="tabular-nums">{formatMoney(viewingQuotation.subtotal)}</span></div>
+                  <div className="flex justify-between"><span className="text-blue-100/75">Technician charges</span><span className="tabular-nums">{formatMoney(viewingQuotation.technicianCharges)}</span></div>
+                  <div className="flex justify-between"><span className="text-blue-100/75">CGST ({viewingQuotation.cgstRate}%)</span><span className="tabular-nums">{formatMoney(viewingQuotation.cgstAmount)}</span></div>
+                  <div className="flex justify-between"><span className="text-blue-100/75">SGST ({viewingQuotation.sgstRate}%)</span><span className="tabular-nums">{formatMoney(viewingQuotation.sgstAmount)}</span></div>
+                  <div className="flex justify-between"><span className="text-blue-100/75">Round off</span><span className="tabular-nums">{formatMoney(viewingQuotation.roundOff)}</span></div>
+                  <div className="flex justify-between border-t border-white/20 pt-2 text-base font-black tabular-nums"><span>Total</span><span>{formatMoney(viewingQuotation.totalAmount)}</span></div>
+                  <p className="border-t border-white/20 pt-2 text-xs text-emerald-200/90">
+                    Amount in words: {viewingQuotation.amountInWords || "—"}
+                  </p>
                 </section>
               </div>
               {viewingQuotation.profileSnapshot?.termsAndConditions && (
-                <section className="rounded-xl border border-slate-200 p-4">
-                  <h3 className="mb-2 text-sm font-extrabold text-[#081A59]">Terms and conditions</h3>
-                  <p className="whitespace-pre-line text-sm text-slate-600">{viewingQuotation.profileSnapshot.termsAndConditions}</p>
+                <section className="rounded-2xl border border-sky-100 bg-sky-50/60 p-4">
+                  <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-sky-900">
+                    Terms and Conditions
+                  </h3>
+                  <p className="whitespace-pre-line text-sm text-slate-700">
+                    {viewingQuotation.profileSnapshot.termsAndConditions}
+                  </p>
                 </section>
               )}
             </div>
 
-            <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => setViewingQuotation(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setPrintQuotation(viewingQuotation);
+                  void handlePrint(viewingQuotation);
                   setViewingQuotation(null);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#102a7a]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
               >
-                <Printer className="h-4 w-4" />
-                Print
+                <Printer className="h-3.5 w-3.5" />
+                Print Quotation
               </button>
             </footer>
           </section>

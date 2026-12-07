@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarDays,
   ChevronDown,
+  Eye,
   FileText,
   IndianRupee,
   LayoutGrid,
@@ -25,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import api, { getBackendAssetUrl } from "../../api";
+import QuotationPrint from "../Quotation/QuotationPrint";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyItem = () => ({
@@ -276,97 +278,6 @@ function PrintBusinessHeader({ profile, documentTitle, number, date }) {
   );
 }
 
-function QuotationPrint({ quotation }) {
-  const profile = quotation.profileSnapshot || {};
-  const items = quotation.items || [];
-  return (
-    <article className="document-print mx-auto hidden max-w-[190mm] bg-white p-2 text-black print:block">
-      <PrintBusinessHeader
-        profile={profile}
-        documentTitle="Quotation"
-        number={quotation.quoteNumber}
-        date={quotation.issueDate}
-      />
-      <div className="mt-2 grid grid-cols-2 border border-black text-[10px]">
-        <div className="border-r border-black p-2">
-          <p className="font-bold uppercase">Consignee</p>
-          <p className="mt-1 font-bold">Customer: {quotation.customerName}</p>
-          <p className="whitespace-pre-line">Address: {quotation.customerAddress || "—"}</p>
-          <p>Mobile: {quotation.customerMobile || "—"}</p>
-          <p>E-mail: {quotation.customerEmail || "—"}</p>
-          <p>GST No: {quotation.customerGstNo || "—"}</p>
-        </div>
-        <div className="p-2">
-          <p className="font-bold">Quotation valid for {quotation.validDays} days</p>
-          <p className="mt-1">Valid until: {formatDate(
-            new Date(new Date(`${quotation.issueDate}T00:00:00`).getTime() + quotation.validDays * 86400000)
-              .toISOString()
-              .slice(0, 10),
-          )}</p>
-        </div>
-      </div>
-      <table className="mt-2 w-full border-collapse text-[8px]">
-        <thead>
-          <tr className="bg-slate-100">
-            {["S.No", "System Type", "Width (cm)", "Height (cm)", "Width (ft)", "Height (ft)", "Sq.ft", "Qty", "Total Sq.ft", "Rate", "Amount", "Remark"].map((heading) => (
-              <th key={heading} className="border border-black px-1 py-1 text-center">{heading}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, index) => (
-            <tr key={`${item.id || item.systemType}-${index}`}>
-              <td className="border border-black px-1 py-1 text-center">{index + 1}</td>
-              <td className="border border-black px-1 py-1">{item.systemType}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.widthCm}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.heightCm}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.widthFt.toFixed(2)}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.heightFt.toFixed(2)}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.squareFeet.toFixed(2)}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.quantity}</td>
-              <td className="border border-black px-1 py-1 text-center">{item.totalSquareFeet.toFixed(2)}</td>
-              <td className="border border-black px-1 py-1 text-right">{formatMoney(item.rate)}</td>
-              <td className="border border-black px-1 py-1 text-right">{formatMoney(item.amount)}</td>
-              <td className="border border-black px-1 py-1">{item.remark}</td>
-            </tr>
-          ))}
-          <tr className="font-bold">
-            <td colSpan={7} className="border border-black px-2 py-1 text-right">Items subtotal</td>
-            <td className="border border-black px-1 py-1 text-center">{items.reduce((sum, item) => sum + item.quantity, 0)}</td>
-            <td className="border border-black px-1 py-1 text-center">{items.reduce((sum, item) => sum + item.totalSquareFeet, 0).toFixed(2)}</td>
-            <td className="border border-black" />
-            <td className="border border-black px-1 py-1 text-right">{formatMoney(quotation.subtotal)}</td>
-            <td className="border border-black" />
-          </tr>
-        </tbody>
-      </table>
-      <div className="ml-auto mt-2 w-[95mm] text-[10px]">
-        <div className="flex justify-between py-0.5"><span>Technician charges</span><strong>{formatMoney(quotation.technicianCharges)}</strong></div>
-        <div className="flex justify-between border-t border-black py-0.5"><span>Sub total</span><strong>{formatMoney(quotation.subtotal + quotation.technicianCharges)}</strong></div>
-        <div className="flex justify-between py-0.5"><span>CGST ({quotation.cgstRate}%)</span><strong>{formatMoney(quotation.cgstAmount)}</strong></div>
-        <div className="flex justify-between py-0.5"><span>SGST ({quotation.sgstRate}%)</span><strong>{formatMoney(quotation.sgstAmount)}</strong></div>
-        <div className="flex justify-between py-0.5"><span>Round off</span><strong>{formatMoney(quotation.roundOff)}</strong></div>
-        <div className="flex justify-between border-t border-black py-1 text-sm font-bold"><span>Total</span><strong>{formatMoney(quotation.totalAmount)}</strong></div>
-      </div>
-      <p className="my-3 border-y border-black py-2 text-center text-[10px] font-bold">
-        Amount in words: {quotation.amountInWords}
-      </p>
-      <div className="grid grid-cols-[1.4fr_1fr] gap-3 text-[9px]">
-        <div className="whitespace-pre-line"><strong>Terms &amp; Conditions:</strong>{"\n"}{profile.termsAndConditions}</div>
-        <div className="space-y-1">
-          <p><strong>Bank:</strong> {profile.bankName || "—"}</p>
-          <p><strong>Account No:</strong> {profile.bankAccountNo || "—"}</p>
-          <p><strong>Branch:</strong> {profile.bankBranch || "—"}</p>
-          <p><strong>IFSC:</strong> {profile.bankIfsc || "—"}</p>
-        </div>
-      </div>
-      <div className="mt-8 ml-auto flex h-16 w-64 items-end justify-center border-t border-black pb-1 text-[10px] font-bold">
-        Authorised Signature
-      </div>
-    </article>
-  );
-}
-
 function ReceiptPrint({ receipt }) {
   const profile = receipt.profileSnapshot || {};
   return (
@@ -430,6 +341,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
   const [periodFilter, setPeriodFilter] = useState("All");
   const [viewMode, setViewMode] = useState("table");
   const [printDocument, setPrintDocument] = useState(null);
+  const [previewDocument, setPreviewDocument] = useState(null);
   const [editingQuotationId, setEditingQuotationId] = useState(null);
   const [quotationForm, setQuotationForm] = useState(initialQuotation(null));
   const [receiptForm, setReceiptForm] = useState(initialReceipt());
@@ -999,8 +911,8 @@ export default function BusinessDocuments({ startInCreate = false }) {
         @page { size: A4; margin: 10mm; }
         @media print {
           body * { visibility: hidden !important; }
-          .document-print, .document-print * { visibility: visible !important; }
-          .document-print { display: block !important; position: absolute; inset: 0; width: 100%; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+          .document-print, .document-print *, .quotation-print, .quotation-print * { visibility: visible !important; }
+          .document-print, .quotation-print { display: block !important; position: absolute; inset: 0; width: 100%; max-width: none !important; margin: 0 !important; padding: 0 !important; }
         }
       `}</style>
 
@@ -1028,7 +940,9 @@ export default function BusinessDocuments({ startInCreate = false }) {
               <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
                 {isReceipt
                   ? "Record payments, link them to quotations, and print Ozone Enterprises customer receipts."
-                  : "Prepare, manage, and print itemised customer quotations with dimensions, GST, charges, and terms."}
+                  : isPreviousQuotations
+                    ? "Review saved quotations, preview the document, and print customer copies."
+                    : "Prepare, manage, and print itemised customer quotations with dimensions, GST, charges, and terms."}
               </p>
             </div>
 
@@ -1053,14 +967,16 @@ export default function BusinessDocuments({ startInCreate = false }) {
                     <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
                     <span>Refresh</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={openCreateView}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
-                  >
-                    <Plus className="h-4 w-4" strokeWidth={2.5} />
-                    <span>Create {isReceipt ? "Receipt" : "Quotation"}</span>
-                  </button>
+                  {!isPreviousQuotations && (
+                    <button
+                      type="button"
+                      onClick={openCreateView}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.5} />
+                      <span>Create {isReceipt ? "Receipt" : "Quotation"}</span>
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1445,12 +1361,16 @@ export default function BusinessDocuments({ startInCreate = false }) {
                 <h2 className="mt-4 text-base font-bold text-[#081A59]">
                   {hasFilters
                     ? `No matching ${isReceipt ? "receipts" : "quotations"}`
-                    : `No ${isReceipt ? "receipts" : "quotations"} created yet`}
+                    : isPreviousQuotations
+                      ? "No saved quotations yet"
+                      : `No ${isReceipt ? "receipts" : "quotations"} created yet`}
                 </h2>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">
                   {hasFilters
                     ? "Try adjusting your search or resetting the period filter."
-                    : `Create your first ${isReceipt ? "payment receipt" : "quotation"} to generate printable documents.`}
+                    : isPreviousQuotations
+                      ? "Saved quotations will appear here."
+                      : `Create your first ${isReceipt ? "payment receipt" : "quotation"} to generate printable documents.`}
                 </p>
                 {hasFilters ? (
                   <button
@@ -1460,7 +1380,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
                   >
                     Reset filters
                   </button>
-                ) : (
+                ) : !isPreviousQuotations ? (
                   <button
                     type="button"
                     onClick={openCreateView}
@@ -1469,7 +1389,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
                     <Plus className="h-4 w-4" />
                     Create the First One
                   </button>
-                )}
+                ) : null}
               </section>
             ) : viewMode === "grid" ? (
               <section
@@ -1518,6 +1438,17 @@ export default function BusinessDocuments({ startInCreate = false }) {
                       </div>
 
                       <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
+                        {!isReceipt && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDocument(document)}
+                            aria-label={`Preview ${document.quoteNumber}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                            Preview
+                          </button>
+                        )}
                         {!isReceipt && !isNewQuotation && (
                           <button
                             type="button"
@@ -1553,20 +1484,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
               </section>
             ) : (
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
-                      {isReceipt ? "Payment Receipt Records" : "Quotation Records"}
-                    </h2>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-                      {filteredDocuments.length}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Click Print to generate an A4 PDF or print copy of any document.
-                  </p>
-                </div>
-
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[820px] border-collapse text-left">
                     <thead>
@@ -1636,6 +1553,18 @@ export default function BusinessDocuments({ startInCreate = false }) {
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex justify-end gap-1.5">
+                              {!isReceipt && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewDocument(document)}
+                                  title="Preview quotation"
+                                  aria-label={`Preview ${document.quoteNumber}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                                >
+                                  <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                                  Preview
+                                </button>
+                              )}
                               {!isReceipt && !isNewQuotation && (
                                 <button
                                   type="button"
@@ -1679,6 +1608,67 @@ export default function BusinessDocuments({ startInCreate = false }) {
           </>
         )}
       </div>
+
+      {previewDocument && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6 print:hidden"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewDocument(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="previous-quotation-preview-title"
+            className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2
+                  id="previous-quotation-preview-title"
+                  className="text-lg font-extrabold text-[#081A59]"
+                >
+                  Quotation Preview
+                </h2>
+                <p className="mt-1 font-mono text-xs font-bold text-slate-500">
+                  {previewDocument.quoteNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDocument(null)}
+                aria-label="Close quotation preview"
+                className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+            <div className="overflow-auto bg-slate-100 p-3 sm:p-6">
+              <QuotationPrint quotation={previewDocument} preview />
+            </div>
+            <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => setPreviewDocument(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPrintDocument({ type: "quotation", document: previewDocument });
+                  setPreviewDocument(null);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102E7A]"
+              >
+                <Printer className="h-4 w-4" />
+                Print
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
 
       {printDocument?.type === "quotation" && (
         <QuotationPrint quotation={printDocument.document} />

@@ -47,10 +47,15 @@ function getQuotationTotals(form) {
     const heightCm = Number(item.heightCm) || 0;
     const quantity = Number(item.quantity) || 0;
     const rate = Number(item.rate) || 0;
+    const hasDimensions = widthCm > 0 && heightCm > 0;
     const exactSquareFeet = (widthCm * heightCm) / 929.0304;
     return {
-      squareFeet: roundMoney(exactSquareFeet),
-      totalSquareFeet: roundMoney(exactSquareFeet * quantity),
+      widthFt: widthCm > 0 ? roundMoney(widthCm / 30.48) : null,
+      heightFt: heightCm > 0 ? roundMoney(heightCm / 30.48) : null,
+      squareFeet: hasDimensions ? roundMoney(exactSquareFeet) : null,
+      totalSquareFeet: hasDimensions
+        ? roundMoney(exactSquareFeet * quantity)
+        : null,
       amount: roundMoney(exactSquareFeet * quantity * rate),
     };
   });
@@ -109,6 +114,17 @@ function TextField({
         className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
       />
     </label>
+  );
+}
+
+function CalculatedField({ label, value }) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-bold text-slate-600">{label}</span>
+      <output className="flex min-h-[42px] items-center rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-slate-700">
+        {value}
+      </output>
+    </div>
   );
 }
 
@@ -417,12 +433,17 @@ export default function NewQuotation() {
               </div>
               <div className="space-y-3">
                 {quotationForm.items.map((item, index) => (
-                  <div key={index} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-7">
+                  <div key={index} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-6">
                     <TextField label="System type" name="systemType" value={item.systemType} onChange={(event) => handleItemChange(index, event)} required maxLength={255} wide />
                     <TextField label="Width (cm)" name="widthCm" type="number" min="0.01" step="0.01" value={item.widthCm} onChange={(event) => handleItemChange(index, event)} required />
                     <TextField label="Height (cm)" name="heightCm" type="number" min="0.01" step="0.01" value={item.heightCm} onChange={(event) => handleItemChange(index, event)} required />
+                    <CalculatedField label="Width (Ft)" value={quotationTotals.items[index].widthFt?.toFixed(2) ?? "—"} />
+                    <CalculatedField label="Height (Ft)" value={quotationTotals.items[index].heightFt?.toFixed(2) ?? "—"} />
+                    <CalculatedField label="Sq.ft" value={quotationTotals.items[index].squareFeet?.toFixed(2) ?? "—"} />
                     <TextField label="Quantity" name="quantity" type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => handleItemChange(index, event)} required />
+                    <CalculatedField label="Total Sq.ft" value={quotationTotals.items[index].totalSquareFeet?.toFixed(2) ?? "—"} />
                     <TextField label="Rate / sq.ft (₹)" name="rate" type="number" min="0" step="0.01" value={item.rate} onChange={(event) => handleItemChange(index, event)} required />
+                    <CalculatedField label="Amount" value={formatMoney(quotationTotals.items[index].amount)} />
                     <TextField label="Remark / room" name="remark" value={item.remark} onChange={(event) => handleItemChange(index, event)} maxLength={500} />
                     <div className="flex items-end">
                       <button type="button" onClick={() => removeItem(index)} disabled={quotationForm.items.length === 1} aria-label={`Remove item ${index + 1}`} className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40">

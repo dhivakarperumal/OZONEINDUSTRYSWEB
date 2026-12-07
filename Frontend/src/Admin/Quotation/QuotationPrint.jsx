@@ -93,7 +93,7 @@ function ProductHighlights() {
   );
 }
 
-export default function QuotationPrint({ quotation }) {
+export default function QuotationPrint({ quotation, preview = false }) {
   const profile = quotation.profileSnapshot || {};
   const items = quotation.items || [];
   const terms = String(profile.termsAndConditions || "")
@@ -102,7 +102,11 @@ export default function QuotationPrint({ quotation }) {
     .filter(Boolean);
 
   return (
-    <article className="quotation-print mx-auto hidden max-w-[194mm] border border-black bg-white p-[1.5mm] text-black print:block">
+    <article
+      className={`quotation-print mx-auto ${
+        preview ? "block" : "hidden print:block"
+      } max-w-[194mm] border border-black bg-white p-[1.5mm] text-black`}
+    >
       <PrintBusinessHeader profile={profile} quotation={quotation} />
 
       <section className="border-x border-b border-black text-[6.5pt] leading-tight">
