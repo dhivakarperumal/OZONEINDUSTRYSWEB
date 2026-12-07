@@ -62,12 +62,17 @@ function AuthProvider({ children }) {
     setAuthError("");
   };
 
+  const updateUser = (nextUser) => {
+    setUser(nextUser);
+  };
+
   const value = {
     user,
     loading,
     authError,
     login,
     logout,
+    updateUser,
     profileName: user?.name || user?.username || "",
     role: user?.role || "",
     email: user?.email || "",

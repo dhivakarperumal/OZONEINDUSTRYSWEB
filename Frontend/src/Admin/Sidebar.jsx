@@ -35,14 +35,11 @@ const navSections = [
         ],
       },
       {
+        path: "/admin/services",
         label: "Services",
         icon: BriefcaseBusiness,
-        children: [
-          { path: "/services", label: "All Services" },
-          { path: "/care-maintenance", label: "Care & Maintenance" },
-          { path: "/why-ozone", label: "Why Ozone" },
-        ],
       },
+     
       {
         label: "Gallery & Media",
         icon: Images,
@@ -130,28 +127,31 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
         }`}
       >
         {/* Brand Header */}
-        <div className="relative flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-4">
+        <div className="relative flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-white/[0.04] to-transparent px-4 py-4">
           <Link
             to="/admin"
             onClick={() => isOpen && onClose()}
-            className={`flex items-center overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-white/20 transition-all ${
-              collapsed
-                ? "mx-auto h-11 w-11 justify-center p-1"
-                : "h-12 w-full justify-start gap-3 px-3 py-1.5"
+            className={`group flex items-center transition-all ${
+              collapsed ? "mx-auto justify-center" : "min-w-0 flex-1 gap-3.5"
             }`}
           >
-            <img
-              src="/icon.jpeg"
-              alt="Ozone Enterprises"
-              className={`h-full object-contain ${
-                collapsed ? "w-full rounded-lg" : "w-9 shrink-0 rounded-lg"
-              }`}
-            />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-[0_6px_18px_rgba(0,0,0,0.28)] ring-2 ring-[#38B6FF]/35 transition-transform duration-200 group-hover:scale-105 group-hover:ring-[#08C98B]/60">
+              <img
+                src="/icon.jpeg"
+                alt="Ozone Enterprises"
+                className="h-full w-full rounded-lg object-contain"
+              />
+            </div>
+
             {!collapsed && (
-              <span className="min-w-0 text-sm font-bold leading-tight text-[#081A59]">
-                <span className="block">Ozone</span>
-                <span className="block">Enterprises</span>
-              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[17px] font-black leading-none tracking-[0.14em] text-white">
+                  OZONE
+                </p>
+                <p className="mt-1.5 truncate text-[10px] font-bold uppercase leading-none tracking-[0.26em] text-[#08C98B]">
+                  Enterprises
+                </p>
+              </div>
             )}
           </Link>
 
@@ -159,7 +159,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="ml-2 rounded-lg border border-white/15 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white lg:hidden"
+            className="ml-2 shrink-0 rounded-lg border border-white/15 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>

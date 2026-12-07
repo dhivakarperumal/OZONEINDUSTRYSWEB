@@ -9,10 +9,9 @@ import {
   Package,
   X,
   Maximize,
-  ExternalLink,
-  LayoutDashboard,
   Images,
   Sparkles,
+  User,
 } from "lucide-react";
 
 import { useAuth } from "../PrivateRouter/authContext";
@@ -21,6 +20,8 @@ import { galleryItems } from "../data/gallery";
 
 const pageTitles = {
   "/admin": "Dashboard Overview",
+  "/admin/profile": "Account Profile",
+  "/admin/services": "Service Management",
   "/products": "All Products",
   "/fitment-systems": "Fitment Systems",
   "/balcony-screens": "Balcony Screens",
@@ -448,21 +449,12 @@ const Header = ({ onMenuClick }) => {
                 </div>
 
                 <Link
-                  to="/admin"
+                  to="/admin/profile"
                   onClick={() => setShowDropdown(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-[#081A59]"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50/70 hover:text-[#081A59]"
                 >
-                  <LayoutDashboard className="h-4 w-4 text-slate-400" />
-                  Dashboard Overview
-                </Link>
-
-                <Link
-                  to="/"
-                  onClick={() => setShowDropdown(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-[#081A59]"
-                >
-                  <ExternalLink className="h-4 w-4 text-slate-400" />
-                  Public Website
+                  <User className="h-4 w-4 text-[#08C98B]" />
+                  Profile
                 </Link>
 
                 <div className="my-1 border-t border-slate-100" />
@@ -470,10 +462,10 @@ const Header = ({ onMenuClick }) => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
                 >
                   <LogOut className="h-4 w-4" />
-                  Sign Out
+                  Logout
                 </button>
               </div>
             )}

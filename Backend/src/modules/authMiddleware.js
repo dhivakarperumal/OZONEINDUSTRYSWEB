@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { authConfig } from "../config/auth.js";
+import { database } from "../config/database.js";
 
 export function requireAuth(request, response, next) {
   const authorization = request.get("authorization") || "";
@@ -24,7 +25,7 @@ export function requireAuth(request, response, next) {
       return response.status(401).json({ message: "Invalid authentication token." });
     }
 
-    request.auth = { userId };
+    request.auth = { userId, role: payload.role };
     return next();
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError) {
@@ -32,4 +33,18 @@ export function requireAuth(request, response, next) {
     }
     return next(error);
   }
+}
+
+export async function requireAdmin(request, response, next) {
+  const [rows] = await database.execute(
+    "SELECT user_id FROM users WHERE user_id = ? AND LOWER(role) = 'admin' AND status = 'Active' LIMIT 1",
+    [request.auth.userId],
+  );
+
+  if (rows.length === 0) {
+    return response.status(403).json({ message: "Administrator access required." });
+  }
+
+  request.auth.role = "admin";
+  return next();
 }

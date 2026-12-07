@@ -7,6 +7,7 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "db:create-users": "node scripts/create-users-table.js",
+    "db:create-services": "node scripts/create-services-table.js",
     "db:migrate-user-id-uuid": "node scripts/migrate-user-id-uuid.js"
   },
   "dependencies": {

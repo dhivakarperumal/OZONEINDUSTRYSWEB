@@ -1,11 +1,9 @@
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
-import mysql from "mysql2/promise";
 import { authConfig } from "../config/auth.js";
-import { getDatabaseConfig } from "../config/db.js";
+import { database } from "../config/database.js";
 
-const database = mysql.createPool(getDatabaseConfig());
 const safeUserFields =
   "id, user_id, username, name, email, phone, role, status, created_at, updated_at, address, profile_image";
 

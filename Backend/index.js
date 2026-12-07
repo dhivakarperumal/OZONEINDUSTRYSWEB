@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import serviceRouter from "./src/routers/serviceRouter.js";
 import userRouter from "./src/routers/userRouter.js";
 
 const app = express();
@@ -11,9 +12,10 @@ const host = process.env.HOST || "127.0.0.1";
 const uploadsDirectory = join(dirname(fileURLToPath(import.meta.url)), "uploads");
 
 app.use(cors({ origin: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/ }));
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "64kb" }));
 app.use("/uploads", express.static(uploadsDirectory));
 app.use("/api/users", userRouter);
+app.use("/api/admin/services", serviceRouter);
 
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
