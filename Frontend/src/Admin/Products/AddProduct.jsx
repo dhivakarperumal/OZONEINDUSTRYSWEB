@@ -427,8 +427,8 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
-          <div className="flex-1 space-y-8 p-5 sm:p-7">
-              <section className="space-y-5 border-b border-slate-100 pb-7">
+          <div className="grid flex-1 grid-cols-1 content-start gap-5 p-5 sm:p-7 lg:grid-cols-2 lg:gap-6">
+              <section className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/40 p-5 sm:p-6 lg:col-span-2">
                 <h3 className="text-lg font-extrabold text-[#081A59]">Basic Information</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -509,9 +509,9 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                 </label>
               </section>
 
-            <section className="space-y-5 border-b border-slate-100 pb-7">
+            <section className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/40 p-5 sm:p-6">
               <h3 className="text-lg font-extrabold text-[#081A59]">Features &amp; Specifications</h3>
-              <div className="grid gap-7 lg:grid-cols-2">
+              <div className="space-y-6">
                 <TextListEditor
                   label="Features"
                   values={features}
@@ -572,9 +572,9 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
               </div>
             </section>
 
-            <section className="space-y-5 border-b border-slate-100 pb-7">
+            <section className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/40 p-5 sm:p-6">
               <h3 className="text-lg font-extrabold text-[#081A59]">Applications &amp; Options</h3>
-              <div className="grid gap-7 lg:grid-cols-2">
+              <div className="space-y-6">
                 <TextListEditor
                   label="Applications"
                   values={applications}
@@ -676,7 +676,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
               </div>
             </section>
 
-            <section className="space-y-5">
+            <section className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/40 p-5 sm:p-6 lg:col-span-2">
               <h3 className="text-lg font-extrabold text-[#081A59]">Images &amp; Badge</h3>
               <div className="space-y-7">
                 <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
@@ -781,7 +781,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
             </section>
 
             {validationError && (
-              <p role="alert" className="mt-5 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
+              <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700 lg:col-span-2">
                 {validationError}
               </p>
             )}

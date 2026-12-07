@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, FolderTree, ImagePlus, Sparkles, Upload, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, ImagePlus, Sparkles, Upload, X } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 import { CategoryIcon } from "./CategoryIcon";
-import { categoryIconOptions } from "./categoryIconOptions";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -18,28 +17,13 @@ function createSlug(value) {
     .slice(0, 180);
 }
 
-function getDescendantIds(categories, rootId) {
-  const blocked = new Set([rootId]);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const item of categories) {
-      if (item.parentId !== null && blocked.has(item.parentId) && !blocked.has(item.id)) {
-        blocked.add(item.id);
-        changed = true;
-      }
-    }
-  }
-  return blocked;
-}
-
-function CategoryForm({ category, allCategories = [], saving, onClose, onSave }) {
+function CategoryForm({ category, saving, onClose, onSave }) {
   const [name, setName] = useState(category?.name || "");
   const [slug, setSlug] = useState(category?.slug || "");
   const [slugEdited, setSlugEdited] = useState(Boolean(category?.slug));
   const [description, setDescription] = useState(category?.description || "");
-  const [icon, setIcon] = useState(category?.icon || "Package");
-  const [parentId, setParentId] = useState(category?.parentId ? String(category.parentId) : "");
+  const icon = category?.icon || "Package";
+  const parentId = category?.parentId ? String(category.parentId) : "";
   const [status, setStatus] = useState(category?.status || "Active");
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(
@@ -47,13 +31,6 @@ function CategoryForm({ category, allCategories = [], saving, onClose, onSave })
   );
   const [removeImage, setRemoveImage] = useState(false);
   const [validationError, setValidationError] = useState("");
-
-  const currentCategoryId = category?.id ?? null;
-  const availableParents = useMemo(() => {
-    if (!currentCategoryId) return allCategories;
-    const blockedIds = getDescendantIds(allCategories, currentCategoryId);
-    return allCategories.filter((item) => !blockedIds.has(item.id));
-  }, [allCategories, currentCategoryId]);
 
   useEffect(() => {
     if (!imagePreview.startsWith("blob:")) return undefined;
@@ -239,64 +216,6 @@ function CategoryForm({ category, allCategories = [], saving, onClose, onSave })
                   placeholder="e.g. mosquito-nets"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
                 />
-              </div>
-            </div>
-
-            {/* Parent Category */}
-            <div>
-              <label
-                htmlFor="category-parent-select"
-                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
-              >
-                Parent Category (Optional)
-              </label>
-              <div className="relative">
-                <FolderTree className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <select
-                  id="category-parent-select"
-                  value={parentId}
-                  onChange={(event) => setParentId(event.target.value)}
-                  className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-9 text-sm font-medium text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                >
-                  <option value="">None (Top-level category)</option>
-                  {availableParents.map((item) => (
-                    <option key={item.id} value={String(item.id)}>
-                      {item.path || item.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              </div>
-            </div>
-
-            {/* Visual Icon Picker */}
-            <div>
-              <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                Choose Category Icon
-              </span>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {categoryIconOptions.map(({ name: iconName, label, component: IconComponent }) => {
-                  const isSelected = icon === iconName;
-                  return (
-                    <button
-                      key={iconName}
-                      type="button"
-                      onClick={() => setIcon(iconName)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
-                        isSelected
-                          ? "border-[#081A59] bg-[#081A59] text-white shadow-sm"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                      }`}
-                    >
-                      <IconComponent
-                        className={`h-4 w-4 shrink-0 ${
-                          isSelected ? "text-[#08C98B]" : "text-slate-400"
-                        }`}
-                      />
-                      <span className="truncate">{label}</span>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
