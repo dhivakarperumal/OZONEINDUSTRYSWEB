@@ -1,10 +1,11 @@
 import PageContainer from "../CommenComponents/PageContainer";
 import PageHeader from "../CommenComponents/PageHeader";
-import { galleryItems } from "../data/gallery";
 import { X, CheckCircle, Users, Award, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getBackendAssetUrl } from "../api";
+import usePublicGallery from "../utils/usePublicGallery";
 
 const FadeIn = ({ children, delay = 0, className = "" }) => {
   const ref = useRef(null);
@@ -43,58 +44,21 @@ const FadeIn = ({ children, delay = 0, className = "" }) => {
 
 export default function Gallery() {
   const [filter, setFilter] = useState("All");
-  const [items, setItems] = useState(galleryItems);
   const [modal, setModal] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const mosquitoNets = galleryItems.find(
-    (item) => item.category === "Mosquito Nets"
+  const { gallery, loading, error } = usePublicGallery();
+  const categories = ["All", ...new Set(gallery.map((item) => item.category))];
+  const categoryCards = categories.slice(1).map(
+    (category) =>
+      gallery.find((item) => item.category === category && item.featured) ||
+      gallery.find((item) => item.category === category),
   );
-
-  const mosquitoDoors = galleryItems.find(
-    (item) => item.category === "Mosquito Doors"
-  );
-
-  const windowBlinds = galleryItems.find(
-    (item) => item.category === "Window Blinds"
-  );
-
-  const upvcSystems = galleryItems.find(
-    (item) => item.category === "UPVC Systems"
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 900);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const categories = ["All", ...Array.from(new Set(galleryItems.map((g) => g.category)))];
-
-  useEffect(() => {
-    if (filter === "All") {
-      // Show only featured images when "All" is selected
-      setItems(galleryItems.filter((g) => g.featured));
-    } else {
-      // Show all images from selected category
-      setItems(galleryItems.filter((g) => g.category === filter));
-    }
-  }, [filter]);
+  const items = gallery.filter((item) => item.category === filter);
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') setModal(null); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  const handleImageClick = (item) => {
-    // Only allow clicking featured images to change filter
-    if (item.featured) {
-      setFilter(item.category);
-    }
-  };
 
   return (
     <motion.div
@@ -168,120 +132,71 @@ export default function Gallery() {
 
         {/* Gallery Grid */}
         <FadeIn delay={200}>
-
-          {filter === "All" ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-auto lg:h-[90vh]">
-
-              {/* Mosquito Doors */}
-              <div
-                onClick={() => setFilter("Mosquito Doors")}
-                className="relative lg:row-span-2 h-[300px] lg:h-full rounded-3xl overflow-hidden cursor-pointer group"
-              >
-                <img
-                  src={mosquitoDoors?.image}
-                  alt={mosquitoDoors?.title}
-                  className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-6 left-6">
-                  <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs uppercase">
-                    Category
-                  </span>
-                  <h2 className="text-white text-3xl font-black mt-3">
-                    Mosquito Doors
-                  </h2>
-                </div>
+          {loading ? (
+            <p className="py-12 text-center text-slate-500">Loading gallery...</p>
+          ) : error ? (
+            <p className="py-12 text-center text-red-600" role="alert">
+              Unable to load gallery: {error}
+            </p>
+          ) : filter === "All" ? (
+            categoryCards.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {categoryCards.map((item) => (
+                  <button
+                    key={item.category}
+                    type="button"
+                    onClick={() => setFilter(item.category)}
+                    className="relative h-[300px] overflow-hidden rounded-3xl text-left group"
+                  >
+                    <img
+                      src={getBackendAssetUrl(item.image)}
+                      alt={item.title}
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute bottom-6 left-6">
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-xs uppercase text-white backdrop-blur-md">
+                        Category
+                      </span>
+                      <h2 className="mt-3 text-2xl font-black text-white">
+                        {item.category}
+                      </h2>
+                    </div>
+                  </button>
+                ))}
               </div>
-
-              {/* Mosquito Nets */}
-              <div
-                onClick={() => setFilter("Mosquito Nets")}
-                className="relative lg:col-span-2 h-[300px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-              >
-                <img
-                  src={mosquitoNets?.image}
-                  alt={mosquitoNets?.title}
-                  className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-6 left-6">
-                  <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs uppercase">
-                    Category
-                  </span>
-                  <h2 className="text-white text-4xl font-black mt-3">
-                    Mosquito Nets
-                  </h2>
-                </div>
-              </div>
-
-              {/* Window Blinds */}
-              <div
-                onClick={() => setFilter("Window Blinds")}
-                className="relative h-[250px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-              >
-                <img
-                  src={windowBlinds?.image}
-                  alt={windowBlinds?.title}
-                  className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-5 left-5">
-                  <h2 className="text-white text-2xl font-black">
-                    Window Blinds
-                  </h2>
-                </div>
-              </div>
-
-              {/* UPVC Systems */}
-              <div
-                onClick={() => setFilter("UPVC Systems")}
-                className="relative h-[250px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-              >
-                <img
-                  src={upvcSystems?.image}
-                  alt={upvcSystems?.title}
-                  className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-5 left-5">
-                  <h2 className="text-white text-2xl font-black">
-                    UPVC Systems
-                  </h2>
-                </div>
-              </div>
-
+            ) : (
+              <p className="py-12 text-center text-slate-500">No gallery images are available.</p>
+            )
+          ) : items.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="relative h-[320px] overflow-hidden rounded-3xl bg-white text-left shadow-sm group"
+                  onClick={() => setModal(item)}
+                >
+                  <img
+                    src={getBackendAssetUrl(item.image)}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                  <div className="absolute bottom-5 left-5 right-5">
+                    <span className="mb-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs uppercase tracking-wider text-white backdrop-blur-md">
+                      {item.category}
+                    </span>
+                    <h3 className="text-xl font-bold text-white">{item.title}</h3>
+                  </div>
+                </button>
+              ))}
             </div>
           ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((it) => (
-              <div
-                key={it.id}
-                className="relative h-[320px] overflow-hidden rounded-3xl bg-white shadow-sm group cursor-pointer"
-                onClick={() => setModal(it)}
-              >
-                <img
-                  src={it.image}
-                  alt={it.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  onError={(e) => (e.target.style.display = "none")}
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-
-                <div className="absolute bottom-5 left-5 right-5">
-                  <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs uppercase tracking-wider mb-3">
-                    {it.category}
-                  </span>
-
-                  <h3 className="text-white text-xl font-bold">
-                    {it.title}
-                  </h3>
-                </div>
-              </div>
-            ))}
-          </div>
-)}
-
+            <p className="py-12 text-center text-slate-500">
+              No gallery images are available in this category.
+            </p>
+          )}
         </FadeIn>
 
         {/* Intro Section */}
@@ -462,7 +377,7 @@ export default function Gallery() {
                 <X size={18} />
               </button>
 
-              <img src={modal.image} alt={modal.title} className="w-full h-72 object-cover bg-gray-100" onError={(e) => e.target.style.display = 'none'} />
+              <img src={getBackendAssetUrl(modal.image)} alt={modal.title} className="w-full h-72 object-cover bg-gray-100" onError={(e) => e.target.style.display = 'none'} />
               <div className="p-6">
                 <h3 className="text-xl font-bold text-heading">{modal.title}</h3>
                 <p className="text-xs text-slate-500 uppercase mt-1">{modal.category}</p>

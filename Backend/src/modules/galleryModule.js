@@ -55,6 +55,46 @@ export async function listGallery(userId, { search, category, featured, status }
   return rows.map(normalizeGallery);
 }
 
+export async function listPublicGallery({ search, category, featured }) {
+  const conditions = [
+    "g.status = 'Active'",
+    "u.status = 'Active'",
+    "LOWER(u.role) = 'admin'",
+  ];
+  const values = [];
+
+  if (category !== "All") {
+    conditions.push("g.category = ?");
+    values.push(category);
+  }
+  if (featured !== "All") {
+    conditions.push("g.featured = ?");
+    values.push(featured === "Yes" ? 1 : 0);
+  }
+  if (search) {
+    conditions.push("g.title LIKE ?");
+    values.push(`%${search}%`);
+  }
+
+  const [rows] = await database.execute(
+    `SELECT
+       g.id,
+       g.gallery_id AS galleryId,
+       CONCAT('/uploads/gallery/', g.image_filename) AS image,
+       g.title,
+       g.category,
+       g.featured,
+       g.span,
+       g.status
+     FROM gallery g
+     INNER JOIN users u ON u.user_id = g.user_id
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY g.id DESC`,
+    values,
+  );
+  return rows.map(normalizeGallery);
+}
+
 export async function getGallery(userId, rowId) {
   return findGallery(userId, rowId);
 }

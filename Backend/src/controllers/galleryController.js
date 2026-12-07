@@ -2,6 +2,7 @@ import {
   createGallery as insertGallery,
   deactivateGallery as deactivateGalleryRecord,
   getGallery as findGallery,
+  listPublicGallery as findPublicGallery,
   listGallery as findGalleryItems,
   updateGallery as updateGalleryRecord,
 } from "../modules/galleryModule.js";
@@ -142,6 +143,29 @@ export async function listGallery(request, response) {
     featured,
     status,
   });
+  return response.json({ gallery });
+}
+
+export async function listPublicGallery(request, response) {
+  const search = typeof request.query.search === "string" ? request.query.search.trim() : "";
+  const category = request.query.category || "All";
+  const featured = request.query.featured || "All";
+  const status = request.query.status || "Active";
+
+  if (search.length > 100) {
+    return response.status(400).json({ message: "Search must be at most 100 characters." });
+  }
+  if (typeof category !== "string" || category.length > 100) {
+    return response.status(400).json({ message: "Category filter is invalid." });
+  }
+  if (!["All", "Yes", "No"].includes(featured)) {
+    return response.status(400).json({ message: "Featured filter must be All, Yes, or No." });
+  }
+  if (!["All", "Active"].includes(status)) {
+    return response.status(400).json({ message: "Public gallery status must be All or Active." });
+  }
+
+  const gallery = await findPublicGallery({ search, category, featured });
   return response.json({ gallery });
 }
 

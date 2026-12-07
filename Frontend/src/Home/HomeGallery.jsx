@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, X, ZoomIn } from "lucide-react";
-
-import { galleryItems } from "../data/gallery";
+import { ArrowRight, X } from "lucide-react";
+import { getBackendAssetUrl } from "../api";
+import usePublicGallery from "../utils/usePublicGallery";
 
 const fallbackColors = [
   "from-[#0c5940] to-[#094230]",
@@ -14,67 +14,14 @@ const fallbackColors = [
   "from-[#0c5940] to-[#081A59]",
 ];
 
-const GalleryCard = ({ item, index, onClick }) => {
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <div
-      className={`relative overflow-hidden rounded-2xl cursor-pointer group ${item.span}`}
-      style={{ minHeight: "200px" }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={() => onClick(item)}
-    >
-      {/* Image */}
-      <img
-        src={item.image}
-        alt={item.title}
-        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-        style={{ minHeight: "200px" }}
-        onError={(e) => { e.target.style.display = "none"; }}
-      />
-
-      {/* Fallback gradient bg */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${fallbackColors[index % fallbackColors.length]} flex items-center justify-center -z-10`}>
-        <span className="text-white/20 text-6xl font-black">{index + 1}</span>
-      </div>
-
-      {/* Hover overlay */}
-      <div className={`absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-3 transition-all duration-400 ${hovered ? "opacity-100" : "opacity-0"}`}>
-        <div className="w-12 h-12 rounded-full bg-white/20 border border-white/40 backdrop-blur-sm flex items-center justify-center text-white">
-          <ZoomIn size={20} />
-        </div>
-        <div className="text-center px-4">
-          <p className="text-white font-bold text-sm">{item.title}</p>
-          <p className="text-white/60 text-xs mt-0.5">{item.category}</p>
-        </div>
-      </div>
-
-      {/* Category pill */}
-      <div className={`absolute top-3 left-3 bg-black/40 backdrop-blur-sm border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full transition-all duration-300 ${hovered ? "opacity-0" : "opacity-100"}`}>
-        {item.category}
-      </div>
-    </div>
-  );
-};
-
 const HomeGallery = () => {
   const [lightbox, setLightbox] = useState(null);
-
-  const mosquitoNets = galleryItems.find(
-    (item) => item.category === "Mosquito Nets"
-  );
-
-  const mosquitoDoors = galleryItems.find(
-    (item) => item.category === "Mosquito Doors"
-  );
-
-  const windowBlinds = galleryItems.find(
-    (item) => item.category === "Window Blinds"
-  );
-
-  const upvcSystems = galleryItems.find(
-    (item) => item.category === "UPVC Systems"
+  const { gallery, loading, error } = usePublicGallery();
+  const categories = [...new Set(gallery.map((item) => item.category))];
+  const categoryCards = categories.map(
+    (category) =>
+      gallery.find((item) => item.category === category && item.featured) ||
+      gallery.find((item) => item.category === category),
   );
 
   // Close on Escape key
@@ -121,98 +68,41 @@ const HomeGallery = () => {
           </Link>
         </div>
 
-        {/* Masonry Grid - Same as Gallery Component */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-auto lg:h-[90vh]">
-
-          {/* Left Tall - Mosquito Doors */}
-          <div
-            onClick={() => setLightbox(mosquitoDoors)}
-            className="relative lg:row-span-2 h-[300px] lg:h-full rounded-3xl overflow-hidden cursor-pointer group"
-          >
-            <img
-              src={mosquitoDoors?.image}
-              alt={mosquitoDoors?.title}
-              className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-            <div className="absolute bottom-6 left-6">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs uppercase tracking-widest mb-3">
-                Category
-              </span>
-
-              <h3 className="text-3xl font-black text-white">
-                {mosquitoDoors?.category}
-              </h3>
-            </div>
+        {loading ? (
+          <p className="py-12 text-center text-slate-500">Loading gallery...</p>
+        ) : error ? (
+          <p className="py-12 text-center text-red-600" role="alert">
+            Unable to load gallery: {error}
+          </p>
+        ) : categoryCards.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {categoryCards.map((item, index) => (
+              <button
+                key={item.category}
+                type="button"
+                onClick={() => setLightbox(item)}
+                className={`relative h-[300px] overflow-hidden rounded-3xl text-left group ${
+                  index === 0 ? "lg:row-span-2 lg:h-full" : ""
+                }`}
+              >
+                <img
+                  src={getBackendAssetUrl(item.image)}
+                  alt={item.title}
+                  className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute bottom-6 left-6">
+                  <span className="mb-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs uppercase tracking-widest text-white backdrop-blur-md">
+                    Category
+                  </span>
+                  <h3 className="text-2xl font-black text-white">{item.category}</h3>
+                </div>
+              </button>
+            ))}
           </div>
-
-          {/* Top Right - Mosquito Nets */}
-          <div
-            onClick={() => setLightbox(mosquitoNets)}
-            className="relative lg:col-span-2 h-[300px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-          >
-            <img
-              src={mosquitoNets?.image}
-              alt={mosquitoNets?.title}
-              className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-            <div className="absolute bottom-6 left-6">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs uppercase tracking-widest mb-3">
-                Category
-              </span>
-
-              <h2 className="text-4xl font-black text-white">
-                {mosquitoNets?.category}
-              </h2>
-            </div>
-          </div>
-
-          {/* Bottom Left - Window Blinds */}
-          <div
-            onClick={() => setLightbox(windowBlinds)}
-            className="relative h-[250px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-          >
-            <img
-              src={windowBlinds?.image}
-              alt={windowBlinds?.title}
-              className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-            <div className="absolute bottom-5 left-5">
-              <h3 className="text-2xl font-black text-white">
-                {windowBlinds?.category}
-              </h3>
-            </div>
-          </div>
-
-          {/* Bottom Right - UPVC Systems */}
-          <div
-            onClick={() => setLightbox(upvcSystems)}
-            className="relative h-[250px] lg:h-[calc(45vh-10px)] rounded-3xl overflow-hidden cursor-pointer group"
-          >
-            <img
-              src={upvcSystems?.image}
-              alt={upvcSystems?.title}
-              className="w-full h-full object-cover transition duration-700 group-hover:scale-110"
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-            <div className="absolute bottom-5 left-5">
-              <h3 className="text-2xl font-black text-white">
-                {upvcSystems?.category}
-              </h3>
-            </div>
-          </div>
-
-        </div>
+        ) : (
+          <p className="py-12 text-center text-slate-500">No gallery images are available.</p>
+        )}
 
       </div>
 
@@ -234,7 +124,7 @@ const HomeGallery = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={lightbox.image}
+              src={getBackendAssetUrl(lightbox.image)}
               alt={lightbox.title}
               className="w-full max-h-[80vh] object-contain bg-gray-900"
               onError={(e) => {
