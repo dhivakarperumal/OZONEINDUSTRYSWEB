@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import * as LucideIcons from "lucide-react";
 import PageContainer from "../CommenComponents/PageContainer";
+import usePublicServices from "../utils/usePublicServices";
 
 import "swiper/css";
-
-import { services } from "../Home/HomeServices";
 
 const FadeIn = ({ children, delay = 0, className = "", disableAnimation = false }) => {
     const ref = useRef(null);
@@ -50,6 +49,8 @@ const FadeIn = ({ children, delay = 0, className = "", disableAnimation = false 
 };
 
 const ServiceSwiper = () => {
+    const { services, loading, error } = usePublicServices();
+
     return (
         <section className="py-20 bg-[#081A59] relative overflow-hidden">
 
@@ -109,6 +110,27 @@ const ServiceSwiper = () => {
                         }}
                         className="pb-14"
                     >
+                        {loading && (
+                            <SwiperSlide key="loading">
+                                <p className="rounded-3xl bg-white p-8 text-center text-gray-500">
+                                    Loading services...
+                                </p>
+                            </SwiperSlide>
+                        )}
+                        {!loading && error && (
+                            <SwiperSlide key="error">
+                                <p className="rounded-3xl bg-white p-8 text-center text-red-600" role="alert">
+                                    Unable to load services: {error}
+                                </p>
+                            </SwiperSlide>
+                        )}
+                        {!loading && !error && services.length === 0 && (
+                            <SwiperSlide key="empty">
+                                <p className="rounded-3xl bg-white p-8 text-center text-gray-500">
+                                    No services are available right now.
+                                </p>
+                            </SwiperSlide>
+                        )}
                         {services.map((service, index) => {
                             const IconComponent =
                                 LucideIcons[service.icon] || LucideIcons.Shield;

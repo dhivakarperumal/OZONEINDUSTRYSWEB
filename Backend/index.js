@@ -9,6 +9,7 @@ import productRouter from "./src/routers/productRouter.js";
 import reviewRouter from "./src/routers/reviewRouter.js";
 import adminReviewRouter from "./src/routers/adminReviewRouter.js";
 import serviceRouter from "./src/routers/serviceRouter.js";
+import publicServiceRouter from "./src/routers/publicServiceRouter.js";
 import userRouter from "./src/routers/userRouter.js";
 
 const app = express();
@@ -26,6 +27,7 @@ app.use("/api/admin/products", productRouter);
 app.use("/api/reviews", reviewRouter);
 app.use("/api/admin/reviews", adminReviewRouter);
 app.use("/api/admin/services", serviceRouter);
+app.use("/api/services", publicServiceRouter);
 
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });

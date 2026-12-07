@@ -1,17 +1,17 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import PageContainer from "../CommenComponents/PageContainer";
 import PageHeader from "../CommenComponents/PageHeader";
-import { services } from "../Home/HomeServices";
 import * as LucideIcons from "lucide-react";
 import ServicesFAQ from "./ServicesFAQ";
 import ServicesWhyChoose from "./ServicesWhyChoose";
 import ServicesInstallation from "./ServicesInstallation";
 import { PhoneCall, CalendarCheck, CheckCircle } from "lucide-react";
+import usePublicServices from "../utils/usePublicServices";
 
 export default function Services() {
-
+  const { services, loading: servicesLoading, error } = usePublicServices();
   const [loading, setLoading] = useState(true);
 
   const FadeIn = ({ children, delay = 0, className = "" }) => {
@@ -113,6 +113,19 @@ export default function Services() {
           </FadeIn>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 items-stretch">
+            {servicesLoading && (
+              <p className="col-span-full text-center text-gray-500">Loading services...</p>
+            )}
+            {!servicesLoading && error && (
+              <p className="col-span-full text-center text-red-600" role="alert">
+                Unable to load services: {error}
+              </p>
+            )}
+            {!servicesLoading && !error && services.length === 0 && (
+              <p className="col-span-full text-center text-gray-500">
+                No services are available right now.
+              </p>
+            )}
             {services.map((service, index) => {
               const IconComponent = LucideIcons[service.icon] || LucideIcons.Shield;
 

@@ -54,6 +54,17 @@ export async function listServices(userId, { search, status }) {
   return rows.map(normalizeService);
 }
 
+export async function listPublicServices() {
+  const [rows] = await database.execute(
+    `SELECT s.id, s.title, s.icon, s.description, s.items
+     FROM services s
+     INNER JOIN users u ON u.user_id = s.user_id
+     WHERE s.status = 'Active' AND u.status = 'Active' AND LOWER(u.role) = 'admin'
+     ORDER BY s.id DESC`,
+  );
+  return rows.map(normalizeService);
+}
+
 export async function getService(userId, serviceRowId) {
   return findService(userId, serviceRowId);
 }

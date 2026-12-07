@@ -2,6 +2,7 @@ import {
   createService as insertService,
   deactivateService as deactivateServiceRecord,
   getService as findService,
+  listPublicServices as findPublicServices,
   listServices as findServices,
   updateService as updateServiceRecord,
 } from "../modules/serviceModule.js";
@@ -107,6 +108,11 @@ export async function listServices(request, response) {
   }
 
   const services = await findServices(request.auth.userId, { search, status });
+  return response.json({ services });
+}
+
+export async function listPublicServices(_request, response) {
+  const services = await findPublicServices();
   return response.json({ services });
 }
 

@@ -1,75 +1,15 @@
-import React from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
 import * as LucideIcons from "lucide-react";
+import usePublicServices from "../utils/usePublicServices";
 
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 
-export const services = [
-  {
-    id: 1,
-    title: "UPVC Systems",
-    icon: "LayoutPanelLeft",
-    description:
-      "Premium uPVC doors and windows offering durability, energy efficiency, and modern aesthetics.",
-    items: [
-      "Sliding Systems",
-      "UPVC Openable Windows",
-      "UPVC Fixed Windows",  
-      "Ventilators",
-      "Custom Designs",
-    ],
-  },
-  {
-    id: 2,
-    title: "Mosquito Net Windows",
-    icon: "ShieldCheck",
-    description:
-      "High-quality mosquito net window systems that provide fresh air while keeping insects outside.",
-    items: [
-      "Velcro Nets",
-      "Sliding Nets",
-      "Openable Nets",
-      "Fixed Nets",
-      "Roll-Up Nets",
-      "Honycomb Nets",
-     
-    ],
-  },
-  {
-    id: 3,
-    title: "Mosquito Net Doors",
-    icon: "DoorOpen",
-    description:
-      "Elegant mosquito net doors designed for balconies, entrances, and patios with smooth operation.",
-    items: [
-      "Openable Doors",
-      "Pleated Single Doors",
-      "Pleated Double Doors",
-      "ACE Doors",
-      "Honycomb Doors",
-      "Wicket Window Door"
-      
-    ],
-  },
-  {
-    id: 4,
-    title: "Window Blinds",
-    icon: "Blinds",
-    description:
-      "Stylish blinds that provide privacy, light control, and a premium finish for every interior.",
-    items: [
-      "Roller Blinds",
-      "Zebra Blinds",
-      "Vertical Blinds",
-      "PVC Blinds",
-    ],
-  },
-];
-
 const HomeServices = () => {
+  const { services, loading, error } = usePublicServices();
+
   return (
     <section className="py-24 bg-gray-50 relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -111,6 +51,27 @@ const HomeServices = () => {
             }}
             className="services-swiper !pb-14"
           >
+            {loading && (
+              <SwiperSlide key="loading">
+                <p className="rounded-3xl bg-white p-8 text-center text-gray-500">
+                  Loading services...
+                </p>
+              </SwiperSlide>
+            )}
+            {!loading && error && (
+              <SwiperSlide key="error">
+                <p className="rounded-3xl bg-white p-8 text-center text-red-600" role="alert">
+                  Unable to load services: {error}
+                </p>
+              </SwiperSlide>
+            )}
+            {!loading && !error && services.length === 0 && (
+              <SwiperSlide key="empty">
+                <p className="rounded-3xl bg-white p-8 text-center text-gray-500">
+                  No services are available right now.
+                </p>
+              </SwiperSlide>
+            )}
             {services.map((service) => {
               const IconComponent = LucideIcons[service.icon] || LucideIcons.Shield;
 
