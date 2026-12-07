@@ -83,49 +83,25 @@ function CategorySelector({ value, onChange, categories }) {
   return (
     <div>
       <label
-        htmlFor="product-category-input"
+        htmlFor="product-category-select"
         className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
       >
         Category <span className="text-rose-500">*</span>
       </label>
-      <input
-        id="product-category-input"
+      <select
+        id="product-category-select"
         required
-        maxLength={100}
-        list="admin-product-categories"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Choose or enter a category"
         className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-      />
-      <datalist id="admin-product-categories">
+      >
+        <option value="">Select a category</option>
         {categories.map((category) => (
-          <option key={category} value={category} />
+          <option key={category} value={category}>
+            {category}
+          </option>
         ))}
-      </datalist>
-
-      {categories.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-bold text-slate-400">Quick select:</span>
-          {categories.slice(0, 6).map((category) => {
-            const active = value === category;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => onChange(category)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                  active
-                    ? "bg-[#081A59] text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {category}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      </select>
     </div>
   );
 }
@@ -273,7 +249,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
       return { tab: "basic", message: "Use a lowercase URL slug containing letters, numbers, and hyphens." };
     }
     if (!category.trim() || category.trim().length > 100) {
-      return { tab: "basic", message: "Choose or enter a category up to 100 characters." };
+      return { tab: "basic", message: "Select a category from the list." };
     }
     if (!shortDescription.trim() || shortDescription.trim().length > 500) {
       return { tab: "basic", message: "Short description is required and must be at most 500 characters." };

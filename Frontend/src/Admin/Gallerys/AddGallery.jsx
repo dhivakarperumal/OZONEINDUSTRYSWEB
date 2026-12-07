@@ -2,13 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Sparkles, Star, Upload, X } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 
-const categories = [
-  "Mosquito Nets",
-  "Mosquito Doors",
-  "Window Blinds",
-  "UPVC Systems",
-];
-
 const spanOptions = [
   { value: "default", label: "Standard" },
   { value: "wide", label: "Wide (2×1)" },
@@ -16,9 +9,9 @@ const spanOptions = [
   { value: "large", label: "Large (2×2)" },
 ];
 
-function AddGallery({ gallery, saving, onClose, onSave }) {
+function AddGallery({ gallery, categories, saving, onClose, onSave }) {
   const [title, setTitle] = useState(gallery?.title || "");
-  const [category, setCategory] = useState(gallery?.category || categories[0]);
+  const [category, setCategory] = useState(gallery?.category || categories[0] || "");
   const [featured, setFeatured] = useState(Boolean(gallery?.featured));
   const [span, setSpan] = useState(gallery?.span || "default");
   const [status, setStatus] = useState(gallery?.status || "Active");
@@ -62,7 +55,7 @@ function AddGallery({ gallery, saving, onClose, onSave }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     const cleanTitle = title.trim();
-    const cleanCategory = category.trim();
+    const cleanCategory = (category || categories[0] || "").trim();
 
     if (!cleanTitle || cleanTitle.length > 150) {
       setValidationError("Title is required and must be at most 150 characters.");
@@ -87,6 +80,10 @@ function AddGallery({ gallery, saving, onClose, onSave }) {
     setValidationError("");
     onSave(formData);
   };
+
+  const categoryOptions = gallery?.category && !categories.includes(gallery.category)
+    ? [gallery.category, ...categories]
+    : categories;
 
   return (
     <div
@@ -236,46 +233,26 @@ function AddGallery({ gallery, saving, onClose, onSave }) {
 
               <div>
                 <label
-                  htmlFor="gallery-category-input"
+                  htmlFor="gallery-category-select"
                   className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
                 >
                   Category
                 </label>
-                <input
-                  id="gallery-category-input"
+                <select
+                  id="gallery-category-select"
                   required
-                  maxLength={100}
-                  list="gallery-category-options"
-                  value={category}
+                  value={category || categories[0] || ""}
                   onChange={(event) => setCategory(event.target.value)}
-                  placeholder="Choose or enter category"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                />
-                <datalist id="gallery-category-options">
-                  {categories.map((option) => (
-                    <option key={option} value={option} />
-                  ))}
-                </datalist>
-              </div>
-            </div>
-
-            {/* Quick Category Chips */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-bold text-slate-400">Quick select:</span>
-              {categories.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setCategory(option)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    category === option
-                      ? "bg-[#081A59] text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
                 >
-                  {option}
-                </button>
-              ))}
+                  <option value="">Select a category</option>
+                  {categoryOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Span Pill Picker & Featured Toggle */}

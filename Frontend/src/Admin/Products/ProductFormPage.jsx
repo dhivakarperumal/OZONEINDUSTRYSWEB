@@ -3,16 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, LoaderCircle, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api";
-import productsData from "../../data/products.json";
 import AddProduct from "./AddProduct";
-
-const initialCategories = [...new Set(productsData.map((product) => product.category))];
 
 function ProductFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
-  const [categories, setCategories] = useState(initialCategories);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -23,29 +20,19 @@ function ProductFormPage() {
       setLoading(true);
       setError("");
       try {
-        const [productResult, productListResult, categoryResult] = await Promise.all([
+        const [productResult, categoryResult] = await Promise.all([
           id ? api.get(`/api/admin/products/${id}`) : Promise.resolve({ data: { product: null } }),
-          api.get("/api/admin/products"),
           api.get("/api/admin/categories?status=Active"),
         ]);
         if (id && !productResult.data?.product) {
           throw new Error("The requested product could not be loaded.");
-        }
-        if (!Array.isArray(productListResult.data?.categories)) {
-          throw new Error("The product category options were invalid.");
         }
         if (!Array.isArray(categoryResult.data?.categories)) {
           throw new Error("The managed category options were invalid.");
         }
         if (active) {
           setProduct(productResult.data.product);
-          setCategories([
-            ...new Set([
-              ...initialCategories,
-              ...productListResult.data.categories,
-              ...categoryResult.data.categories.map((category) => category.name),
-            ]),
-          ]);
+          setCategories(categoryResult.data.categories.map((category) => category.name));
         }
       } catch (requestError) {
         if (active) setError(requestError.message);

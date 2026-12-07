@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BriefcaseBusiness, CheckCircle2, X } from "lucide-react";
+import { BriefcaseBusiness, CheckCircle2, Pencil, X } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 
 function ProductPreview({ product, onClose, onEdit }) {
@@ -46,6 +46,10 @@ function ProductPreview({ product, onClose, onEdit }) {
                   src={getBackendAssetUrl(images[selectedImage])}
                   alt={product.name}
                   className="max-h-[55vh] w-full object-contain"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/logo1.jpeg";
+                  }}
                 />
               ) : (
                 <BriefcaseBusiness className="h-14 w-14 text-slate-700" />
@@ -74,12 +78,14 @@ function ProductPreview({ product, onClose, onEdit }) {
           <div className="space-y-5 p-5 sm:p-6">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200/80">
                   {product.category}
                 </span>
-                <span className={`rounded-full px-3 py-1 text-xs font-bold text-white ${product.badgeColor}`}>
-                  {product.badge || "No badge"}
-                </span>
+                {product.badge && (
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold text-white ${product.badgeColor}`}>
+                    {product.badge}
+                  </span>
+                )}
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${
                   product.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
                 }`}>
@@ -168,9 +174,10 @@ function ProductPreview({ product, onClose, onEdit }) {
           <button
             type="button"
             onClick={onEdit}
-            className="rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102a78]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:shadow-md"
           >
-            Edit product
+            <Pencil className="h-3.5 w-3.5" />
+            Edit Product
           </button>
         </footer>
       </section>

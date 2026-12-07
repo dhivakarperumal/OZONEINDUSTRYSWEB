@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Camera,
   CheckCircle2,
@@ -21,13 +21,6 @@ import {
 import toast from "react-hot-toast";
 import api, { getBackendAssetUrl } from "../../api";
 import AddGallery from "./AddGallery";
-
-const knownCategories = [
-  "Mosquito Nets",
-  "Mosquito Doors",
-  "Window Blinds",
-  "UPVC Systems",
-];
 
 const spanClasses = {
   default: "",
@@ -124,6 +117,7 @@ function GalleryPreview({ gallery, onClose, onEdit }) {
 
 function Gallery() {
   const [gallery, setGallery] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [featured, setFeatured] = useState("All");
@@ -146,11 +140,20 @@ function Gallery() {
         featured,
         status,
       });
-      const { data } = await api.get(`/api/admin/gallery?${params.toString()}`);
-      if (!Array.isArray(data?.gallery)) {
+      const [galleryResponse, categoryResponse] = await Promise.all([
+        api.get(`/api/admin/gallery?${params.toString()}`),
+        api.get("/api/admin/categories?status=All"),
+      ]);
+      if (!Array.isArray(galleryResponse.data?.gallery)) {
         throw new Error("The gallery response was invalid.");
       }
-      setGallery(data.gallery);
+      if (!Array.isArray(categoryResponse.data?.categories)) {
+        throw new Error("The categories response was invalid.");
+      }
+      setGallery(galleryResponse.data.gallery);
+      setCategories([
+        ...new Set(categoryResponse.data.categories.map((item) => item.name)),
+      ]);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -162,11 +165,6 @@ function Gallery() {
     const timeout = window.setTimeout(loadGallery, 250);
     return () => window.clearTimeout(timeout);
   }, [loadGallery]);
-
-  const categories = useMemo(
-    () => ["All", ...new Set([...knownCategories, ...gallery.map((item) => item.category)])],
-    [gallery],
-  );
 
   const activeCount = gallery.filter((item) => item.status === "Active").length;
   const featuredCount = gallery.filter((item) => item.featured).length;
@@ -412,7 +410,7 @@ function Gallery() {
               aria-label="Filter by category"
               className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
             >
-              {categories.map((option) => (
+              {["All", ...categories].map((option) => (
                 <option key={option} value={option}>
                   {option === "All" ? "All Categories" : option}
                 </option>
@@ -784,6 +782,7 @@ function Gallery() {
         <AddGallery
           key={formGallery?.id || "new-gallery"}
           gallery={formGallery}
+          categories={categories}
           saving={saving}
           onClose={() => {
             setFormOpen(false);
