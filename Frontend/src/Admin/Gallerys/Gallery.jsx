@@ -122,7 +122,7 @@ function Gallery() {
   const [category, setCategory] = useState("All");
   const [featured, setFeatured] = useState("All");
   const [status, setStatus] = useState("All");
-  const [viewMode, setViewMode] = useState("grid");
+  const [viewMode, setViewMode] = useState("table");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [formGallery, setFormGallery] = useState(null);

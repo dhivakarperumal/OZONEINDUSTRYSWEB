@@ -36,7 +36,7 @@ function Products() {
   const [category, setCategory] = useState("All");
   const [status, setStatus] = useState("All");
   const [badge, setBadge] = useState("All");
-  const [viewMode, setViewMode] = useState("grid");
+  const [viewMode, setViewMode] = useState("table");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [previewProduct, setPreviewProduct] = useState(null);

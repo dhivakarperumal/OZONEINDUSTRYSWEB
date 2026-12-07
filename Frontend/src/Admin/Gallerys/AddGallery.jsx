@@ -126,48 +126,6 @@ function AddGallery({ gallery, categories, saving, onClose, onSave }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
-            {/* Gallery ID + Segmented Status Toggle */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Gallery ID
-                </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={gallery?.galleryId || "Generated automatically"}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs font-bold text-slate-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Status
-                </span>
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
-                  {["Active", "Inactive"].map((option) => {
-                    const selected = status === option;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => setStatus(option)}
-                        className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                          selected
-                            ? option === "Active"
-                              ? "bg-[#08C98B] text-[#04241C] shadow-xs"
-                              : "bg-slate-700 text-white shadow-xs"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
             {/* Image Upload Dropzone */}
             <div>
               <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -311,6 +269,24 @@ function AddGallery({ gallery, categories, saving, onClose, onSave }) {
                   </span>
                 </button>
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="gallery-status-select"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Status
+              </label>
+              <select
+                id="gallery-status-select"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
             </div>
 
             {validationError && (

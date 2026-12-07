@@ -15,6 +15,13 @@ import {
   ChevronRight,
   ChevronLeft,
   ShieldCheck,
+  Tags,
+  FileText,
+  Phone,
+  MessagesSquare,
+  Info,
+  Download,
+  CircleHelp,
 } from "lucide-react";
 
 const navSections = [
@@ -29,8 +36,8 @@ const navSections = [
         label: "Products",
         icon: Package,
         children: [
-          { path: "/admin/products", label: "All Products" },
-          { path: "/admin/categories", label: "Categories" },
+          { path: "/admin/products", label: "All Products", icon: Package },
+          { path: "/admin/categories", label: "Categories", icon: Tags },
         ],
       },
       {
@@ -52,16 +59,16 @@ const navSections = [
         label: "Sales & Quotes",
         icon: ShoppingCart,
         children: [
-          { path: "/quote?from=sales", label: "Request a Quote" },
-          { path: "/contact?from=sales", label: "Contact Sales" },
+          { path: "/quote?from=sales", label: "Request a Quote", icon: FileText },
+          { path: "/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
       },
       {
         label: "Customers",
         icon: UsersRound,
         children: [
-          { path: "/contact?from=customers", label: "Customer Enquiries" },
-          { path: "/about", label: "About Ozone" },
+          { path: "/contact?from=customers", label: "Customer Enquiries", icon: MessagesSquare },
+          { path: "/about", label: "About Ozone", icon: Info },
         ],
       },
       { path: "/quote?from=enquiry", label: "Quick Enquiry", icon: Mail },
@@ -69,9 +76,9 @@ const navSections = [
         label: "Resources",
         icon: BarChart3,
         children: [
-          { path: "/downloads", label: "Downloads & Brochures" },
-          { path: "/warranty", label: "Warranty Policy" },
-          { path: "/faq", label: "FAQ" },
+          { path: "/downloads", label: "Downloads & Brochures", icon: Download },
+          { path: "/warranty", label: "Warranty Policy", icon: ShieldCheck },
+          { path: "/faq", label: "FAQ", icon: CircleHelp },
         ],
       },
     ],
@@ -100,7 +107,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
     return currentPathname === targetPathname && !location.search;
   };
 
-  const [openMenu, setOpenMenu] = useState(() => {
+  const activeMenu = (() => {
     for (const section of navSections) {
       const match = section.items.find((item) =>
         item.children?.some((child) => isPathActive(child.path))
@@ -108,7 +115,10 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
       if (match) return match.label;
     }
     return null;
-  });
+  })();
+  const routeKey = `${location.pathname}${location.search}`;
+  const [menuOverride, setMenuOverride] = useState(null);
+  const openMenu = menuOverride?.routeKey === routeKey ? menuOverride.label : activeMenu;
 
   return (
     <>
@@ -195,7 +205,10 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                           aria-expanded={isOpenMenu}
                           onClick={() => {
                             if (collapsed) onToggleCollapse();
-                            setOpenMenu(isOpenMenu ? null : item.label);
+                            setMenuOverride({
+                              routeKey,
+                              label: isOpenMenu ? null : item.label,
+                            });
                           }}
                           className={`group relative flex w-full items-center rounded-xl border py-2.5 text-left transition-all duration-200 ${collapsed ? "justify-center px-2" : "gap-3 px-3"
                             } ${isActive
@@ -239,29 +252,33 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
 
                         {!collapsed && (
                           <div
-                            className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ${isOpenMenu
+                            className={`ml-5 mr-3 space-y-1 overflow-hidden pl-3 transition-all duration-300 ${isOpenMenu
                                 ? "max-h-72 py-1 opacity-100"
                                 : "max-h-0 opacity-0"
                               }`}
                           >
                             {item.children.map((child) => {
                               const isChildActive = isPathActive(child.path);
+                              const ChildIcon = child.icon;
                               return (
                                 <Link
                                   key={child.path}
                                   to={child.path}
+                                  aria-current={isChildActive ? "page" : undefined}
                                   onClick={() => isOpen && onClose()}
-                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all ${isChildActive
+                                  className={`flex min-h-11 items-center gap-2.5 rounded-lg px-4 py-2.5 text-xs transition-all ${isChildActive
                                       ? "bg-[#08C98B]/20 font-semibold text-white ring-1 ring-[#08C98B]/40"
                                       : "font-medium text-blue-100/70 hover:bg-white/[0.06] hover:text-white"
                                     }`}
                                 >
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full transition-all ${isChildActive
-                                        ? "bg-[#08C98B] shadow-[0_0_8px_#08C98B]"
-                                        : "bg-blue-200/35"
-                                      }`}
-                                  />
+                                    {ChildIcon && (
+                                      <ChildIcon
+                                        aria-hidden="true"
+                                        className={`h-3.5 w-3.5 shrink-0 ${
+                                          isChildActive ? "text-[#08C98B]" : "text-blue-200/55"
+                                        }`}
+                                      />
+                                    )}
                                   {child.label}
                                 </Link>
                               );
