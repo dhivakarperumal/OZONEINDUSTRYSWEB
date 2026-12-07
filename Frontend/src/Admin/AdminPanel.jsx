@@ -4,69 +4,67 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 
 const AdminLayout = () => {
-    const { pathname } = useLocation();
-    const hideFooter = pathname.startsWith("/admin/tack-orders");
-    const mainPadding = pathname === "/admin/tack-orders"
-        ? "p-1"
-        : pathname === "/admin/billings" || pathname.startsWith("/admin/billings/")
-            ? "p-2"
-            : "p-2 lg:p-4";
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-    const [isLargeScreen, setIsLargeScreen] = useState(
-        window.innerWidth >= 1024
-    );
+  const { pathname } = useLocation();
+  const hideFooter = pathname.startsWith("/admin/tack-orders");
+  const mainPadding =
+    pathname === "/admin/tack-orders"
+      ? "p-2"
+      : "p-4 sm:p-6 lg:p-8";
 
-    useEffect(() => {
-        const handleResize = () => {
-            const isLg = window.innerWidth >= 1024;
-            setIsLargeScreen(isLg);
-            if (isLg) setSidebarOpen(false);
-        };
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isLargeScreen, setIsLargeScreen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
 
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, []);
+  useEffect(() => {
+    const handleResize = () => {
+      const isLg = window.innerWidth >= 1024;
+      setIsLargeScreen(isLg);
+      if (isLg) setSidebarOpen(false);
+    };
 
-    return (
-        <div className="admin-root flex min-h-screen text-slate-900">
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
-            {/* Sidebar */}
-            <Sidebar
-                isOpen={sidebarOpen}
-                onClose={() => setSidebarOpen(false)}
-                collapsed={sidebarCollapsed}
-                onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-            />
+  return (
+    <div className="admin-root flex min-h-screen bg-[#F4F7FB] text-slate-900">
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+      />
 
-            {/* Main Content */}
-            <div
-                className={`
-          flex flex-col flex-1 min-w-0 min-h-screen
-          transition-all duration-300 ease-in-out
-          ${isLargeScreen ? (sidebarCollapsed ? "lg:ml-20" : "lg:ml-72") : ""}
-        `}
-            >
-                {/* Header */}
-                <Header onMenuClick={() => setSidebarOpen(true)} />
+      <div
+        className={`flex min-h-screen min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out ${
+          isLargeScreen ? (sidebarCollapsed ? "lg:ml-20" : "lg:ml-72") : ""
+        }`}
+      >
+        <Header onMenuClick={() => setSidebarOpen(true)} />
 
-                {/* Page Content */}
-                <main className={`admin-main flex-1 overflow-y-auto ${mainPadding}`}>
-                    <div className="glass-container">
-                        <Outlet />
-                    </div>
-                </main>
+        <main className={`admin-main flex-1 overflow-y-auto ${mainPadding}`}>
+          <div className="mx-auto w-full max-w-[1440px]">
+            <Outlet />
+          </div>
+        </main>
 
-                {/* Footer */}
-                {!hideFooter && (
-                    <footer className="glass-footer mt-10 border-t border-slate-200 bg-white/80 px-4 py-4 text-center text-xs font-medium text-slate-500">
-                        © {new Date().getFullYear()} Q-Techx Solutions. All rights reserved.
-                    </footer>
-                )}
-
+        {!hideFooter && (
+          <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-6 py-4 backdrop-blur-sm">
+            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 text-xs font-medium text-slate-500 sm:flex-row">
+              <span>
+                © {new Date().getFullYear()} Ozone Enterprises. Admin Workspace.
+              </span>
+              <span className="text-slate-400">
+                Powered by Q-Techx Solutions
+              </span>
             </div>
-        </div>
-    );
+          </footer>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export default AdminLayout;

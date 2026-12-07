@@ -1,20 +1,785 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  CheckCircle2,
+  FileText,
+  Film,
+  Images,
+  Layers,
+  Package,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { useAuth } from "../PrivateRouter/authContext";
+import productsData from "../data/products.json";
+import { galleryItems } from "../data/gallery";
+import reelsData from "../data/reels.json";
+
+const categoryMeta = {
+  "Mosquito Nets": {
+    color: "bg-[#08C98B]",
+    softBg: "bg-emerald-50 text-emerald-700 ring-emerald-200/80",
+    barColor: "#08C98B",
+  },
+  "Window Blinds": {
+    color: "bg-[#38B6FF]",
+    softBg: "bg-sky-50 text-sky-700 ring-sky-200/80",
+    barColor: "#38B6FF",
+  },
+  "UPVC Systems": {
+    color: "bg-[#081A59]",
+    softBg: "bg-indigo-50 text-[#081A59] ring-indigo-200/80",
+    barColor: "#081A59",
+  },
+  "Mosquito Doors": {
+    color: "bg-amber-500",
+    softBg: "bg-amber-50 text-amber-700 ring-amber-200/80",
+    barColor: "#F59E0B",
+  },
+};
+
+const quickActions = [
+  {
+    label: "All Products",
+    description: "Full catalog & specs",
+    icon: Package,
+    path: "/products",
+    iconTone: "bg-sky-50 text-sky-600 group-hover:bg-sky-600 group-hover:text-white",
+  },
+  {
+    label: "Fitment Systems",
+    description: "Frames & hardware",
+    icon: Layers,
+    path: "/fitment-systems",
+    iconTone: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white",
+  },
+  {
+    label: "Balcony Screens",
+    description: "Outdoor enclosures",
+    icon: ShieldCheck,
+    path: "/balcony-screens",
+    iconTone: "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white",
+  },
+  {
+    label: "Request Quote",
+    description: "Customer estimate",
+    icon: ShoppingCart,
+    path: "/quote",
+    iconTone: "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white",
+  },
+  {
+    label: "Downloads",
+    description: "Brochures & guides",
+    icon: FileText,
+    path: "/downloads",
+    iconTone: "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white",
+  },
+  {
+    label: "Care & Service",
+    description: "Maintenance guides",
+    icon: Wrench,
+    path: "/care-maintenance",
+    iconTone: "bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white",
+  },
+];
 
 function AdminHome() {
-  const { profileName } = useAuth();
+  const { profileName, email, role } = useAuth();
+  const navigate = useNavigate();
+
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [catalogSearch, setCatalogSearch] = useState("");
+
+  const name = profileName || "Admin";
+  const formattedRole = role
+    ? role.charAt(0).toUpperCase() + role.slice(1)
+    : "Administrator";
+
+  const todayLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date()),
+    []
+  );
+
+  const categoryBreakdown = useMemo(() => {
+    const counts = productsData.reduce((acc, product) => {
+      acc[product.category] = (acc[product.category] || 0) + 1;
+      return acc;
+    }, {});
+
+    return Object.entries(counts)
+      .map(([category, count]) => ({
+        category,
+        count,
+        pct: Math.round((count / productsData.length) * 100),
+        meta: categoryMeta[category] || {
+          color: "bg-slate-500",
+          softBg: "bg-slate-100 text-slate-700 ring-slate-200",
+          barColor: "#64748B",
+        },
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, []);
+
+  const featuredProducts = useMemo(
+    () => productsData.filter((product) => Boolean(product.badge)).slice(0, 4),
+    []
+  );
+
+  const filteredProducts = useMemo(() => {
+    const query = catalogSearch.trim().toLowerCase();
+    return productsData
+      .filter((product) => {
+        const matchesCategory =
+          selectedCategory === "All" || product.category === selectedCategory;
+        const matchesQuery =
+          !query ||
+          product.name.toLowerCase().includes(query) ||
+          product.category.toLowerCase().includes(query) ||
+          product.shortDescription?.toLowerCase().includes(query);
+        return matchesCategory && matchesQuery;
+      })
+      .slice(0, 6);
+  }, [selectedCategory, catalogSearch]);
+
+  const galleryPreview = useMemo(() => {
+    const sorted = [...galleryItems].sort(
+      (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+    );
+    return sorted.slice(0, 6);
+  }, []);
+
+  const kpiCards = [
+    {
+      label: "Catalog Products",
+      value: productsData.length,
+      detail: `Across ${categoryBreakdown.length} product lines`,
+      badge: "Active Catalog",
+      icon: Package,
+      iconClass: "from-[#081A59] to-[#1D4ED8]",
+      badgeClass: "bg-sky-50 text-sky-700",
+      to: "/products",
+    },
+    {
+      label: "Featured Solutions",
+      value: productsData.filter((p) => Boolean(p.badge)).length,
+      detail: "Best sellers & popular models",
+      badge: "Top Picks",
+      icon: Award,
+      iconClass: "from-[#059669] to-[#08C98B]",
+      badgeClass: "bg-emerald-50 text-emerald-700",
+      to: "/products",
+    },
+    {
+      label: "Gallery & Reels",
+      value: galleryItems.length + reelsData.length,
+      detail: `${galleryItems.length} photos · ${reelsData.length} reels`,
+      badge: "Media Assets",
+      icon: Images,
+      iconClass: "from-[#0284C7] to-[#38B6FF]",
+      badgeClass: "bg-cyan-50 text-cyan-700",
+      to: "/gallery",
+    },
+    {
+      label: "System Categories",
+      value: categoryBreakdown.length,
+      detail: "Nets, Doors, Blinds & UPVC",
+      badge: "Core Lines",
+      icon: Layers,
+      iconClass: "from-[#D97706] to-[#F59E0B]",
+      badgeClass: "bg-amber-50 text-amber-700",
+      to: "/fitment-systems",
+    },
+  ];
 
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
-        Admin dashboard
-      </p>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900">
-        Welcome, {profileName}
-      </h1>
-      <p className="mt-2 text-slate-600">
-        You are signed in with administrator access.
-      </p>
-    </section>
+    <div className="space-y-6 pb-4">
+      {/* Hero Overview Banner */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-6 text-white shadow-[0_20px_50px_rgba(8,26,89,0.18)] sm:p-8">
+        <img
+          src="/Hero/1.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden h-full w-1/2 object-cover object-right opacity-25 mix-blend-luminosity md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full bg-[#38B6FF]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-64 w-64 rounded-full bg-[#08C98B]/20 blur-3xl"
+        />
+
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-emerald-200">
+                <Sparkles className="h-3.5 w-3.5" />
+                Ozone Enterprises
+              </span>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-blue-100">
+                {formattedRole} · {todayLabel}
+              </span>
+            </div>
+
+            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
+              Welcome back, {name}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-blue-100/85 sm:text-base">
+              Monitor your mosquito net, UPVC, balcony screen, and window blind
+              catalog, explore installation showcases, and jump straight into
+              customer workflows.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                to="/products"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
+              >
+                <span>Browse Catalog</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/quote"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                <span>Request a Quote</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/gallery"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-sky-200 transition hover:bg-white/10 hover:text-white"
+              >
+                <Images className="h-4 w-4" />
+                <span>Gallery</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Verified Company Highlights */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:w-[360px] lg:shrink-0">
+            {[
+              { value: "10+", label: "Years Exp." },
+              { value: "5,000+", label: "Installations" },
+              { value: "100%", label: "Quality Check" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-white/15 bg-white/[0.08] p-3.5 text-center backdrop-blur-md"
+              >
+                <p className="text-lg font-black tracking-tight text-white tabular-nums sm:text-xl">
+                  {stat.value}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-sky-100/80">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* KPI Summary Grid */}
+      <section
+        aria-label="Catalog and media overview"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {kpiCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => navigate(card.to)}
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-lg"
+            >
+              <div className="flex w-full items-start justify-between gap-3">
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${card.iconClass} text-white shadow-sm`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${card.badgeClass}`}
+                >
+                  {card.badge}
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-end justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    {card.label}
+                  </p>
+                  <p className="mt-1 text-3xl font-black tracking-tight text-[#081A59] tabular-nums">
+                    {card.value}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    {card.detail}
+                  </p>
+                </div>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-400 transition group-hover:bg-[#081A59] group-hover:text-white">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Main Bento Section: Portfolio Explorer + Quick Actions */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Left: Product Portfolio & Explorer */}
+        <article className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6 xl:col-span-8">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h3 className="text-lg font-extrabold tracking-tight text-[#081A59]">
+                Product Portfolio &amp; Catalog
+              </h3>
+              <p className="mt-0.5 text-xs font-medium text-slate-500">
+                Live breakdown of Ozone Enterprises systems from catalog data
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                placeholder="Filter products..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              />
+            </div>
+          </div>
+
+          {/* Segmented Portfolio Distribution Bar */}
+          <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-600">
+              <span>Category Share ({productsData.length} Total)</span>
+              <span className="text-slate-400">Click category to filter</span>
+            </div>
+
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200/80">
+              {categoryBreakdown.map((item) => (
+                <button
+                  key={item.category}
+                  type="button"
+                  title={`${item.category}: ${item.count} (${item.pct}%)`}
+                  onClick={() =>
+                    setSelectedCategory((prev) =>
+                      prev === item.category ? "All" : item.category
+                    )
+                  }
+                  style={{ width: `${item.pct}%`, backgroundColor: item.meta.barColor }}
+                  className="h-full transition-opacity hover:opacity-85"
+                />
+              ))}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {categoryBreakdown.map((item) => {
+                const isSelected = selectedCategory === item.category;
+                return (
+                  <button
+                    key={item.category}
+                    type="button"
+                    onClick={() =>
+                      setSelectedCategory((prev) =>
+                        prev === item.category ? "All" : item.category
+                      )
+                    }
+                    className={`rounded-xl border p-2.5 text-left transition ${
+                      isSelected
+                        ? "border-[#081A59] bg-white shadow-sm ring-2 ring-[#081A59]/10"
+                        : "border-slate-200/70 bg-white/80 hover:border-slate-300 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.meta.barColor }}
+                      />
+                      <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+                        {item.pct}%
+                      </span>
+                    </div>
+                    <p className="mt-1.5 truncate text-xs font-bold text-[#081A59]">
+                      {item.category}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500 tabular-nums">
+                      {item.count} products
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {["All", ...categoryBreakdown.map((c) => c.category)].map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "bg-[#081A59] text-white shadow-xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Link
+              to="/products"
+              state={selectedCategory !== "All" ? { category: selectedCategory } : undefined}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] hover:text-[#047857]"
+            >
+              <span>Open Full Catalog</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {/* Product Preview List */}
+          <div className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100">
+            {filteredProducts.length === 0 ? (
+              <div className="px-4 py-10 text-center">
+                <Package className="mx-auto h-8 w-8 text-slate-300" />
+                <p className="mt-2 text-sm font-semibold text-slate-600">
+                  No products match &ldquo;{catalogSearch}&rdquo;
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatalogSearch("");
+                    setSelectedCategory("All");
+                  }}
+                  className="mt-2 text-xs font-bold text-[#059669] hover:underline"
+                >
+                  Reset filters
+                </button>
+              </div>
+            ) : (
+              filteredProducts.map((product) => {
+                const thumb = product.image?.[0] || "/logo1.jpeg";
+                const meta = categoryMeta[product.category];
+                const warranty = product.warranty || product.specification?.Warranty || "Standard";
+                const material =
+                  product.specification?.MeshMaterial ||
+                  product.specification?.FrameMaterial ||
+                  product.specification?.ProductType ||
+                  product.sizes;
+
+                return (
+                  <div
+                    key={product.id}
+                    onClick={() =>
+                      navigate("/products", { state: { category: product.category } })
+                    }
+                    className="group flex cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3 transition hover:bg-slate-50/90"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <img
+                        src={thumb}
+                        alt={product.name}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50 object-cover"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/logo1.jpeg";
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-bold text-[#081A59] group-hover:text-[#059669]">
+                            {product.name}
+                          </p>
+                          {product.badge && (
+                            <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                              {product.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {product.shortDescription}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      <div className="hidden text-right sm:block">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ring-1 ${
+                            meta?.softBg || "bg-slate-100 text-slate-600 ring-slate-200"
+                          }`}
+                        >
+                          {product.category}
+                        </span>
+                        <p className="mt-1 text-[11px] font-medium text-slate-400">
+                          {material} · {warranty}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-[#081A59]" />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </article>
+
+        {/* Right Column: Quick Actions + Session Card */}
+        <div className="flex flex-col gap-6 xl:col-span-4">
+          {/* Quick Actions */}
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-extrabold tracking-tight text-[#081A59]">
+                  Quick Shortcuts
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Direct access to key pages
+                </p>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                6 Tools
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {quickActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <Link
+                    key={action.label}
+                    to={action.path}
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-slate-50/50 p-3.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${action.iconTone}`}
+                      >
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:text-[#081A59]" />
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-xs font-bold text-[#081A59]">
+                        {action.label}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                        {action.description}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </article>
+
+          {/* Admin Session & Support */}
+          <article className="flex flex-1 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-extrabold tracking-tight text-[#081A59]">
+                  Account &amp; Workspace
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Authenticated
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#081A59] to-[#0B3B8C] text-sm font-black text-white shadow-sm">
+                  {name.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#081A59]">
+                    {name}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {email || "Signed-in administrator"}
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#059669]">
+                    Role: {formattedRole}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 pt-2">
+              <Link
+                to="/warranty"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-[#081A59] hover:text-[#081A59]"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#08C98B]" />
+                Warranty
+              </Link>
+              <Link
+                to="/faq"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-[#081A59] hover:text-[#081A59]"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#38B6FF]" />
+                FAQ Guide
+              </Link>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* Bottom Bento: Featured Products & Installation Gallery */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Highlighted Products */}
+        <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6 xl:col-span-7">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-extrabold tracking-tight text-[#081A59]">
+                Featured &amp; Best-Selling Products
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Top highlighted systems across the Ozone range
+              </p>
+            </div>
+            <Link
+              to="/products"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] hover:underline"
+            >
+              <span>View all</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            {featuredProducts.map((product) => (
+              <div
+                key={product.id}
+                onClick={() =>
+                  navigate("/products", { state: { category: product.category } })
+                }
+                className="group flex cursor-pointer gap-3.5 rounded-2xl border border-slate-200/75 bg-slate-50/40 p-3.5 transition hover:border-slate-300 hover:bg-white hover:shadow-md"
+              >
+                <img
+                  src={product.image?.[0] || "/logo1.jpeg"}
+                  alt={product.name}
+                  className="h-20 w-20 shrink-0 rounded-xl border border-slate-200/80 bg-white object-cover"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/logo1.jpeg";
+                  }}
+                />
+                <div className="flex min-w-0 flex-1 flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {product.category}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#081A59] px-2 py-0.5 text-[10px] font-bold text-white">
+                        {product.badge}
+                      </span>
+                    </div>
+                    <h4 className="mt-1 truncate text-sm font-bold text-[#081A59] group-hover:text-[#059669]">
+                      {product.name}
+                    </h4>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {(product.availableColors || []).slice(0, 3).map((color) => (
+                      <span
+                        key={color}
+                        className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                      >
+                        {color}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </article>
+
+        {/* Gallery & Reels Preview */}
+        <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6 xl:col-span-5">
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold tracking-tight text-[#081A59]">
+                  Installation Showcase
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {galleryItems.length} completed photos &amp; {reelsData.length} video reels
+                </p>
+              </div>
+              <Link
+                to="/gallery"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] hover:underline"
+              >
+                <span>Open Gallery</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              {galleryPreview.map((item) => (
+                <Link
+                  key={item.id}
+                  to="/gallery"
+                  className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/logo1.jpeg";
+                    }}
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent p-2 opacity-90 transition group-hover:opacity-100">
+                    <p className="truncate text-[10px] font-bold text-white">
+                      {item.title}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-slate-600">
+              <Film className="h-4 w-4 text-[#38B6FF]" />
+              <span>{reelsData.length} Instagram project reels active</span>
+            </div>
+            <Link
+              to="/"
+              className="font-bold text-[#081A59] hover:text-[#059669]"
+            >
+              View Home →
+            </Link>
+          </div>
+        </article>
+      </section>
+    </div>
   );
 }
 
