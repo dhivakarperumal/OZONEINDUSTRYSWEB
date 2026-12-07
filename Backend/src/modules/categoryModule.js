@@ -82,7 +82,7 @@ export async function listCategories(userId, { search, status, parentId }) {
       }
       return true;
     })
-    .sort((left, right) => left.id - right.id);
+    .sort((left, right) => left.path.localeCompare(right.path));
 
   return { categories, allCategories };
 }
@@ -121,7 +121,7 @@ export async function listPublicCategories({ search, parentId }) {
       }
       return true;
     })
-    .sort((left, right) => left.path.localeCompare(right.path));
+    .sort((left, right) => left.id - right.id);
 
   return { categories, allCategories };
 }
