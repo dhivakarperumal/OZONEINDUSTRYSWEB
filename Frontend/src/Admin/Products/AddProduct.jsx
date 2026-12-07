@@ -10,7 +10,6 @@ import {
   X,
 } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
-import Categery from "./Categery";
 
 const formTabs = [
   { id: "basic", label: "Basic Information" },
@@ -62,6 +61,26 @@ function createSlug(value) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 180);
+}
+
+function CategorySelector({ value, onChange, categories }) {
+  return (
+    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+      Category
+      <input
+        required
+        maxLength={100}
+        list="admin-product-categories"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Choose or enter a category"
+        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+      />
+      <datalist id="admin-product-categories">
+        {categories.map((category) => <option key={category} value={category} />)}
+      </datalist>
+    </label>
+  );
 }
 
 function TextListEditor({ label, values, onChange, placeholder, maxItems = 50 }) {
@@ -397,17 +416,10 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   const tabIndex = formTabs.findIndex((tab) => tab.id === activeTab);
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
+    <div className="mx-auto w-full max-w-[1100px] pb-5">
       <section
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="product-form-title"
-        className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+        className="flex min-h-[calc(100vh-11rem)] w-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm"
       >
         <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
@@ -454,8 +466,8 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
+          <div className="flex-1 p-5 sm:p-7">
             {activeTab === "basic" && (
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -510,7 +522,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                     />
                   </label>
                 </div>
-                <Categery value={category} onChange={setCategory} categories={categories} />
+                <CategorySelector value={category} onChange={setCategory} categories={categories} />
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Short description
                   <textarea

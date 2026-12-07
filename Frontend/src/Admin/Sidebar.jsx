@@ -99,6 +99,12 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
     if (query) {
       return currentPathname === targetPathname && location.search === `?${query}`;
     }
+    if (targetPathname.startsWith("/admin/")) {
+      return (
+        currentPathname === targetPathname ||
+        currentPathname.startsWith(`${targetPathname}/`)
+      );
+    }
     return currentPathname === targetPathname && !location.search;
   };
 

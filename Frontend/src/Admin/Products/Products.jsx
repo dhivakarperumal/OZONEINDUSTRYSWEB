@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Archive,
   CheckCircle2,
@@ -17,26 +18,22 @@ import {
 import toast from "react-hot-toast";
 import api, { getBackendAssetUrl } from "../../api";
 import productsData from "../../data/products.json";
-import AddProduct from "./AddProduct";
 import ProductPreview from "./ProductPreview";
 
 const initialCategories = [...new Set(productsData.map((product) => product.category))];
 const initialBadges = [...new Set(productsData.map((product) => product.badge).filter(Boolean))];
 
 function Products() {
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(initialCategories);
-  const [managedCategories, setManagedCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [status, setStatus] = useState("All");
   const [badge, setBadge] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [formProduct, setFormProduct] = useState(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState(null);
-  const [saving, setSaving] = useState(false);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -66,31 +63,6 @@ function Products() {
     return () => window.clearTimeout(timeout);
   }, [loadProducts]);
 
-  useEffect(() => {
-    let active = true;
-    const loadManagedCategories = async () => {
-      try {
-        const { data } = await api.get("/api/admin/categories?status=Active");
-        if (!Array.isArray(data?.categories)) {
-          throw new Error("The category options response was invalid.");
-        }
-        if (active) {
-          setManagedCategories(data.categories.map((item) => item.name));
-        }
-      } catch (requestError) {
-        if (active) toast.error(`Could not load managed categories: ${requestError.message}`);
-      }
-    };
-    loadManagedCategories();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const categoryOptions = useMemo(
-    () => [...new Set([...categories, ...managedCategories])],
-    [categories, managedCategories],
-  );
   const badgeOptions = useMemo(
     () => [...new Set([...initialBadges, ...products.map((product) => product.badge).filter(Boolean)])],
     [products],
@@ -99,34 +71,12 @@ function Products() {
   const inactiveCount = products.filter((product) => !product.isActive).length;
 
   const openCreateForm = () => {
-    setFormProduct(null);
-    setFormOpen(true);
+    navigate("/admin/products/new");
   };
 
   const openEditForm = (product) => {
-    setFormProduct(product);
-    setFormOpen(true);
+    navigate(`/admin/products/${product.id}/edit`);
     setPreviewProduct(null);
-  };
-
-  const saveProduct = async (formData) => {
-    setSaving(true);
-    try {
-      if (formProduct) {
-        await api.put(`/api/admin/products/${formProduct.id}`, formData);
-        toast.success("Product updated.");
-      } else {
-        await api.post("/api/admin/products", formData);
-        toast.success("Product created.");
-      }
-      setFormOpen(false);
-      setFormProduct(null);
-      await loadProducts();
-    } catch (requestError) {
-      toast.error(requestError.message);
-    } finally {
-      setSaving(false);
-    }
   };
 
   const deactivateProduct = async (product) => {
@@ -414,19 +364,6 @@ function Products() {
         </section>
       )}
 
-      {formOpen && (
-        <AddProduct
-          key={formProduct?.id || "new-product"}
-          product={formProduct}
-          categories={categoryOptions}
-          saving={saving}
-          onClose={() => {
-            setFormOpen(false);
-            setFormProduct(null);
-          }}
-          onSave={saveProduct}
-        />
-      )}
       {previewProduct && (
         <ProductPreview
           product={previewProduct}
