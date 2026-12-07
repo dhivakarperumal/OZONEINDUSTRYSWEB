@@ -20,6 +20,8 @@ import {
   Phone,
   MessagesSquare,
   Star,
+  Megaphone,
+  Video,
 } from "lucide-react";
 
 const navSections = [
@@ -50,6 +52,19 @@ const navSections = [
         path: "/admin/gallery",
         label: "Gallery & Media",
         icon: Images,
+      },
+    ],
+  },
+  {
+    title: "Marketing",
+    items: [
+      {
+        label: "Marketing",
+        icon: Megaphone,
+        children: [
+          { path: "/admin/marketing/banners", label: "Banners", icon: Images },
+          { path: "/admin/marketing/videos", label: "Videos", icon: Video },
+        ],
       },
     ],
   },

@@ -17,6 +17,8 @@ import AdminReports from "./Admin/AdminReports.jsx";
 import ProductFormPage from "./Admin/Products/ProductFormPage.jsx";
 import AdminCategories from "./Admin/Categories/Categories.jsx";
 import AllServices from "./Admin/ServicesList/AllServices.jsx";
+import BannerManagement from "./Admin/Marketing/BannerManagement.jsx";
+import VideoManagement from "./Admin/Marketing/VideoManagement.jsx";
 import AuthProvider from "./PrivateRouter/AuthContext.jsx";
 import RequireRole from "./PrivateRouter/RequireRole.jsx";
 
@@ -59,6 +61,8 @@ const router = createBrowserRouter([
       { path: "categories", element: <AdminCategories /> },
       { path: "services", element: <AllServices /> },
       { path: "gallery", element: <AdminGallery /> },
+      { path: "marketing/banners", element: <BannerManagement /> },
+      { path: "marketing/videos", element: <VideoManagement /> },
       { path: "reviews", element: <AdminReviews /> },
       { path: "profile", element: <AdminProfile /> },
       { path: "*", element: <NotFound /> },
