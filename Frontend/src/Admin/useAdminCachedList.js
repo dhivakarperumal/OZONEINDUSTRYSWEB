@@ -19,7 +19,6 @@ export default function useAdminCachedList(cacheKey, loadList, initialData = [])
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const loadListRef = useRef(loadList);
-  loadListRef.current = loadList;
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -38,7 +37,11 @@ export default function useAdminCachedList(cacheKey, loadList, initialData = [])
   }, []);
 
   useEffect(() => {
-    void refresh().catch(() => {});
+    loadListRef.current = loadList;
+  }, [loadList]);
+
+  useEffect(() => {
+    void Promise.resolve().then(refresh).catch(() => {});
   }, [cacheKey, refresh]);
 
   useEffect(() => {

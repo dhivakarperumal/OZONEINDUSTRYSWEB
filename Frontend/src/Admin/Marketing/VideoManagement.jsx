@@ -1,516 +1,1207 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
-import api from "../../api";
-import useAdminCachedList from "../useAdminCachedList";
 import {
-    FiPlus,
-    FiSearch,
-    FiEdit2,
-    FiTrash2,
-    FiVideo,
-    FiX,
-    FiPlay,
-    FiUploadCloud,
-    FiGrid,
-    FiList,
-    FiCheck,
-    FiSlash
-} from "react-icons/fi";
+  CheckCircle2,
+  ChevronDown,
+  Edit3,
+  Film,
+  LayoutGrid,
+  List,
+  LoaderCircle,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Slash,
+  Sparkles,
+  Trash2,
+  UploadCloud,
+  Video,
+  X,
+} from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useAuth } from "../../PrivateRouter/AuthContext";
-import { getBackendAssetUrl } from "../../api";
+import api, { getBackendAssetUrl } from "../../api";
+import useAdminCachedList from "../useAdminCachedList";
 
 const getYoutubeId = (value) => {
-    if (!value) return "";
-    try {
-        const url = new URL(value);
-        if (url.hostname === "youtu.be") return url.pathname.slice(1).split("/")[0];
-        if (url.searchParams.get("v")) return url.searchParams.get("v");
-        const parts = url.pathname.split("/").filter(Boolean);
-        return parts[0] === "shorts" || parts[0] === "embed" ? parts[1] : value;
-    } catch {
-        return value.trim();
-    }
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    if (url.hostname === "youtu.be") return url.pathname.slice(1).split("/")[0];
+    if (url.searchParams.get("v")) return url.searchParams.get("v");
+    const parts = url.pathname.split("/").filter(Boolean);
+    return parts[0] === "shorts" || parts[0] === "embed" ? parts[1] : value;
+  } catch {
+    return value.trim();
+  }
 };
 
-const resolveMediaUrl = (url) => {
-    return getBackendAssetUrl(url);
-};
+const resolveMediaUrl = (url) => getBackendAssetUrl(url);
+
+function VideoPreviewModal({ video, onClose, onEdit }) {
+  const isYoutube = video.type === "youtube";
+  const youtubeId = isYoutube ? getYoutubeId(video.videoId || video.video_id) : "";
+  const mediaSrc = !isYoutube ? resolveMediaUrl(video.videoId || video.video_id) : "";
+
+  return (
+    <div
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="video-preview-title"
+        className="w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl"
+      >
+        <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-3.5 text-white sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+              {isYoutube ? "YouTube" : "Uploaded"}
+            </span>
+            <h2 id="video-preview-title" className="truncate text-sm font-extrabold sm:text-base">
+              {video.title || "Showcase Video"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close video preview"
+            className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+
+        <div className="aspect-video w-full bg-slate-950">
+          {isYoutube && youtubeId ? (
+            <iframe
+              title={video.title || "YouTube preview"}
+              src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full"
+            />
+          ) : mediaSrc ? (
+            <video src={mediaSrc} controls autoPlay className="h-full w-full object-contain" />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center text-slate-400">
+              <Video className="h-12 w-12" />
+              <p className="mt-2 text-sm font-semibold">Video source unavailable</p>
+            </div>
+          )}
+        </div>
+
+        <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3.5 sm:px-6">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+              video.active === false
+                ? "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+                : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                video.active === false ? "bg-slate-400" : "bg-emerald-500"
+              }`}
+            />
+            {video.active === false ? "Inactive" : "Active"}
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(video);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Video
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  );
+}
 
 const VideoManagement = () => {
-    const { user } = useAuth();
-    const {
-        data: videos,
-        loading,
-        refreshing,
-        refresh: fetchVideos,
-        error: loadError
-    } = useAdminCachedList("admin:videos", async () => {
-        const response = await api.get("/videos");
-        if (!Array.isArray(response.data)) throw new Error("The server returned invalid video data.");
-        return response.data;
-    }, []);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [currentVideo, setCurrentVideo] = useState({ title: "", videoId: "", thumbnail: "", type: "youtube", active: true });
-    const [isEditing, setIsEditing] = useState(false);
-    const [uploading, setUploading] = useState(false);
-    const [thumbUploading, setThumbUploading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [viewMode, setViewMode] = useState("table");
+  const {
+    data: videos,
+    loading,
+    refreshing,
+    refresh: fetchVideos,
+    error: loadError,
+  } = useAdminCachedList(
+    "admin:videos",
+    async () => {
+      const response = await api.get("/videos/manage");
+      if (!Array.isArray(response.data)) {
+        throw new Error("The server returned invalid video data.");
+      }
+      return response.data;
+    },
+    [],
+  );
 
-    const handleDelete = async (id) => {
-        if (refreshing) return;
-        if (!window.confirm("Are you sure you want to delete this video?")) return;
-        try {
-            await api.delete(`/videos/${id}`);
-            await fetchVideos();
-            toast.success("Video deleted successfully");
-        } catch (error) {
-            console.error("Error deleting video:", error);
-            toast.error(error.response?.data?.message || "Failed to delete video");
-        }
-    };
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [viewMode, setViewMode] = useState("table");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewVideo, setPreviewVideo] = useState(null);
+  const [currentVideo, setCurrentVideo] = useState({
+    title: "",
+    videoId: "",
+    thumbnail: "",
+    type: "youtube",
+    active: true,
+  });
+  const [isEditing, setIsEditing] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [thumbUploading, setThumbUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-    const handleOpenModal = (video = { title: "", videoId: "", thumbnail: "", type: "youtube", active: true }) => {
-        if (refreshing) return;
-        setCurrentVideo({ active: true, ...video, videoId: video.videoId || video.video_id || "" });
-        setIsEditing(!!video.id);
-        setIsModalOpen(true);
-    };
+  const handleDelete = async (id) => {
+    if (refreshing) return;
+    if (!window.confirm("Are you sure you want to delete this video?")) return;
+    try {
+      await api.delete(`/videos/${id}`);
+      await fetchVideos();
+      toast.success("Video deleted successfully");
+    } catch (error) {
+      console.error("Error deleting video:", error);
+      toast.error(error.response?.data?.message || error.message || "Failed to delete video");
+    }
+  };
 
-    const handleFileUpload = async (e) => {
-        const input = e.currentTarget;
-        const file = input.files[0];
-        input.value = "";
-        if (!file) return;
+  const handleOpenModal = (
+    video = { title: "", videoId: "", thumbnail: "", type: "youtube", active: true },
+  ) => {
+    if (refreshing) return;
+    setCurrentVideo({
+      active: true,
+      ...video,
+      videoId: video.videoId || video.video_id || "",
+    });
+    setIsEditing(Boolean(video.id));
+    setIsModalOpen(true);
+  };
 
-        if (!["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
-            toast.error("Choose an MP4, MOV, or WEBM video.");
-            return;
-        }
-        if (file.size > 50 * 1024 * 1024) {
-            toast.error("File is too large! Max 50MB.");
-            return;
-        }
+  const handleFileUpload = async (e) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
 
-        setUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append("video", file);
-            const response = await api.post("/videos/upload", formData);
-            setCurrentVideo(previous => ({ ...previous, videoId: response.data.url, type: "custom" }));
-            toast.success("Video uploaded successfully!");
-        } catch (error) {
-            console.error("Video upload failed:", error);
-            toast.error(error.response?.data?.message || "Video upload failed");
-        } finally {
-            setUploading(false);
-        }
-    };
+    if (!["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
+      toast.error("Choose an MP4, MOV, or WEBM video.");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("File is too large! Max 50MB.");
+      return;
+    }
 
-    const handleThumbnailUpload = async (e) => {
-        const input = e.currentTarget;
-        const file = input.files[0];
-        input.value = "";
-        if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("video", file);
+      const response = await api.post("/videos/upload", formData);
+      setCurrentVideo((previous) => ({
+        ...previous,
+        videoId: response.data.url,
+        type: "custom",
+      }));
+      toast.success("Video uploaded successfully!");
+    } catch (error) {
+      console.error("Video upload failed:", error);
+      toast.error(error.response?.data?.message || error.message || "Video upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
 
-        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-            toast.error("Choose a PNG, JPG, or WEBP thumbnail.");
-            return;
-        }
-        if (file.size > 2 * 1024 * 1024) {
-            toast.error("Thumbnail too large! Max 2MB.");
-            return;
-        }
+  const handleThumbnailUpload = async (e) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
 
-        setThumbUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append("image", file);
-            const response = await api.post("/videos/upload-thumbnail", formData);
-            setCurrentVideo(previous => ({ ...previous, thumbnail: response.data.url }));
-            toast.success("Thumbnail ready!");
-        } catch (error) {
-            console.error("Thumbnail upload failed:", error);
-            toast.error(error.response?.data?.message || "Thumbnail upload failed");
-        } finally {
-            setThumbUploading(false);
-        }
-    };
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Choose a PNG, JPG, or WEBP thumbnail.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Thumbnail too large! Max 2MB.");
+      return;
+    }
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (refreshing) return;
-        setSaving(true);
-        try {
-            const videoPayload = {
-                ...currentVideo,
-                title: currentVideo.title.trim(),
-                user_id: user?.id || currentVideo.user_id || null,
-            };
-            if (isEditing) {
-                await api.put(`/videos/${currentVideo.id}`, videoPayload);
-            } else {
-                await api.post("/videos", videoPayload);
-            }
-            setIsModalOpen(false);
-            await fetchVideos();
-            toast.success(isEditing ? "Video updated successfully" : "Video added successfully");
-        } catch (error) {
-            console.error("Error saving video:", error);
-            toast.error(error.response?.data?.message || "Failed to save video");
-        } finally {
-            setSaving(false);
-        }
-    };
+    setThumbUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await api.post("/videos/upload-thumbnail", formData);
+      setCurrentVideo((previous) => ({ ...previous, thumbnail: response.data.url }));
+      toast.success("Thumbnail ready!");
+    } catch (error) {
+      console.error("Thumbnail upload failed:", error);
+      toast.error(error.response?.data?.message || error.message || "Thumbnail upload failed");
+    } finally {
+      setThumbUploading(false);
+    }
+  };
 
-    const filteredVideos = videos.filter((video) =>
-        (video.title || "").toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    const totalVideos = videos.length;
-    const activeVideos = videos.filter((video) => video.active !== false).length;
-    const inactiveVideos = videos.filter((video) => video.active === false).length;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (refreshing) return;
+    setSaving(true);
+    try {
+      const videoPayload = {
+        title: currentVideo.title.trim(),
+        videoId: currentVideo.videoId,
+        thumbnail: currentVideo.thumbnail,
+        type: currentVideo.type,
+        active: currentVideo.active,
+      };
+      if (isEditing) {
+        await api.put(`/videos/${currentVideo.id}`, videoPayload);
+      } else {
+        await api.post("/videos", videoPayload);
+      }
+      setIsModalOpen(false);
+      await fetchVideos();
+      toast.success(isEditing ? "Video updated successfully" : "Video added successfully");
+    } catch (error) {
+      console.error("Error saving video:", error);
+      toast.error(error.response?.data?.message || error.message || "Failed to save video");
+    } finally {
+      setSaving(false);
+    }
+  };
 
+  const filteredVideos = videos.filter((video) => {
+    const query = searchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      (video.title || "").toLowerCase().includes(query) ||
+      (video.videoId || video.video_id || "").toLowerCase().includes(query);
+    const matchesSource = sourceFilter === "All" || video.type === sourceFilter;
+    const isActive = video.active !== false;
+    const matchesStatus =
+      statusFilter === "All" ||
+      (statusFilter === "Active" && isActive) ||
+      (statusFilter === "Inactive" && !isActive);
+
+    return matchesSearch && matchesSource && matchesStatus;
+  });
+
+  const totalVideos = videos.length;
+  const activeVideos = videos.filter((video) => video.active !== false).length;
+  const inactiveVideos = videos.filter((video) => video.active === false).length;
+  const hasFilters = Boolean(
+    searchTerm.trim() || sourceFilter !== "All" || statusFilter !== "All",
+  );
+
+  const resetFilters = () => {
+    setSearchTerm("");
+    setSourceFilter("All");
+    setStatusFilter("All");
+  };
+
+  const summaryCards = [
+    {
+      label: "Total Videos",
+      value: totalVideos.toLocaleString(),
+      subtitle: `${filteredVideos.length} matching current view`,
+      badge: "Media Library",
+      filterValue: "All",
+      icon: Film,
+      cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+      glowClass: "bg-[#38B6FF]/35",
+      dotClass: "bg-[#38B6FF]",
+    },
+    {
+      label: "Active Videos",
+      value: activeVideos.toLocaleString(),
+      subtitle: "Visible in website showcase",
+      badge: "Live",
+      filterValue: "Active",
+      icon: CheckCircle2,
+      cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+      glowClass: "bg-emerald-200/30",
+      dotClass: "bg-[#6EE7B7]",
+    },
+    {
+      label: "Inactive Videos",
+      value: inactiveVideos.toLocaleString(),
+      subtitle: "Currently hidden from showcase",
+      badge: "Hidden",
+      filterValue: "Inactive",
+      icon: Slash,
+      cardBg: "from-[#1E293B] via-[#334155] to-[#475569] border-slate-300/25 shadow-slate-950/20",
+      glowClass: "bg-slate-300/20",
+      dotClass: "bg-slate-300",
+    },
+  ];
+
+  const renderThumb = (video) => {
+    if (video.thumbnail) {
+      return (
+        <img
+          src={resolveMediaUrl(video.thumbnail)}
+          alt={video.title || "Video thumbnail"}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/logo1.jpeg";
+          }}
+        />
+      );
+    }
+    if (video.type === "youtube") {
+      return (
+        <img
+          src={`https://img.youtube.com/vi/${getYoutubeId(video.videoId || video.video_id)}/hqdefault.jpg`}
+          alt={video.title || "YouTube thumbnail"}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/logo1.jpeg";
+          }}
+        />
+      );
+    }
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 min-h-[600px]">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#003B3B] to-[#008577] flex items-center justify-center text-white shadow-lg shrink-0"><FiVideo size={22} /></div>
-                    <div><p className="text-xs text-gray-400 font-medium">Total Videos</p><h3 className="text-3xl font-black text-slate-800 leading-none my-0.5">{totalVideos.toLocaleString()}</h3><p className="text-[10px] text-gray-400">All uploaded videos</p></div>
-                </div>
-                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white shadow-lg shrink-0"><FiCheck size={22} /></div>
-                    <div><p className="text-xs text-gray-400 font-medium">Active Videos</p><h3 className="text-3xl font-black text-slate-800 leading-none my-0.5">{activeVideos.toLocaleString()}</h3><p className="text-[10px] text-gray-400">Available in showcase</p></div>
-                </div>
-                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center text-white shadow-lg shrink-0"><FiSlash size={22} /></div>
-                    <div><p className="text-xs text-gray-400 font-medium">Inactive Videos</p><h3 className="text-3xl font-black text-slate-800 leading-none my-0.5">{inactiveVideos.toLocaleString()}</h3><p className="text-[10px] text-gray-400">Currently hidden</p></div>
-                </div>
-            </div>
-            {/* Header Section */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                <div className="relative w-full xl:max-w-md">
-                    <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Search videos by title..."
-                        className="w-full pl-12 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-lg outline-none focus:bg-white focus:border-[#008577] transition-all text-sm font-bold"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
-                        <button type="button" onClick={() => setViewMode("table")} className={`p-2 rounded-md transition-colors ${viewMode === "table" ? "bg-white text-[#003B3B] shadow-sm" : "text-gray-500 hover:text-[#003B3B]"}`} aria-label="Table mode" title="Table mode"><FiList size={16} /></button>
-                        <button type="button" onClick={() => setViewMode("card")} className={`p-2 rounded-md transition-colors ${viewMode === "card" ? "bg-white text-[#003B3B] shadow-sm" : "text-gray-500 hover:text-[#003B3B]"}`} aria-label="Card mode" title="Card mode"><FiGrid size={16} /></button>
-                    </div>
-                    <button onClick={() => handleOpenModal()} className="flex items-center justify-center gap-2 bg-[#003B3B] hover:bg-[#008577] text-white px-6 py-2.5 rounded-lg font-bold transition-all shadow-lg shadow-emerald-900/10 active:scale-95"><FiPlus /> Add New Video</button>
-                </div>
-            </div>
-
-            {loadError && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-                    <span>{loadError.response?.data?.message || loadError.message || "Failed to load videos."}</span>
-                    <button type="button" onClick={() => void fetchVideos()} className="rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white">Retry</button>
-                </div>
-            )}
-
-            {loading && videos.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm text-slate-800">
-                    <div className="w-12 h-12 border-4 border-[#008577]/20 border-t-[#008577] rounded-full animate-spin mb-4"></div>
-                    <p className="text-gray-500 font-bold">Loading videos...</p>
-                </div>
-            ) : (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden text-slate-800">
-                    {viewMode === "table" ? <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse block md:table">
-                            <thead className="hidden md:table-header-group">
-                                <tr className="bg-gradient-to-r from-[#003B3B] to-[#008577]">
-                                    <th className="px-4 py-4 text-xs font-black text-white uppercase tracking-wider text-center">S No</th>
-                                    <th className="px-6 py-4 text-xs font-black text-white uppercase tracking-wider">Preview</th>
-                                    <th className="px-6 py-4 text-xs font-black text-white uppercase tracking-wider">Title</th>
-                                    <th className="px-6 py-4 text-xs font-black text-white uppercase tracking-wider">Source</th>
-                                    <th className="px-6 py-4 text-xs font-black text-white uppercase tracking-wider">Status</th>
-                                    <th className="px-6 py-4 text-xs font-black text-white uppercase tracking-wider text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="block md:table-row-group divide-y divide-gray-50 text-slate-800 px-3 py-4 md:p-0">
-                                {filteredVideos.map((video, index) => (
-                                        <tr key={video.id} className="hover:bg-emerald-50/40 transition-colors group block md:table-row bg-white md:bg-transparent border border-gray-100 md:border-0 rounded-2xl md:rounded-none mb-4 md:mb-0 shadow-sm md:shadow-none">
-                                            <td className="px-3 py-4 md:px-4 md:py-4 block md:table-cell border-b border-gray-50 md:border-b-0 text-center"><span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest mr-3">S No</span><span className="text-sm font-bold text-gray-400">{index + 1}</span></td>
-                                            <td className="px-3 py-4 md:px-6 md:py-4 block md:table-cell border-b border-gray-50 md:border-b-0">
-                                                <div className="flex md:block items-center justify-between w-full">
-                                                    <span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest">Preview</span>
-                                                    <div className="relative w-24 h-16 rounded-lg overflow-hidden border border-gray-100 bg-gray-100 hover:shadow-md transition-shadow">
-                                                        {video.thumbnail ? (
-                                                            <img src={resolveMediaUrl(video.thumbnail)} alt="" className="w-full h-full object-cover" />
-                                                        ) : video.type === 'youtube' ? (
-                                                            <img
-                                                                src={`https://img.youtube.com/vi/${getYoutubeId(video.videoId)}/hqdefault.jpg`}
-                                                                alt={video.title}
-                                                                className="w-full h-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center bg-slate-200">
-                                                                <FiVideo className="text-slate-400" />
-                                                            </div>
-                                                        )}
-                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                                                            <FiPlay className="text-white" />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-4 md:px-6 md:py-4 block md:table-cell border-b border-gray-50 md:border-b-0">
-                                                <div className="flex md:block items-center justify-between w-full">
-                                                    <span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest">Title</span>
-                                                    <p className="text-sm font-bold text-slate-800 text-right md:text-left">{video.title}</p>
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-4 md:px-6 md:py-4 block md:table-cell border-b border-gray-50 md:border-b-0">
-                                                <div className="flex md:block items-center justify-between w-full">
-                                                    <span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest">Source</span>
-                                                    <div className="flex flex-col gap-1 items-end md:items-start">
-                                                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest inline-block w-fit ${video.type === 'youtube' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                                                            {video.type}
-                                                        </span>
-                                                        <span className="text-[10px] text-gray-400 truncate max-w-[150px] text-right md:text-left">
-                                                            {video.type === 'youtube' ? video.videoId : 'Uploaded File'}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-4 md:px-6 md:py-4 block md:table-cell border-b border-gray-50 md:border-b-0">
-                                                <div className="flex md:block items-center justify-between w-full">
-                                                    <span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</span>
-                                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${video.active === false ? "bg-gray-100 text-gray-500" : "bg-emerald-50 text-emerald-700"}`}>
-                                                        {video.active === false ? <FiSlash size={12} /> : <FiCheck size={12} />}
-                                                        {video.active === false ? "Inactive" : "Active"}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-4 md:px-6 md:py-4 block md:table-cell text-right md:text-right">
-                                                <div className="flex md:block items-center justify-between w-full">
-                                                    <span className="md:hidden text-[10px] font-black text-gray-400 uppercase tracking-widest">Actions</span>
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        <button
-                                                            disabled={refreshing}
-                                                            onClick={() => handleOpenModal(video)}
-                                                            className="p-2 border border-[#003B3B] bg-[#003B3B] text-white rounded-lg hover:bg-[#008577] hover:border-[#008577] transition-all shadow-sm md:shadow-none"
-                                                            title="Edit"
-                                                        >
-                                                            <FiEdit2 size={16} />
-                                                        </button>
-                                                        <button
-                                                            disabled={refreshing}
-                                                            onClick={() => handleDelete(video.id)}
-                                                            className="p-2 border border-[#003B3B] bg-[#003B3B] text-white rounded-lg hover:bg-[#008577] hover:border-[#008577] transition-all shadow-sm md:shadow-none"
-                                                            title="Delete"
-                                                        >
-                                                            <FiTrash2 size={16} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                            </tbody>
-                        </table>
-                        {filteredVideos.length === 0 && (
-                            <div className="text-center py-10">
-                                <p className="text-gray-400 font-bold">No videos found.</p>
-                            </div>
-                        )}
-                    </div> : <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
-                        {filteredVideos.length === 0 ? <div className="col-span-full text-center py-16 text-gray-400 font-bold">No videos found.</div> : filteredVideos.map((video, index) => (
-                            <article key={video.id} className="border border-gray-100 rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
-                                <div className="h-40 bg-gray-100 relative">{video.thumbnail ? <img src={resolveMediaUrl(video.thumbnail)} alt={video.title} className="w-full h-full object-cover" /> : video.type === "youtube" ? <img src={`https://img.youtube.com/vi/${getYoutubeId(video.videoId)}/hqdefault.jpg`} alt={video.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400"><FiVideo size={32} /></div>}<span className="absolute top-3 left-3 bg-white/90 text-[10px] px-2 py-1 rounded font-black text-[#003B3B]">S No. {index + 1}</span></div>
-                                <div className="p-4 space-y-3"><div><h3 className="font-black text-slate-800 truncate">{video.title || "Untitled Video"}</h3><p className="text-xs text-gray-400 truncate">{video.type === "youtube" ? video.videoId : "Uploaded File"}</p></div><div className="flex gap-2"><button disabled={refreshing} onClick={() => handleOpenModal(video)} className="flex-1 py-2 rounded-lg bg-[#003B3B] text-white text-xs font-bold hover:bg-[#008577] disabled:cursor-not-allowed disabled:opacity-50"><FiEdit2 className="inline mr-1" />Edit</button><button disabled={refreshing} onClick={() => handleDelete(video.id)} className="flex-1 py-2 rounded-lg bg-[#003B3B] text-white text-xs font-bold hover:bg-[#008577] disabled:cursor-not-allowed disabled:opacity-50"><FiTrash2 className="inline mr-1" />Delete</button></div></div>
-                            </article>
-                        ))}
-                    </div>}
-                </div>
-            )}
-
-            {/* Modal - Perfectly Centered */}
-            {isModalOpen && (
-                createPortal(
-                <div className="fixed inset-0 z-[1000] flex h-screen w-screen items-center justify-center bg-slate-900/80 px-4 backdrop-blur-[3px] animate-in fade-in duration-300">
-                    <div
-                        className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto hide-scrollbar"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="p-8 border-b border-gray-50 flex items-center justify-between bg-slate-50/50 sticky top-0 z-10 backdrop-blur-sm">
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-[#003B3B] rounded-2xl flex items-center justify-center text-white shadow-xl shadow-emerald-900/20">
-                                    <FiVideo size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="font-black text-slate-800 text-xl uppercase tracking-tighter leading-none">
-                                        {isEditing ? "Modify Creation" : "New Showcase Video"}
-                                    </h3>
-                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1.5 leading-none">Media Studio</p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setIsModalOpen(false)}
-                                className="p-3 bg-white border border-gray-100 rounded-2xl transition-all text-gray-400 hover:text-red-500 hover:shadow-lg shadow-sm"
-                            >
-                                <FiX size={20} />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="p-8 space-y-8">
-                            <div className="space-y-6">
-                                {/* Title Input */}
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Video Title *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        className="w-full px-6 py-4 bg-gray-50/50 border-2 border-transparent rounded-2xl outline-none focus:bg-white focus:border-blue-500/20 focus:ring-4 focus:ring-blue-500/5 transition-all text-slate-800 font-bold shadow-inner"
-                                        placeholder="e.g. Exclusive Silk Saree Showcase"
-                                        value={currentVideo.title}
-                                        onChange={(e) => setCurrentVideo({ ...currentVideo, title: e.target.value })}
-                                    />
-                                </div>
-
-                                {/* Thumbnail Upload */}
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Cover Thumbnail (Optional)</label>
-                                    <div className="relative group">
-                                        <input
-                                            type="file"
-                                            accept="image/png,image/jpeg,image/webp"
-                                            onChange={handleThumbnailUpload}
-                                            disabled={thumbUploading}
-                                            className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                        />
-                                        <div className={`p-4 rounded-3xl border-2 border-dashed transition-all flex items-center gap-4 ${currentVideo.thumbnail ? 'border-[#008577]/30 bg-emerald-50/30' : 'border-gray-100 bg-gray-50/50 group-hover:border-[#008577]/40'}`}>
-                                            <div className="w-16 h-16 rounded-xl overflow-hidden bg-white shadow-sm flex-shrink-0 border border-gray-100">
-                                                {currentVideo.thumbnail ? (
-                                                    <img src={resolveMediaUrl(currentVideo.thumbnail)} className="w-full h-full object-cover" alt="Preview" />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-gray-300">
-                                                        <FiUploadCloud size={24} />
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-xs font-black text-slate-800">{currentVideo.thumbnail ? "Replace Thumbnail" : "Upload Custom Cover"}</p>
-                                                <p className="text-[9px] text-gray-400 font-bold uppercase mt-1">PNG • JPG • WEBP (MAX 2MB)</p>
-                                            </div>
-                                            {thumbUploading && <div className="w-5 h-5 border-2 border-[#008577] border-t-transparent rounded-full animate-spin"></div>}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Source Toggle */}
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Video Source</label>
-                                    <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
-                                        <button
-                                            type="button"
-                                            onClick={() => setCurrentVideo({ ...currentVideo, type: 'youtube', videoId: isEditing && currentVideo.type === 'youtube' ? currentVideo.videoId : '' })}
-                                            className={`py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentVideo.type === 'youtube' ? 'bg-white text-[#003B3B] shadow-sm' : 'text-gray-400 hover:bg-white/50'}`}
-                                        >
-                                            YouTube
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setCurrentVideo({ ...currentVideo, type: 'custom', videoId: isEditing && currentVideo.type === 'custom' ? currentVideo.videoId : '' })}
-                                            className={`py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentVideo.type === 'custom' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-400 hover:bg-white/50'}`}
-                                        >
-                                            Upload File
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <label className="block space-y-2">
-                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Showcase Status</span>
-                                    <select
-                                        value={currentVideo.active === false ? "inactive" : "active"}
-                                        onChange={(event) => setCurrentVideo({ ...currentVideo, active: event.target.value === "active" })}
-                                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-[#008577]"
-                                    >
-                                        <option value="active">Active — visible in showcase</option>
-                                        <option value="inactive">Inactive — hidden from showcase</option>
-                                    </select>
-                                </label>
-
-                                {/* Dynamic Input Based on Type */}
-                                {currentVideo.type === 'youtube' ? (
-                                    <div className="space-y-3 animate-in slide-in-from-top-2 duration-300">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">YouTube Video ID</label>
-                                        <div className="relative">
-                                            <input
-                                                type="text"
-                                                required
-                                                className="w-full px-6 py-4 bg-gray-50/50 border-2 border-transparent rounded-2xl outline-none focus:bg-white focus:border-red-500/20 focus:ring-4 focus:ring-red-500/5 transition-all text-slate-800 font-bold shadow-inner"
-                                                placeholder="e.g. tgbNymZ7vqY"
-                                                value={currentVideo.videoId}
-                                                onChange={(e) => setCurrentVideo({ ...currentVideo, videoId: e.target.value })}
-                                            />
-                                            {currentVideo.videoId && !currentVideo.thumbnail && (
-                                                <div className="mt-3 p-3 bg-red-50 rounded-xl border border-red-100/50 flex items-center gap-3">
-                                                    <img src={`https://img.youtube.com/vi/${getYoutubeId(currentVideo.videoId)}/maxresdefault.jpg`} className="w-16 h-10 object-cover rounded-lg" onError={(e) => e.target.src = 'https://via.placeholder.com/160x90?text=Wait...'} />
-                                                    <p className="text-[9px] text-red-600 font-bold leading-relaxed">Preview detected! We'll use the YouTube cover unless you upload a custom one.</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-4 animate-in slide-in-from-top-2 duration-300">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">Video File</label>
-                                        <div className={`relative border-2 border-dashed rounded-[2rem] p-8 transition-all group ${currentVideo.videoId && currentVideo.type === 'custom' ? 'border-emerald-500/50 bg-emerald-50/30' : 'border-gray-200 hover:border-[#008577]/50 bg-gray-50/30'}`}>
-                                            <input
-                                                type="file"
-                                                accept="video/mp4,video/quicktime,video/webm"
-                                                onChange={handleFileUpload}
-                                                disabled={uploading}
-                                                className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                            />
-                                            <div className="flex flex-col items-center justify-center text-center space-y-4">
-                                                <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${currentVideo.videoId && currentVideo.type === 'custom' ? 'bg-emerald-500 text-white shadow-xl shadow-emerald-200' : 'bg-white text-gray-400 shadow-lg shadow-gray-200/50'}`}>
-                                                    {uploading ? <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <FiUploadCloud size={32} />}
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-black text-slate-800">{currentVideo.videoId && currentVideo.type === 'custom' ? 'Change Selection' : 'Choose Video File'}</p>
-                                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">MP4 / MOV / WEBM (MAX 50MB)</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {currentVideo.videoId && currentVideo.type === 'custom' && (
-                                            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center text-white">
-                                                    <FiPlay />
-                                                </div>
-                                                <div className="flex-1">
-                                                    <p className="text-[11px] font-black text-emerald-700">Video Encoded Successfully</p>
-                                                    <p className="text-[8px] text-emerald-600/70 font-bold uppercase">Ready for distribution</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            <button
-                                type="submit"
-                                disabled={uploading || thumbUploading || saving || !currentVideo.videoId}
-                                className={`w-full py-5 rounded-[1.5rem] font-black text-sm uppercase tracking-[0.3em] transition-all shadow-2xl active:scale-[0.98] ${uploading || thumbUploading || saving || !currentVideo.videoId ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-[#003B3B] hover:bg-[#008577] text-white shadow-emerald-900/10'}`}
-                            >
-                                {uploading || thumbUploading || saving ? "Processing..." : isEditing ? "Save Refinements" : "Launch Showcase"}
-                            </button>
-                        </form>
-                    </div>
-                </div>,
-                document.body
-                )
-            )}
-        </div>
+      <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
+        <Video className="h-6 w-6" />
+      </div>
     );
+  };
+
+  return (
+    <div className="space-y-6 pb-6">
+      {/* Hero Banner */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-6 text-white shadow-[0_18px_45px_rgba(8,26,89,0.16)] sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-16 -z-10 h-56 w-56 rounded-full bg-[#38B6FF]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 left-1/3 -z-10 h-56 w-56 rounded-full bg-[#08C98B]/20 blur-3xl"
+        />
+
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
+              <Sparkles className="h-3.5 w-3.5" />
+              Marketing Studio
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Showcase Video Management
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
+              Add, organize, and preview YouTube links or uploaded installation videos for Ozone Enterprises.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void fetchVideos()}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.5} />
+              <span>Add New Video</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Rich Gradient Summary Cards */}
+      <section aria-label="Video summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {summaryCards.map((card) => {
+          const Icon = card.icon;
+          const isSelected = statusFilter === card.filterValue;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => setStatusFilter(card.filterValue)}
+              className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                isSelected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+              />
+              <Icon
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
+              />
+
+              <div className="flex w-full items-center justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+                  {card.badge}
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
+                  {card.label}
+                </p>
+                <p className="mt-1 text-3xl font-black tracking-tight text-white tabular-nums">
+                  {card.value}
+                </p>
+                <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Standalone Filter & Search Bar */}
+      <section
+        aria-label="Search and filter videos"
+        className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] lg:flex-row lg:items-center lg:justify-between"
+      >
+        {/* Left: Search */}
+        <label className="relative block w-full lg:w-80">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Search videos by title or ID..."
+            aria-label="Search videos by title"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-8 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </label>
+
+        {/* Right: Source, Status, Reset & View Switch */}
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              <X className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          )}
+
+          {/* Source Select */}
+          <label className="relative block">
+            <span className="sr-only">Filter by source</span>
+            <select
+              value={sourceFilter}
+              onChange={(event) => setSourceFilter(event.target.value)}
+              aria-label="Filter by source"
+              className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            >
+              <option value="All">All Sources</option>
+              <option value="youtube">YouTube</option>
+              <option value="custom">Uploaded File</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          </label>
+
+          {/* Status Select */}
+          <label className="relative block">
+            <span className="sr-only">Filter by status</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              aria-label="Filter by status"
+              className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            >
+              <option value="All">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          </label>
+
+          {/* View Switch */}
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              aria-label="Table mode"
+              title="Table mode"
+              className={`rounded-lg p-1.5 transition ${
+                viewMode === "table"
+                  ? "bg-white text-[#081A59] shadow-xs"
+                  : "text-slate-400 hover:text-slate-700"
+              }`}
+            >
+              <List className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("card")}
+              aria-label="Card mode"
+              title="Card mode"
+              className={`rounded-lg p-1.5 transition ${
+                viewMode === "card"
+                  ? "bg-white text-[#081A59] shadow-xs"
+                  : "text-slate-400 hover:text-slate-700"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800"
+        >
+          <div className="flex items-center gap-2.5 font-semibold">
+            <ShieldAlert className="h-5 w-5 text-rose-500" />
+            <span>
+              {loadError.response?.data?.message || loadError.message || "Failed to load videos."}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchVideos()}
+            className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-800"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Content */}
+      {loading && videos.length === 0 ? (
+        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white text-sm font-semibold text-slate-500">
+          <LoaderCircle className="h-7 w-7 animate-spin text-[#08C98B]" />
+          <span>Loading videos...</span>
+        </div>
+      ) : filteredVideos.length === 0 ? (
+        <section className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white px-6 py-16 text-center shadow-sm">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+            <Video className="h-7 w-7" />
+          </span>
+          <h2 className="mt-4 text-base font-bold text-[#081A59]">
+            {hasFilters ? "No matching videos" : "No showcase videos yet"}
+          </h2>
+          <p className="mt-1 max-w-sm text-sm text-slate-500">
+            {hasFilters
+              ? "Try adjusting your search or resetting the source/status filters."
+              : "Add a YouTube link or upload an installation video to showcase your projects."}
+          </p>
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+            >
+              Reset filters
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleOpenModal()}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-md transition hover:bg-[#34D399]"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Video
+            </button>
+          )}
+        </section>
+      ) : viewMode === "table" ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left">
+              <thead>
+                <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                  <th className="w-16 px-4 py-4 text-center text-white">S No</th>
+                  <th className="px-4 py-4 text-white">Preview</th>
+                  <th className="px-4 py-4 text-white">Title</th>
+                  <th className="px-4 py-4">Source</th>
+                  <th className="px-4 py-4">Status</th>
+                  <th className="px-5 py-4 text-right text-white">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredVideos.map((video, index) => {
+                  const isActive = video.active !== false;
+                  return (
+                    <tr key={video.id} className="group transition hover:bg-slate-50/80">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-bold text-slate-500 tabular-nums">
+                        {index + 1}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewVideo(video)}
+                          aria-label={`Play ${video.title}`}
+                          className="relative h-14 w-24 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs"
+                        >
+                          {renderThumb(video)}
+                          <span className="absolute inset-0 flex items-center justify-center bg-slate-950/30 transition group-hover:bg-slate-950/45">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#081A59] shadow">
+                              <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                            </span>
+                          </span>
+                        </button>
+                      </td>
+
+                      <td className="max-w-xs px-4 py-3.5">
+                        <p className="truncate text-sm font-bold text-[#081A59]">
+                          {video.title || "Untitled Video"}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              video.type === "youtube"
+                                ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80"
+                                : "bg-sky-50 text-[#081A59] ring-1 ring-sky-200/80"
+                            }`}
+                          >
+                            {video.type === "youtube" ? (
+                              <Video className="h-3 w-3" />
+                            ) : (
+                              <Film className="h-3 w-3" />
+                            )}
+                            {video.type}
+                          </span>
+                          <span className="max-w-[160px] truncate font-mono text-[11px] text-slate-400">
+                            {video.type === "youtube"
+                              ? video.videoId || video.video_id
+                              : "Uploaded File"}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                            isActive
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                              : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              isActive ? "bg-emerald-500" : "bg-slate-400"
+                            }`}
+                          />
+                          {isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3.5">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewVideo(video)}
+                            title="Play preview"
+                            aria-label={`Play ${video.title}`}
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
+                          >
+                            <Play className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={refreshing}
+                            onClick={() => handleOpenModal(video)}
+                            aria-label={`Edit ${video.title}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={refreshing}
+                            onClick={() => handleDelete(video.id)}
+                            aria-label={`Delete ${video.title}`}
+                            title="Delete"
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section
+          aria-label="Video showcase cards"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
+          {filteredVideos.map((video, index) => {
+            const isActive = video.active !== false;
+            return (
+              <article
+                key={video.id}
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl"
+              >
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewVideo(video)}
+                    className="relative block h-44 w-full overflow-hidden bg-slate-100 text-left"
+                  >
+                    {renderThumb(video)}
+                    <span className="absolute inset-0 flex items-center justify-center bg-slate-950/25 transition group-hover:bg-slate-950/40">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#081A59] shadow-lg transition group-hover:scale-110">
+                        <Play className="ml-0.5 h-5 w-5 fill-current" />
+                      </span>
+                    </span>
+                    <span className="absolute left-3 top-3 rounded-lg bg-slate-950/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur-md tabular-nums">
+                      S No. {index + 1}
+                    </span>
+                    <span
+                      className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold shadow ${
+                        isActive
+                          ? "bg-emerald-400 text-emerald-950"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {isActive ? "Active" : "Inactive"}
+                    </span>
+                  </button>
+
+                  <div className="p-4">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        video.type === "youtube"
+                          ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80"
+                          : "bg-sky-50 text-[#081A59] ring-1 ring-sky-200/80"
+                      }`}
+                    >
+                      {video.type}
+                    </span>
+                    <h3 className="mt-2 truncate text-base font-extrabold text-[#081A59]">
+                      {video.title || "Untitled Video"}
+                    </h3>
+                    <p className="mt-0.5 truncate font-mono text-xs text-slate-400">
+                      {video.type === "youtube"
+                        ? video.videoId || video.video_id
+                        : "Uploaded Video File"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewVideo(video)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                  >
+                    <Play className="h-3.5 w-3.5 text-[#38B6FF]" />
+                    Preview
+                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={refreshing}
+                      onClick={() => handleOpenModal(video)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#081A59] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#102E7A] disabled:opacity-50"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={refreshing}
+                      onClick={() => handleDelete(video.id)}
+                      aria-label={`Delete ${video.title}`}
+                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {previewVideo &&
+        createPortal(
+          <VideoPreviewModal
+            video={previewVideo}
+            onClose={() => setPreviewVideo(null)}
+            onEdit={(video) => handleOpenModal(video)}
+          />,
+          document.body,
+        )}
+
+      {/* Add/Edit Modal */}
+      {isModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !saving && !uploading && !thumbUploading) {
+                setIsModalOpen(false);
+              }
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="video-modal-title"
+              className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-md">
+                    <Video className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+                      <Sparkles className="h-3 w-3" />
+                      Media Studio
+                    </p>
+                    <h3 id="video-modal-title" className="mt-0.5 text-lg font-extrabold sm:text-xl">
+                      {isEditing ? "Edit Showcase Video" : "Add Showcase Video"}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  aria-label="Close video modal"
+                  className="rounded-xl border border-white/15 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </header>
+
+              <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+                  {/* Title */}
+                  <div>
+                    <label
+                      htmlFor="video-title-input"
+                      className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+                    >
+                      Video Title <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="video-title-input"
+                      type="text"
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                      placeholder="e.g. Balcony Pleated Mosquito Screen Fitment"
+                      value={currentVideo.title}
+                      onChange={(e) =>
+                        setCurrentVideo({ ...currentVideo, title: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  {/* Cover Thumbnail */}
+                  <div>
+                    <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Cover Thumbnail (Optional)
+                    </span>
+                    <div className="group relative">
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleThumbnailUpload}
+                        disabled={thumbUploading}
+                        className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                      />
+                      <div
+                        className={`flex items-center gap-4 rounded-2xl border-2 border-dashed p-3.5 transition ${
+                          currentVideo.thumbnail
+                            ? "border-[#08C98B]/50 bg-emerald-50/40"
+                            : "border-slate-300 bg-slate-50/70 group-hover:border-[#08C98B]"
+                        }`}
+                      >
+                        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+                          {currentVideo.thumbnail ? (
+                            <img
+                              src={resolveMediaUrl(currentVideo.thumbnail)}
+                              className="h-full w-full object-cover"
+                              alt="Thumbnail preview"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-slate-300">
+                              <UploadCloud className="h-6 w-6" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#081A59]">
+                            {currentVideo.thumbnail ? "Replace Thumbnail" : "Upload Custom Cover"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                            PNG, JPG, or WEBP · Max 2 MB
+                          </p>
+                        </div>
+                        {thumbUploading && (
+                          <LoaderCircle className="h-5 w-5 animate-spin text-[#08C98B]" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Video Source Toggle & Status */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Video Source
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCurrentVideo({
+                              ...currentVideo,
+                              type: "youtube",
+                              videoId:
+                                isEditing && currentVideo.type === "youtube"
+                                  ? currentVideo.videoId
+                                  : "",
+                            })
+                          }
+                          className={`rounded-lg py-2 text-xs font-bold transition ${
+                            currentVideo.type === "youtube"
+                              ? "bg-[#081A59] text-white shadow-xs"
+                              : "text-slate-600 hover:text-[#081A59]"
+                          }`}
+                        >
+                          YouTube
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCurrentVideo({
+                              ...currentVideo,
+                              type: "custom",
+                              videoId:
+                                isEditing && currentVideo.type === "custom"
+                                  ? currentVideo.videoId
+                                  : "",
+                            })
+                          }
+                          className={`rounded-lg py-2 text-xs font-bold transition ${
+                            currentVideo.type === "custom"
+                              ? "bg-[#081A59] text-white shadow-xs"
+                              : "text-slate-600 hover:text-[#081A59]"
+                          }`}
+                        >
+                          Upload File
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="video-status-select"
+                        className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+                      >
+                        Showcase Status
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="video-status-select"
+                          value={currentVideo.active === false ? "inactive" : "active"}
+                          onChange={(event) =>
+                            setCurrentVideo({
+                              ...currentVideo,
+                              active: event.target.value === "active",
+                            })
+                          }
+                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        >
+                          <option value="active">Active — visible</option>
+                          <option value="inactive">Inactive — hidden</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dynamic Source Field */}
+                  {currentVideo.type === "youtube" ? (
+                    <div>
+                      <label
+                        htmlFor="youtube-id-input"
+                        className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+                      >
+                        YouTube URL or Video ID <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="youtube-id-input"
+                        type="text"
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 font-mono text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        placeholder="e.g. https://youtu.be/tgbNymZ7vqY or tgbNymZ7vqY"
+                        value={currentVideo.videoId}
+                        onChange={(e) =>
+                          setCurrentVideo({ ...currentVideo, videoId: e.target.value })
+                        }
+                      />
+                      {currentVideo.videoId && !currentVideo.thumbnail && (
+                        <div className="mt-3 flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+                          <img
+                            src={`https://img.youtube.com/vi/${getYoutubeId(currentVideo.videoId)}/hqdefault.jpg`}
+                            alt="YouTube preview"
+                            className="h-12 w-20 rounded-lg object-cover"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = "/logo1.jpeg";
+                            }}
+                          />
+                          <p className="text-xs font-semibold text-rose-700">
+                            YouTube thumbnail detected automatically (unless you upload a custom cover).
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Video File <span className="text-rose-500">*</span>
+                      </span>
+                      <div
+                        className={`group relative rounded-2xl border-2 border-dashed p-6 transition ${
+                          currentVideo.videoId && currentVideo.type === "custom"
+                            ? "border-[#08C98B] bg-emerald-50/40"
+                            : "border-slate-300 bg-slate-50/70 hover:border-[#08C98B]"
+                        }`}
+                      >
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm"
+                          onChange={handleFileUpload}
+                          disabled={uploading}
+                          className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                        />
+                        <div className="flex flex-col items-center justify-center space-y-2 text-center">
+                          <div
+                            className={`flex h-12 w-12 items-center justify-center rounded-2xl transition ${
+                              currentVideo.videoId && currentVideo.type === "custom"
+                                ? "bg-[#08C98B] text-[#04241C]"
+                                : "bg-white text-slate-400 shadow-xs"
+                            }`}
+                          >
+                            {uploading ? (
+                              <LoaderCircle className="h-6 w-6 animate-spin" />
+                            ) : (
+                              <UploadCloud className="h-6 w-6" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[#081A59]">
+                              {currentVideo.videoId && currentVideo.type === "custom"
+                                ? "Replace Video File"
+                                : "Click to Upload Video"}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                              MP4, MOV, or WEBM · Max 50 MB
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      {currentVideo.videoId && currentVideo.type === "custom" && (
+                        <div className="mt-3 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#08C98B] text-[#04241C]">
+                            <Play className="h-4 w-4 fill-current" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-emerald-800">
+                              Video Ready for Showcase
+                            </p>
+                            <p className="truncate font-mono text-[10px] text-emerald-700/80">
+                              {currentVideo.videoId}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <footer className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-7">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    disabled={saving || uploading || thumbUploading}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={uploading || thumbUploading || saving || !currentVideo.videoId}
+                    className="rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {uploading || thumbUploading || saving
+                      ? "Processing..."
+                      : isEditing
+                        ? "Save Changes"
+                        : "Add Video"}
+                  </button>
+                </footer>
+              </form>
+            </section>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
 };
 
 export default VideoManagement;

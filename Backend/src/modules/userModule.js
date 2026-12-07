@@ -81,6 +81,16 @@ export async function getCurrentUser(userId) {
   return getActiveUserById(userId);
 }
 
+export async function listCustomerUsers() {
+  const [rows] = await database.execute(
+    `SELECT id, username, name, email, phone, status, created_at AS createdAt
+     FROM users
+     WHERE LOWER(role) <> 'admin'
+     ORDER BY created_at DESC, id DESC`,
+  );
+  return rows;
+}
+
 export async function updateCurrentUser(userId, fields) {
   if (Object.hasOwn(fields, "email") && fields.email !== null) {
     const [existingUsers] = await database.execute(

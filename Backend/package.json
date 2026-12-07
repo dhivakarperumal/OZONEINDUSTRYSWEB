@@ -12,6 +12,9 @@
     "db:create-categories": "node scripts/create-categories-table.js",
     "db:create-reviews": "node scripts/create-reviews-table.js",
     "db:create-services": "node scripts/create-services-table.js",
+    "db:create-marketing": "node scripts/create-marketing-tables.js",
+    "db:create-contact-inquiries": "node scripts/create-contact-inquiries-table.js",
+    "db:create-customers": "node scripts/create-customers-table.js",
     "db:migrate-user-id-uuid": "node scripts/migrate-user-id-uuid.js"
   },
   "dependencies": {

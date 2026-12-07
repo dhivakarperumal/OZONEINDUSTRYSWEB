@@ -13,6 +13,8 @@ import AdminProfile from "./Admin/AdminProfile.jsx";
 import AdminGallery from "./Admin/Gallerys/Gallery.jsx";
 import AdminProducts from "./Admin/Products/Products.jsx";
 import AdminReviews from "./Admin/Customers/Customer.jsx";
+import CustomerManagement from "./Admin/Customers/CustomerManagement.jsx";
+import ContactInbox from "./Admin/Customers/ContactInbox.jsx";
 import AdminReports from "./Admin/AdminReports.jsx";
 import ProductFormPage from "./Admin/Products/ProductFormPage.jsx";
 import AdminCategories from "./Admin/Categories/Categories.jsx";
@@ -61,6 +63,8 @@ const router = createBrowserRouter([
       { path: "categories", element: <AdminCategories /> },
       { path: "services", element: <AllServices /> },
       { path: "gallery", element: <AdminGallery /> },
+      { path: "customers", element: <CustomerManagement /> },
+      { path: "contact", element: <ContactInbox /> },
       { path: "marketing/banners", element: <BannerManagement /> },
       { path: "marketing/videos", element: <VideoManagement /> },
       { path: "reviews", element: <AdminReviews /> },

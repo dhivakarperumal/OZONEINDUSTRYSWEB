@@ -64,6 +64,7 @@ const navSections = [
         children: [
           { path: "/admin/marketing/banners", label: "Banners", icon: Images },
           { path: "/admin/marketing/videos", label: "Videos", icon: Video },
+          { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },
     ],
@@ -75,19 +76,13 @@ const navSections = [
         label: "Sales & Quotes",
         icon: ShoppingCart,
         children: [
-          { path: "/quote?from=sales", label: "Request a Quote", icon: FileText },
-          { path: "/contact?from=sales", label: "Contact Sales", icon: Phone },
+          { path: "/admin/quote", label: "Request a Quote", icon: FileText },
+          { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
       },
-      {
-        label: "Customers",
-        icon: UsersRound,
-        children: [
-          { path: "/contact?from=customers", label: "Customer Enquiries", icon: MessagesSquare },
-          { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
-        ],
-      },
-      { path: "/quote?from=enquiry", label: "Quick Enquiry", icon: Mail },
+      { path: "/admin/customers", label: "Customers", icon: MessagesSquare },
+
+      { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
     ],
   },
 ];
