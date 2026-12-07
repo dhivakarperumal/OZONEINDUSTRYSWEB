@@ -20,6 +20,7 @@ import { galleryItems } from "../data/gallery";
 
 const pageTitles = {
   "/admin": "Dashboard Overview",
+  "/admin/reports": "Reports",
   "/admin/profile": "Account Profile",
   "/admin/gallery": "Gallery Management",
   "/admin/reviews": "Reviews & Ratings",

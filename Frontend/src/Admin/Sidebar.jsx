@@ -19,16 +19,16 @@ import {
   FileText,
   Phone,
   MessagesSquare,
-  Info,
-  Download,
-  CircleHelp,
   Star,
 } from "lucide-react";
 
 const navSections = [
   {
     title: "Overview",
-    items: [{ path: "/admin", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { path: "/admin/reports", label: "Reports", icon: BarChart3 },
+    ],
   },
   {
     title: "Catalog & Solutions",
@@ -69,20 +69,10 @@ const navSections = [
         icon: UsersRound,
         children: [
           { path: "/contact?from=customers", label: "Customer Enquiries", icon: MessagesSquare },
-          { path: "/about", label: "About Ozone", icon: Info },
           { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },
       { path: "/quote?from=enquiry", label: "Quick Enquiry", icon: Mail },
-      {
-        label: "Resources",
-        icon: BarChart3,
-        children: [
-          { path: "/downloads", label: "Downloads & Brochures", icon: Download },
-          { path: "/warranty", label: "Warranty Policy", icon: ShieldCheck },
-          { path: "/faq", label: "FAQ", icon: CircleHelp },
-        ],
-      },
     ],
   },
 ];
