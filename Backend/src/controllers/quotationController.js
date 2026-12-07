@@ -1,0 +1,274 @@
+import { getDocumentProfile } from "../modules/documentProfileModule.js";
+import {
+  calculateQuotation,
+} from "../modules/businessDocumentUtils.js";
+import {
+  createQuotation as insertQuotation,
+  deleteQuotation as removeQuotation,
+  getQuotation as findQuotation,
+  listQuotations as findQuotations,
+  updateQuotation as replaceQuotation,
+} from "../modules/quotationModule.js";
+import {
+  createSavedQuotation as insertSavedQuotation,
+  deleteSavedQuotation as removeSavedQuotation,
+  getSavedQuotation as findSavedQuotation,
+  listSavedQuotations as findSavedQuotations,
+} from "../modules/savedQuotationModule.js";
+
+const quotationFields = new Set([
+  "issueDate",
+  "validDays",
+  "customerName",
+  "customerAddress",
+  "customerMobile",
+  "customerEmail",
+  "customerGstNo",
+  "technicianCharges",
+  "cgstRate",
+  "sgstRate",
+  "items",
+]);
+const itemFields = new Set([
+  "systemType",
+  "widthCm",
+  "heightCm",
+  "quantity",
+  "rate",
+  "remark",
+]);
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function validateText(value, field, maxLength, fallback = "") {
+  const result = value === undefined ? fallback : value;
+  if (typeof result !== "string" || result.trim().length > maxLength) {
+    return { error: `${field} must be a string of at most ${maxLength} characters.` };
+  }
+  return { value: result.trim() };
+}
+
+function validateNumber(value, field, { min = 0, max = 1000000000 } = {}) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    return { error: `${field} must be a number between ${min} and ${max}.` };
+  }
+  return { value };
+}
+
+function isValidDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsedDate = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === value;
+}
+
+function validateQuotation(body, profile) {
+  if (!isObject(body) || Object.keys(body).some((field) => !quotationFields.has(field))) {
+    return { error: "Quotation fields are invalid." };
+  }
+
+  const customerName = validateText(body.customerName, "Customer name", 150);
+  const customerAddress = validateText(body.customerAddress, "Customer address", 1000);
+  const customerMobile = validateText(body.customerMobile, "Customer mobile", 32);
+  const customerEmail = validateText(body.customerEmail, "Customer email", 254);
+  const customerGstNo = validateText(body.customerGstNo, "Customer GST number", 40);
+  if (
+    customerName.error ||
+    customerAddress.error ||
+    customerMobile.error ||
+    customerEmail.error ||
+    customerGstNo.error
+  ) {
+    return {
+      error:
+        customerName.error ||
+        customerAddress.error ||
+        customerMobile.error ||
+        customerEmail.error ||
+        customerGstNo.error,
+    };
+  }
+  if (!customerName.value) return { error: "Customer name is required." };
+  if (customerEmail.value && !emailPattern.test(customerEmail.value)) {
+    return { error: "Customer email address is invalid." };
+  }
+
+  const issueDate = body.issueDate;
+  if (!isValidDate(issueDate)) return { error: "Quotation date is invalid." };
+  const validDays = body.validDays === undefined ? profile.validityDays : body.validDays;
+  if (!Number.isInteger(validDays) || validDays < 1 || validDays > 365) {
+    return { error: "Quotation validity must be between 1 and 365 days." };
+  }
+  const technicianChargesValidation = body.technicianCharges === undefined
+    ? { value: 0 }
+    : validateNumber(body.technicianCharges, "Technician charges", { max: 100000000 });
+  if (technicianChargesValidation.error) {
+    return { error: technicianChargesValidation.error };
+  }
+  const technicianCharges = Math.round(technicianChargesValidation.value * 100) / 100;
+
+  const cgstRate = body.cgstRate === undefined ? profile.cgstRate : body.cgstRate;
+  const sgstRate = body.sgstRate === undefined ? profile.sgstRate : body.sgstRate;
+  if (
+    typeof cgstRate !== "number" ||
+    !Number.isFinite(cgstRate) ||
+    cgstRate < 0 ||
+    cgstRate > 100 ||
+    typeof sgstRate !== "number" ||
+    !Number.isFinite(sgstRate) ||
+    sgstRate < 0 ||
+    sgstRate > 100
+  ) {
+    return { error: "GST rates must be numbers between 0 and 100." };
+  }
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
+    return { error: "A quotation must contain between 1 and 100 items." };
+  }
+
+  const items = [];
+  for (const [index, item] of body.items.entries()) {
+    if (!isObject(item) || Object.keys(item).some((field) => !itemFields.has(field))) {
+      return { error: `Quotation item ${index + 1} is invalid.` };
+    }
+    const systemType = validateText(item.systemType, "System type", 255);
+    const remark = validateText(item.remark, "Remark", 500);
+    if (systemType.error || remark.error) {
+      return { error: systemType.error || remark.error };
+    }
+    if (!systemType.value) return { error: `System type is required for item ${index + 1}.` };
+
+    const widthCm = validateNumber(item.widthCm, "Width (cm)", { min: 0.01, max: 100000 });
+    const heightCm = validateNumber(item.heightCm, "Height (cm)", { min: 0.01, max: 100000 });
+    const quantity = validateNumber(item.quantity, "Quantity", { min: 0.01, max: 100000 });
+    const rate = validateNumber(item.rate, "Rate", { max: 100000000 });
+    if (widthCm.error || heightCm.error || quantity.error || rate.error) {
+      return { error: widthCm.error || heightCm.error || quantity.error || rate.error };
+    }
+    items.push({
+      systemType: systemType.value,
+      widthCm: Math.round(widthCm.value * 100) / 100,
+      heightCm: Math.round(heightCm.value * 100) / 100,
+      quantity: Math.round(quantity.value * 100) / 100,
+      rate: Math.round(rate.value * 100) / 100,
+      remark: remark.value,
+    });
+  }
+
+  const fields = {
+    issueDate,
+    validDays,
+    customerName: customerName.value,
+    customerAddress: customerAddress.value,
+    customerMobile: customerMobile.value,
+    customerEmail: customerEmail.value,
+    customerGstNo: customerGstNo.value,
+  };
+  const calculation = calculateQuotation(
+    items,
+    technicianCharges,
+    Math.round(cgstRate * 100) / 100,
+    Math.round(sgstRate * 100) / 100,
+  );
+  if (!Number.isFinite(calculation.totalAmount) || calculation.totalAmount > 999999999999.99) {
+    return { error: "Quotation total exceeds the supported amount limit." };
+  }
+  return { fields, calculation };
+}
+
+function parseId(value) {
+  if (!/^[1-9]\d*$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+export async function listQuotationsHandler(request, response) {
+  const quotations = await findQuotations(request.auth.userId);
+  return response.json({ quotations });
+}
+
+export async function getQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  const quotation = await findQuotation(request.auth.userId, id);
+  if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ quotation });
+}
+
+export async function createQuotationHandler(request, response) {
+  const profile = await getDocumentProfile(request.auth.userId);
+  const validation = validateQuotation(request.body, profile);
+  if (validation.error) return response.status(400).json({ message: validation.error });
+
+  const quotation = await insertQuotation(
+    request.auth.userId,
+    validation.fields,
+    validation.calculation,
+    profile,
+  );
+  return response.status(201).json({ quotation });
+}
+
+export async function updateQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+
+  const profile = await getDocumentProfile(request.auth.userId);
+  const validation = validateQuotation(request.body, profile);
+  if (validation.error) return response.status(400).json({ message: validation.error });
+
+  const quotation = await replaceQuotation(
+    request.auth.userId,
+    id,
+    validation.fields,
+    validation.calculation,
+    profile,
+  );
+  if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ quotation });
+}
+
+export async function deleteQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  const deleted = await removeQuotation(request.auth.userId, id);
+  if (!deleted) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ message: "Quotation deleted." });
+}
+
+export async function listSavedQuotationsHandler(request, response) {
+  const quotations = await findSavedQuotations(request.auth.userId);
+  return response.json({ quotations });
+}
+
+export async function getSavedQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  const quotation = await findSavedQuotation(request.auth.userId, id);
+  if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ quotation });
+}
+
+export async function createSavedQuotationHandler(request, response) {
+  const profile = await getDocumentProfile(request.auth.userId);
+  const validation = validateQuotation(request.body, profile);
+  if (validation.error) return response.status(400).json({ message: validation.error });
+
+  const quotation = await insertSavedQuotation(
+    request.auth.userId,
+    validation.fields,
+    validation.calculation,
+    profile,
+  );
+  return response.status(201).json({ quotation });
+}
+
+export async function deleteSavedQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  const deleted = await removeSavedQuotation(request.auth.userId, id);
+  if (!deleted) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ message: "Quotation deleted." });
+}

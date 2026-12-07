@@ -21,6 +21,9 @@ import AdminCategories from "./Admin/Categories/Categories.jsx";
 import AllServices from "./Admin/ServicesList/AllServices.jsx";
 import BannerManagement from "./Admin/Marketing/BannerManagement.jsx";
 import VideoManagement from "./Admin/Marketing/VideoManagement.jsx";
+import BusinessDocuments from "./Admin/Marketing/BusinessDocuments.jsx";
+import NewQuotation from "./Admin/Quotation/NewQuotation.jsx";
+import QuotationsList from "./Admin/Quotation/QuotationsList.jsx";
 import AuthProvider from "./PrivateRouter/AuthContext.jsx";
 import RequireRole from "./PrivateRouter/RequireRole.jsx";
 
@@ -65,8 +68,11 @@ const router = createBrowserRouter([
       { path: "gallery", element: <AdminGallery /> },
       { path: "customers", element: <CustomerManagement /> },
       { path: "contact", element: <ContactInbox /> },
+      { path: "quotations", element: <QuotationsList /> },
+      { path: "quote", element: <NewQuotation /> },
       { path: "marketing/banners", element: <BannerManagement /> },
       { path: "marketing/videos", element: <VideoManagement /> },
+      { path: "marketing/quotations", element: <BusinessDocuments /> },
       { path: "reviews", element: <AdminReviews /> },
       { path: "profile", element: <AdminProfile /> },
       { path: "*", element: <NotFound /> },

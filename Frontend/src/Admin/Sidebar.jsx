@@ -4,10 +4,8 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
-  UsersRound,
   BriefcaseBusiness,
   Images,
-  Mail,
   BarChart3,
   ExternalLink,
   X,
@@ -64,6 +62,7 @@ const navSections = [
         children: [
           { path: "/admin/marketing/banners", label: "Banners", icon: Images },
           { path: "/admin/marketing/videos", label: "Videos", icon: Video },
+          { path: "/admin/marketing/quotations", label: "Previous Quotations", icon: FileText },
           { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },
@@ -76,13 +75,14 @@ const navSections = [
         label: "Sales & Quotes",
         icon: ShoppingCart,
         children: [
-          { path: "/admin/quote", label: "Request a Quote", icon: FileText },
+          { path: "/admin/quotations", label: "Quotations", icon: FileText },
+          { path: "/admin/quote", label: "New Quotation", icon: FileText },
           { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
       },
       { path: "/admin/customers", label: "Customers", icon: MessagesSquare },
 
-      { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
+      // { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
     ],
   },
 ];

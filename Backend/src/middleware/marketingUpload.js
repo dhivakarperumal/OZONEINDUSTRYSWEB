@@ -9,6 +9,7 @@ const directories = {
   banners: fileURLToPath(new URL("../../uploads/banners/", import.meta.url)),
   videos: fileURLToPath(new URL("../../uploads/videos/", import.meta.url)),
   thumbnails: fileURLToPath(new URL("../../uploads/video-thumbnails/", import.meta.url)),
+  businessLogos: fileURLToPath(new URL("../../uploads/business-logos/", import.meta.url)),
 };
 
 Object.values(directories).forEach((directory) => mkdirSync(directory, { recursive: true }));
@@ -24,12 +25,22 @@ const videoExtensions = new Map([
   ["video/webm", ".webm"],
 ]);
 
-function createUploader({ directory, allowedTypes, sizeLimit, field, typeMessage }) {
+function createUploader({
+  directory,
+  allowedTypes,
+  sizeLimit,
+  field,
+  typeMessage,
+  createFilename = (_request, _file, extension) => `${randomUUID()}${extension}`,
+}) {
   const upload = multer({
     storage: multer.diskStorage({
       destination: (_request, _file, callback) => callback(null, directory),
-      filename: (_request, file, callback) => {
-        callback(null, `${randomUUID()}${allowedTypes.get(file.mimetype)}`);
+      filename: (request, file, callback) => {
+        callback(
+          null,
+          createFilename(request, file, allowedTypes.get(file.mimetype)),
+        );
       },
     }),
     limits: { files: 1, fileSize: sizeLimit },
@@ -85,6 +96,16 @@ export const videoThumbnailUpload = createUploader({
   sizeLimit: 2 * 1024 * 1024,
   field: "image",
   typeMessage: "Upload a JPG, PNG, or WebP thumbnail.",
+});
+
+export const documentLogoUpload = createUploader({
+  directory: directories.businessLogos,
+  allowedTypes: imageExtensions,
+  sizeLimit: 2 * 1024 * 1024,
+  field: "image",
+  typeMessage: "Upload a JPG, PNG, or WebP business logo.",
+  createFilename: (request, _file, extension) =>
+    `${request.auth.userId}-${randomUUID()}${extension}`,
 });
 
 export async function verifyMarketingImage(file) {
@@ -159,4 +180,22 @@ export async function removeMarketingAsset(url) {
     return;
   }
   await removeFile(join(prefixByDirectory.get(prefix), filename));
+}
+
+export async function removeDocumentLogo(url, userId) {
+  const prefix = "/uploads/business-logos/";
+  if (typeof url !== "string" || !url.startsWith(prefix)) return;
+
+  const filename = url.slice(prefix.length);
+  const ownedLogoPattern = new RegExp(
+    `^${userId}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp)$`,
+  );
+  if (
+    filename.includes("/") ||
+    filename.includes("\\") ||
+    !ownedLogoPattern.test(filename)
+  ) {
+    return;
+  }
+  await removeFile(join(directories.businessLogos, filename));
 }

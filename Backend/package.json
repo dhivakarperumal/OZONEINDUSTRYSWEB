@@ -15,6 +15,7 @@
     "db:create-marketing": "node scripts/create-marketing-tables.js",
     "db:create-contact-inquiries": "node scripts/create-contact-inquiries-table.js",
     "db:create-customers": "node scripts/create-customers-table.js",
+    "db:create-business-documents": "node scripts/create-business-documents-tables.js",
     "db:migrate-user-id-uuid": "node scripts/migrate-user-id-uuid.js"
   },
   "dependencies": {

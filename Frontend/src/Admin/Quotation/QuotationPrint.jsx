@@ -1,0 +1,235 @@
+import { getBackendAssetUrl } from "../../api";
+
+function formatMoney(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
+}
+
+function number(value) {
+  return Number(value || 0).toFixed(2);
+}
+
+function PrintBusinessHeader({ profile, quotation }) {
+  return (
+    <>
+      <div className="border border-black text-center text-[8pt] font-bold uppercase">
+        Quotation
+      </div>
+      <div className="grid grid-cols-[30%_40%_30%] border-x border-b border-black text-[6.5pt] leading-tight">
+        <div className="flex flex-col border-r border-black">
+          <div className="px-1 py-0.5 font-bold">Consignor</div>
+          <div className="flex flex-1 items-center justify-center p-2">
+            <img
+              src={profile.logoUrl ? getBackendAssetUrl(profile.logoUrl) : "/logo.png"}
+              alt={`${profile.businessName || "Ozone Enterprises"} logo`}
+              className="max-h-[24mm] max-w-full object-contain"
+            />
+          </div>
+        </div>
+        <div className="border-r border-black bg-[#dce8f5] text-center">
+          <div className="border-b border-black px-1 py-1 text-[8pt] font-black uppercase">
+            {profile.businessName || "Ozone Enterprises"}
+          </div>
+          <div className="whitespace-pre-line px-2 py-1 text-left">
+            <p><strong>Address:</strong> {profile.address || "—"}</p>
+            <p><strong>Website:</strong> {profile.website || "—"}</p>
+            <p><strong>Mobile:</strong> {[profile.phonePrimary, profile.phoneSecondary].filter(Boolean).join(" / ") || "—"}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-[34%_66%] bg-[#c9dcef]">
+          {[
+            ["Qtn Ref", quotation.quoteNumber],
+            ["Date", formatDate(quotation.issueDate)],
+            ["GST No.", profile.gstNo],
+            ["TIN No.", profile.tinNo],
+            ["CST No. / Dt", profile.cstNo],
+            ["Website", profile.website],
+            ["E-Mail", profile.email],
+          ].map(([label, value]) => (
+            <div className="contents" key={label}>
+              <strong className="border-b border-r border-black px-1 py-0.5">{label}</strong>
+              <span className="border-b border-black px-1 py-0.5">{value || "—"}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ProductHighlights() {
+  const products = [
+    { image: "/Images/Sliding Mosquito Screen3.jpeg", label: "Window Mosquito Net" },
+    { image: "/Images/ACE Openable Mosquito Door.jpg", label: "ACE Mosquito Door" },
+    { image: "/Images/Roller Blinds 1.jpg", label: "Blinds" },
+    { image: "/Images/UPVC Sliding Window.jpg", label: "UPVC Sliding" },
+  ];
+
+  return (
+    <div className="grid grid-cols-4 gap-1">
+      {products.map((product) => (
+        <div key={product.label} className="text-center">
+          <img
+            src={product.image}
+            alt={product.label}
+            className="mx-auto h-[23mm] w-full object-contain"
+          />
+          <p className="mt-1 text-[6.5pt] font-bold">{product.label}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function QuotationPrint({ quotation }) {
+  const profile = quotation.profileSnapshot || {};
+  const items = quotation.items || [];
+  const terms = String(profile.termsAndConditions || "")
+    .split("\n")
+    .map((term) => term.trim())
+    .filter(Boolean);
+
+  return (
+    <article className="quotation-print mx-auto hidden max-w-[194mm] border border-black bg-white p-[1.5mm] text-black print:block">
+      <PrintBusinessHeader profile={profile} quotation={quotation} />
+
+      <section className="border-x border-b border-black text-[6.5pt] leading-tight">
+        <div className="border-b border-black px-1 py-0.5 font-bold uppercase">
+          Consignee
+        </div>
+        <div className="grid grid-cols-[1fr_34%]">
+          <div className="border-r border-black p-1">
+            <p><strong>Customer Name:</strong> {quotation.customerName}</p>
+            <p><strong>Address:</strong> {quotation.customerAddress || "—"}</p>
+            <p><strong>Mobile:</strong> {quotation.customerMobile || "—"}</p>
+          </div>
+          <div className="grid grid-cols-[34%_66%]">
+            <strong className="border-b border-r border-black px-1 py-0.5">GST No.</strong>
+            <span className="border-b border-black px-1 py-0.5">{quotation.customerGstNo || "—"}</span>
+            <strong className="border-r border-black px-1 py-0.5">E-Mail</strong>
+            <span className="px-1 py-0.5">{quotation.customerEmail || "—"}</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="border-x border-b border-black px-1 py-1 text-[6.5pt] font-semibold">
+        Terms of Delivery: Please supply the following materials as per the terms and conditions mentioned below and on reverse.
+      </div>
+
+      <table className="quotation-items w-full table-fixed border-collapse text-[6pt] leading-tight">
+        <colgroup>
+          {[4, 20, 6, 6, 6, 6, 6, 6, 8, 8, 9, 15].map((width, index) => (
+            <col key={index} style={{ width: `${width}%` }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className="text-center font-bold">
+            {[
+              "S.No",
+              "System Type",
+              <>Width<br />(cm)</>,
+              <>Height<br />(cm)</>,
+              <>Width<br />(Ft)</>,
+              <>Height<br />(Ft)</>,
+              "Sq.Ft",
+              <>Qty<br />(Nos)</>,
+              <>Total<br />Sq.ft</>,
+              "Rate",
+              "Amount",
+              "Remark",
+            ].map((heading, index) => (
+              <th key={index} className="border border-black px-0.5 py-1 align-middle">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, index) => (
+            <tr key={`${item.systemType}-${index}`}>
+              <td className="border border-black px-0.5 py-1 text-center">{index + 1}</td>
+              <td className="border border-black px-1 py-1">{item.systemType}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.widthCm)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.heightCm)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.widthFt)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.heightFt)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.squareFeet)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.quantity)}</td>
+              <td className="border border-black px-0.5 py-1 text-center">{number(item.totalSquareFeet)}</td>
+              <td className="border border-black px-0.5 py-1 text-right">{formatMoney(item.rate)}</td>
+              <td className="border border-black px-0.5 py-1 text-right">{formatMoney(item.amount)}</td>
+              <td className="border border-black px-1 py-1">{item.remark || ""}</td>
+            </tr>
+          ))}
+          <tr className="font-bold">
+            <td colSpan={7} className="border border-black px-1 py-1 text-right">Total</td>
+            <td className="border border-black px-0.5 py-1 text-center">
+              {number(items.reduce((sum, item) => sum + Number(item.quantity || 0), 0))}
+            </td>
+            <td className="border border-black px-0.5 py-1 text-center">
+              {number(items.reduce((sum, item) => sum + Number(item.totalSquareFeet || 0), 0))}
+            </td>
+            <td className="border border-black" />
+            <td className="border border-black px-0.5 py-1 text-right">{formatMoney(quotation.subtotal)}</td>
+            <td className="border border-black" />
+          </tr>
+        </tbody>
+      </table>
+
+      <div className="ml-auto w-[43%] border-x border-b border-black px-2 py-1 text-[6.5pt] leading-tight">
+        <div className="flex justify-between"><strong>Technician Charges</strong><span>{formatMoney(quotation.technicianCharges)}</span></div>
+        <div className="flex justify-between"><strong>Sub Total</strong><span>{formatMoney(Number(quotation.subtotal) + Number(quotation.technicianCharges))}</span></div>
+        <div className="flex justify-between"><strong>CGST ({quotation.cgstRate}%)</strong><span>{formatMoney(quotation.cgstAmount)}</span></div>
+        <div className="flex justify-between"><strong>SGST ({quotation.sgstRate}%)</strong><span>{formatMoney(quotation.sgstAmount)}</span></div>
+        <div className="flex justify-between"><strong>Roundup</strong><span>{formatMoney(quotation.roundOff)}</span></div>
+        <div className="flex justify-between border-t border-black pt-1 text-[7pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
+      </div>
+
+      <div className="border-x border-b border-black py-1 text-center text-[6.5pt] font-bold">
+        Amount in words: {quotation.amountInWords || "—"}
+      </div>
+
+      <div className="grid grid-cols-[48%_52%] border-x border-b border-black p-1.5">
+        <div className="text-[6pt] leading-[1.45]">
+          <p className="mb-1 font-bold text-red-600">Terms &amp; Conditions:</p>
+          {terms.length > 0 ? terms.map((term, index) => (
+            <p key={`${index}-${term}`}>
+              <strong className="text-red-700">{term.split(":")[0]}:</strong>
+              {term.includes(":") ? ` ${term.slice(term.indexOf(":") + 1).trim()}` : ""}
+            </p>
+          )) : <p>—</p>}
+        </div>
+        <ProductHighlights />
+      </div>
+
+      <div className="grid grid-cols-[48%_52%] border-x border-b border-black text-[6pt]">
+        <div className="grid grid-cols-[27%_73%] p-1">
+          <strong className="row-span-4 border-r border-black pr-1">Bank Details:</strong>
+          <span><strong>Account No:</strong> {profile.bankAccountNo || "—"}</span>
+          <span><strong>Branch:</strong> {profile.bankBranch || "—"}</span>
+          <span><strong>IFSC Code:</strong> {profile.bankIfsc || "—"}</span>
+          <span><strong>Bank Name:</strong> {profile.bankName || "—"}</span>
+        </div>
+        <div className="flex flex-col items-center justify-end border-l border-black p-2 text-center">
+          <strong>For {profile.businessName || "Ozone Enterprises"}</strong>
+          <div className="mt-8 w-[60%] border-t border-black pt-1 font-bold">Authorised Signature</div>
+        </div>
+      </div>
+      <p className="border-x border-b border-black py-1 text-center text-[5.5pt]">
+        This is a computer generated document. Hence signature is not required.
+      </p>
+    </article>
+  );
+}

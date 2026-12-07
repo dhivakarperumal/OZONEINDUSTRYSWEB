@@ -43,8 +43,12 @@ export async function submitContactInquiry(request, response) {
     return response.status(400).json({ message: validation.error });
   }
 
-  const id = await createContactInquiry(validation.fields);
-  return response.status(201).json({ id, message: "Your enquiry has been received." });
+  const { id, customerStatus } = await createContactInquiry(validation.fields);
+  return response.status(201).json({
+    id,
+    customerStatus,
+    message: "Your enquiry has been received.",
+  });
 }
 
 export async function getContactInquiries(_request, response) {

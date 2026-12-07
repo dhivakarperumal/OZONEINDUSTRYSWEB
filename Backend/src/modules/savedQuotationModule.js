@@ -1,0 +1,121 @@
+import { database } from "../config/database.js";
+import { parseJsonValue } from "./businessDocumentUtils.js";
+
+function mapQuotation(row) {
+  const quotationData = parseJsonValue(
+    row.quotationData,
+    "Saved quotation details",
+  );
+  if (!quotationData || typeof quotationData !== "object" || Array.isArray(quotationData)) {
+    throw new Error("Saved quotation details are invalid.");
+  }
+
+  return {
+    ...quotationData,
+    id: Number(row.id),
+    quoteNumber: row.quoteNumber,
+    issueDate:
+      typeof quotationData.issueDate === "string"
+        ? quotationData.issueDate
+        : String(row.issueDate).slice(0, 10),
+    customerName: row.customerName,
+    createdAt: row.createdAt,
+  };
+}
+
+export async function listSavedQuotations(userId) {
+  const [rows] = await database.execute(
+    `SELECT id, quote_number AS quoteNumber,
+            DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
+            customer_name AS customerName,
+            quotation_data AS quotationData, created_at AS createdAt
+     FROM saved_quotations
+     WHERE user_id = ?
+     ORDER BY issue_date DESC, id DESC`,
+    [userId],
+  );
+  return rows.map(mapQuotation);
+}
+
+export async function getSavedQuotation(userId, id) {
+  const [rows] = await database.execute(
+    `SELECT id, quote_number AS quoteNumber,
+            DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
+            customer_name AS customerName,
+            quotation_data AS quotationData, created_at AS createdAt
+     FROM saved_quotations
+     WHERE id = ? AND user_id = ?
+     LIMIT 1`,
+    [id, userId],
+  );
+  return rows[0] ? mapQuotation(rows[0]) : null;
+}
+
+export async function createSavedQuotation(
+  userId,
+  fields,
+  calculation,
+  profile,
+) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const [result] = await connection.execute(
+      `INSERT INTO saved_quotations
+        (user_id, quote_number, issue_date, customer_name, quotation_data)
+       VALUES (?, NULL, ?, ?, ?)`,
+      [
+        userId,
+        fields.issueDate,
+        fields.customerName,
+        JSON.stringify({
+          ...fields,
+          ...calculation,
+          profileSnapshot: profile,
+        }),
+      ],
+    );
+
+    const issueYear = Number(fields.issueDate.slice(0, 4));
+    const issueMonth = Number(fields.issueDate.slice(5, 7));
+    const fiscalYearStart = issueMonth >= 4 ? issueYear : issueYear - 1;
+    const quoteNumber =
+      `OE-N-${String(result.insertId).padStart(4, "0")}-${fiscalYearStart}-${fiscalYearStart + 1}`;
+    await connection.execute(
+      "UPDATE saved_quotations SET quote_number = ? WHERE id = ? AND user_id = ?",
+      [quoteNumber, result.insertId, userId],
+    );
+
+    const [rows] = await connection.execute(
+      `SELECT id, quote_number AS quoteNumber,
+              DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
+              customer_name AS customerName,
+              quotation_data AS quotationData, created_at AS createdAt
+       FROM saved_quotations
+       WHERE id = ? AND user_id = ?
+       LIMIT 1`,
+      [result.insertId, userId],
+    );
+    if (!rows[0]) throw new Error("Created quotation could not be loaded.");
+
+    await connection.commit();
+    transactionStarted = false;
+    return mapQuotation(rows[0]);
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function deleteSavedQuotation(userId, id) {
+  const [result] = await database.execute(
+    "DELETE FROM saved_quotations WHERE id = ? AND user_id = ?",
+    [id, userId],
+  );
+  return result.affectedRows > 0;
+}

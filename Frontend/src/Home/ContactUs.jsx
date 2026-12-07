@@ -98,7 +98,18 @@ const ContactUs = () => {
     setEmailNotice("");
 
     try {
-      await api.post("/api/contact", formData);
+      const { data } = await api.post("/api/contact", formData);
+      const notices = [];
+      if (data?.customerStatus === "skipped_invalid_mobile") {
+        notices.push(
+          "Your enquiry was saved. Enter a valid 10-digit mobile number to add this contact to Customer Records.",
+        );
+      } else if (data?.customerStatus === "owner_not_configured") {
+        notices.push(
+          "Your enquiry was saved, but Customer Records could not be updated because exactly one active site admin account is required.",
+        );
+      }
+
       try {
         await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
           ...formData,
@@ -108,8 +119,9 @@ const ContactUs = () => {
         });
       } catch (emailError) {
         console.error("Email notification failed after the enquiry was saved:", emailError);
-        setEmailNotice("Your enquiry was saved, but the email notification could not be sent.");
+        notices.push("The email notification could not be sent.");
       }
+      setEmailNotice(notices.join(" "));
       setSubmitted(true);
       setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
       setTimeout(() => setSubmitted(false), 6000);

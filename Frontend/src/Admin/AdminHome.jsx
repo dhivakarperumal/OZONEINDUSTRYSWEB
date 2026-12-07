@@ -70,7 +70,7 @@ const quickActions = [
     label: "Request Quote",
     description: "Customer estimate",
     icon: ShoppingCart,
-    path: "/quote",
+    path: "/admin/quote",
     iconTone: "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white",
   },
   {
@@ -260,7 +260,7 @@ function AdminHome() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/quote"
+                to="/admin/quote"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
               >
                 <span>Request a Quote</span>
