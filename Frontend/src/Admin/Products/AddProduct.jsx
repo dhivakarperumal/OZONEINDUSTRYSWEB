@@ -184,66 +184,6 @@ function TextListEditor({ label, values, onChange, placeholder, maxItems = 50 })
   );
 }
 
-function ImageCollection({ label, entries, onAdd, onRemove, inputId, limit = 10 }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          {label}{" "}
-          <span className="normal-case tracking-normal text-slate-400">
-            ({entries.length}/{limit})
-          </span>
-        </p>
-        <label
-          htmlFor={inputId}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add images
-        </label>
-        <input
-          id={inputId}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={onAdd}
-          className="sr-only"
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {entries.map((entry, index) => (
-          <div
-            key={`${inputId}-${entry.url}-${index}`}
-            className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
-          >
-            <img
-              src={entry.type === "existing" ? getBackendAssetUrl(entry.url) : entry.url}
-              alt={`${label} preview ${index + 1}`}
-              className="h-full w-full object-cover"
-            />
-            <span className="absolute bottom-1.5 left-1.5 rounded-md bg-slate-950/65 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs">
-              {entry.type === "existing" ? "Saved" : "New"}
-            </span>
-            <button
-              type="button"
-              onClick={() => onRemove(index)}
-              aria-label={`Remove ${label} image ${index + 1}`}
-              className="absolute right-1.5 top-1.5 rounded-lg bg-slate-950/65 p-1.5 text-white opacity-100 transition hover:bg-rose-600 sm:opacity-0 sm:group-hover:opacity-100"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ))}
-        {entries.length === 0 && (
-          <div className="col-span-full flex min-h-20 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white text-xs text-slate-400">
-            No images added yet.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function AddProduct({ product, categories, saving, onClose, onSave }) {
   const [activeTab, setActiveTab] = useState("basic");
   const [name, setName] = useState(product?.name || "");
@@ -268,16 +208,9 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   const [badge, setBadge] = useState(product?.badge || "");
   const [badgeColor, setBadgeColor] = useState(product?.badgeColor || "bg-green-700");
   const [status, setStatus] = useState(product?.status || "Active");
-  const [coverFile, setCoverFile] = useState(null);
-  const [coverPreview, setCoverPreview] = useState(
-    product?.coverImage ? getBackendAssetUrl(product.coverImage) : "",
-  );
-  const [galleryEntries, setGalleryEntries] = useState(
-    (product?.gallery || []).map((url) => ({ type: "existing", url })),
-  );
-  const [additionalEntries, setAdditionalEntries] = useState(
-    (product?.additionalImages || []).map((url) => ({ type: "existing", url })),
-  );
+  const [selectedProductImages, setSelectedProductImages] = useState([]);
+  const coverPreview = selectedProductImages[0]?.url
+    || (product?.coverImage ? getBackendAssetUrl(product.coverImage) : "");
   const [validationError, setValidationError] = useState("");
   const objectUrls = useRef(new Set());
 
@@ -291,60 +224,34 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     return url;
   };
 
-  const revokeEntry = (entry) => {
-    if (entry.type === "new") {
-      URL.revokeObjectURL(entry.url);
-      objectUrls.current.delete(entry.url);
-    }
-  };
-
-  const handleCoverChange = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setValidationError("Cover image must be a JPG, PNG, or WebP file no larger than 5 MB.");
-      event.target.value = "";
-      return;
-    }
-    if (coverPreview && coverFile) {
-      URL.revokeObjectURL(coverPreview);
-      objectUrls.current.delete(coverPreview);
-    }
-    setCoverFile(file);
-    setCoverPreview(createObjectUrl(file));
-    setValidationError("");
-    event.target.value = "";
-  };
-
-  const handleImageCollection = (event, entries, setEntries) => {
+  const handleProductImagesChange = (event) => {
     const files = Array.from(event.target.files || []);
     event.target.value = "";
     if (!files.length) return;
-    if (entries.length + files.length > 10) {
-      setValidationError("Use no more than 10 gallery images and 10 additional images.");
+    if (files.length > 11) {
+      setValidationError("Select up to 11 images. The first image is the main product image.");
       return;
     }
-    const invalid = files.find(
-      (file) => !imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024,
-    );
-    if (invalid) {
-      setValidationError("Every product image must be JPG, PNG, or WebP and no larger than 5 MB.");
+    if (files.some((file) => !imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      setValidationError("Each image must be JPG, PNG, or WebP and no larger than 5 MB.");
       return;
     }
-    const newEntries = [];
-    for (const file of files) {
-      const url = URL.createObjectURL(file);
-      objectUrls.current.add(url);
-      newEntries.push({ type: "new", file, url });
-    }
-    setEntries([...entries, ...newEntries]);
+    selectedProductImages.forEach(({ url }) => {
+      URL.revokeObjectURL(url);
+      objectUrls.current.delete(url);
+    });
+    setSelectedProductImages(files.map((file) => ({ file, url: createObjectUrl(file) })));
     setValidationError("");
   };
 
-  const removeEntry = (entries, setEntries, index) => {
-    const entry = entries[index];
-    if (entry) revokeEntry(entry);
-    setEntries(entries.filter((_, current) => current !== index));
+  const removeProductImage = (index) => {
+    const image = selectedProductImages[index];
+    if (image) {
+      URL.revokeObjectURL(image.url);
+      objectUrls.current.delete(image.url);
+    }
+    setSelectedProductImages((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    setValidationError("");
   };
 
   const addColor = () => {
@@ -382,11 +289,8 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     if (new Set(specKeys).size !== specKeys.length) {
       return { tab: "details", message: "Specification names must be unique." };
     }
-    if (!coverFile && !product?.coverImage) {
-      return { tab: "images", message: "A cover image is required." };
-    }
-    if (galleryEntries.length > 10 || additionalEntries.length > 10) {
-      return { tab: "images", message: "Use no more than 10 gallery and 10 additional images." };
+    if (!selectedProductImages.length && !product?.coverImage) {
+      return { tab: "images", message: "A product image is required." };
     }
     return null;
   };
@@ -422,23 +326,18 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
       badge: badge.trim(),
       badgeColor,
       status,
-      keepGalleryImages: galleryEntries
-        .filter((entry) => entry.type === "existing")
-        .map((entry) => entry.url),
-      keepAdditionalImages: additionalEntries
-        .filter((entry) => entry.type === "existing")
-        .map((entry) => entry.url),
+      keepGalleryImages: product?.gallery || [],
+      keepAdditionalImages: product?.additionalImages || [],
     };
     Object.entries(values).forEach(([key, value]) => {
       formData.append(key, typeof value === "string" ? value : JSON.stringify(value));
     });
-    if (coverFile) formData.append("coverImage", coverFile);
-    galleryEntries
-      .filter((entry) => entry.type === "new")
-      .forEach((entry) => formData.append("galleryImages", entry.file));
-    additionalEntries
-      .filter((entry) => entry.type === "new")
-      .forEach((entry) => formData.append("additionalImages", entry.file));
+    if (selectedProductImages.length) {
+      formData.append("coverImage", selectedProductImages[0].file);
+      selectedProductImages.slice(1).forEach(({ file }) => {
+        formData.append("galleryImages", file);
+      });
+    }
 
     setValidationError("");
     onSave(formData);
@@ -519,7 +418,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
               {product ? "Edit Product Details" : "Create New Product"}
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
-              Configure product specifications, features, applications, color options, and showcase images.
+              Configure product specifications, features, applications, color options, and product images.
             </p>
           </div>
 
@@ -971,74 +870,77 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                 <div className="border-b border-slate-100 pb-4">
                   <h2 className="text-lg font-extrabold text-[#081A59]">Images &amp; Badge</h2>
                   <p className="mt-0.5 text-xs font-medium text-slate-500">
-                    Upload the main cover image, gallery photos, and configure an optional highlight badge.
+                    Upload product images and configure an optional highlight badge.
                   </p>
                 </div>
 
-                <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Cover Image <span className="text-rose-500">*</span>
-                    </p>
+                <div className="max-w-sm">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Product Images <span className="text-rose-500">*</span>
+                  </p>
+                  {selectedProductImages.length ? (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {selectedProductImages.map((image, index) => (
+                        <div
+                          key={image.url}
+                          className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-white"
+                        >
+                          <img
+                            src={image.url}
+                            alt={`Selected product image ${index + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 rounded-md bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-white">
+                            {index === 0 ? "Main image" : `Gallery ${index}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeProductImage(index)}
+                            aria-label={`Remove selected image ${index + 1}`}
+                            className="absolute right-1.5 top-1.5 rounded-lg bg-slate-950/70 p-1.5 text-white transition hover:bg-rose-600"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
                     <label
-                      htmlFor="product-cover-upload"
+                      htmlFor="product-images-upload"
                       className="group relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 transition hover:border-[#08C98B] hover:bg-emerald-50/30"
                     >
                       {coverPreview ? (
                         <img
                           src={coverPreview}
-                          alt="Product cover preview"
+                          alt="Current product image"
                           className="h-full w-full object-cover"
                         />
                       ) : (
                         <div className="flex flex-col items-center gap-1.5 text-slate-400">
                           <ImagePlus className="h-9 w-9" />
-                          <span className="text-xs font-semibold">Click to upload cover</span>
+                          <span className="text-xs font-semibold">Click to upload product images</span>
                         </div>
                       )}
-                      {coverFile && (
-                        <span className="absolute bottom-2 left-2 rounded-md bg-[#08C98B] px-2 py-0.5 text-[10px] font-bold text-[#04241C]">
-                          New Upload
-                        </span>
-                      )}
                     </label>
-                    <label
-                      htmlFor="product-cover-upload"
-                      className="mt-2.5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] shadow-2xs transition hover:border-[#08C98B] hover:bg-emerald-50/40"
-                    >
-                      <Upload className="h-4 w-4 text-[#059669]" />
-                      {coverPreview ? "Replace Cover Image" : "Upload Cover Image"}
-                    </label>
-                    <input
-                      id="product-cover-upload"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleCoverChange}
-                      className="sr-only"
-                    />
-                    <p className="mt-1.5 text-center text-[11px] text-slate-400">
-                      JPG, PNG, or WebP · Max 5 MB
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    <ImageCollection
-                      label="Gallery Images"
-                      entries={galleryEntries}
-                      onAdd={(event) => handleImageCollection(event, galleryEntries, setGalleryEntries)}
-                      onRemove={(index) => removeEntry(galleryEntries, setGalleryEntries, index)}
-                      inputId="product-gallery-upload"
-                    />
-                    <ImageCollection
-                      label="Additional Images"
-                      entries={additionalEntries}
-                      onAdd={(event) =>
-                        handleImageCollection(event, additionalEntries, setAdditionalEntries)
-                      }
-                      onRemove={(index) => removeEntry(additionalEntries, setAdditionalEntries, index)}
-                      inputId="product-additional-upload"
-                    />
-                  </div>
+                  )}
+                  <label
+                    htmlFor="product-images-upload"
+                    className="mt-2.5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] shadow-2xs transition hover:border-[#08C98B] hover:bg-emerald-50/40"
+                  >
+                    <Upload className="h-4 w-4 text-[#059669]" />
+                    {selectedProductImages.length ? "Replace Selected Images" : "Upload Product Images"}
+                  </label>
+                  <input
+                    id="product-images-upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={handleProductImagesChange}
+                    className="sr-only"
+                  />
+                  <p className="mt-1.5 text-center text-[11px] text-slate-400">
+                    First image is the main product image. Remaining images are gallery photos. Up to 11 images, 5 MB each.
+                  </p>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5">
