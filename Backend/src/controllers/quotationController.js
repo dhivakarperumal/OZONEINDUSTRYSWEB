@@ -6,10 +6,12 @@ import {
   createQuotation as insertQuotation,
   deleteQuotation as removeQuotation,
   getQuotation as findQuotation,
+  getQuotationsByIds as findQuotationsByIds,
   listQuotations as findQuotations,
   updateQuotation as replaceQuotation,
 } from "../modules/quotationModule.js";
 import {
+  copyLegacyQuotations as copyIntoSavedQuotations,
   createSavedQuotation as insertSavedQuotation,
   deleteSavedQuotation as removeSavedQuotation,
   getSavedQuotation as findSavedQuotation,
@@ -263,6 +265,33 @@ export async function createSavedQuotationHandler(request, response) {
     profile,
   );
   return response.status(201).json({ quotation });
+}
+
+export async function copyLegacyQuotationsHandler(request, response) {
+  const body = request.body;
+  if (
+    !isObject(body) ||
+    Object.keys(body).some((field) => field !== "ids") ||
+    !Array.isArray(body.ids) ||
+    body.ids.length < 1 ||
+    body.ids.length > 500 ||
+    body.ids.some((id) => !Number.isSafeInteger(id) || id < 1)
+  ) {
+    return response.status(400).json({
+      message: "Select between 1 and 500 valid quotation records to copy.",
+    });
+  }
+
+  const ids = [...new Set(body.ids)];
+  const quotations = await findQuotationsByIds(request.auth.userId, ids);
+  if (quotations.length !== ids.length) {
+    return response.status(404).json({
+      message: "One or more selected quotations could not be found.",
+    });
+  }
+
+  const result = await copyIntoSavedQuotations(request.auth.userId, quotations);
+  return response.status(201).json(result);
 }
 
 export async function deleteSavedQuotationHandler(request, response) {

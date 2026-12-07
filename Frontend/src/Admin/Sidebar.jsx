@@ -75,9 +75,9 @@ const navSections = [
         label: "Sales & Quotes",
         icon: ShoppingCart,
         children: [
-          { path: "/admin/quotations", label: "Quotations", icon: FileText },
+          { path: "/admin/quotations", label: "Quotations List All", icon: FileText },
           { path: "/admin/quote", label: "New Quotation", icon: FileText },
-          { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
+          // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
       },
       { path: "/admin/customers", label: "Customers", icon: MessagesSquare },

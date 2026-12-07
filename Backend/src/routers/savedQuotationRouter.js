@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  copyLegacyQuotationsHandler,
   createSavedQuotationHandler,
   deleteSavedQuotationHandler,
   getSavedQuotationHandler,
@@ -11,6 +12,7 @@ const router = Router();
 router.use(requireAuth, requireAdmin);
 
 router.get("/", listSavedQuotationsHandler);
+router.post("/copy-from-legacy", copyLegacyQuotationsHandler);
 router.post("/", createSavedQuotationHandler);
 router.get("/:id", getSavedQuotationHandler);
 router.delete("/:id", deleteSavedQuotationHandler);

@@ -112,6 +112,62 @@ export async function createSavedQuotation(
   }
 }
 
+export async function copyLegacyQuotations(userId, quotations) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+  let copiedCount = 0;
+  let alreadyCopiedCount = 0;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    for (const quotation of quotations) {
+      const sourceQuotationId = Number(quotation.id);
+      const [existingRows] = await connection.execute(
+        `SELECT id
+         FROM saved_quotations
+         WHERE user_id = ? AND source_quotation_id = ?
+         LIMIT 1`,
+        [userId, sourceQuotationId],
+      );
+      if (existingRows[0]) {
+        alreadyCopiedCount += 1;
+        continue;
+      }
+
+      const quotationData = { ...quotation };
+      delete quotationData.id;
+      delete quotationData.createdAt;
+
+      await connection.execute(
+        `INSERT INTO saved_quotations
+          (user_id, quote_number, issue_date, customer_name,
+           quotation_data, source_quotation_id)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          userId,
+          quotation.quoteNumber,
+          quotation.issueDate,
+          quotation.customerName,
+          JSON.stringify(quotationData),
+          sourceQuotationId,
+        ],
+      );
+      copiedCount += 1;
+    }
+
+    await connection.commit();
+    transactionStarted = false;
+    return { copiedCount, alreadyCopiedCount };
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 export async function deleteSavedQuotation(userId, id) {
   const [result] = await database.execute(
     "DELETE FROM saved_quotations WHERE id = ? AND user_id = ?",

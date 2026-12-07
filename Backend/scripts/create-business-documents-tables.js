@@ -7,6 +7,10 @@ const migrationUrls = [
   new URL("../database/migrations/010_create_business_documents.sql", import.meta.url),
   new URL("../database/migrations/011_create_saved_quotations.sql", import.meta.url),
 ];
+const sourceMigrationUrl = new URL(
+  "../database/migrations/012_add_saved_quotation_source.sql",
+  import.meta.url,
+);
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
@@ -15,6 +19,22 @@ try {
     for (const statement of migration.split(";").map((part) => part.trim()).filter(Boolean)) {
       await database.query(statement);
     }
+  }
+  const sourceMigration = (await readFile(sourceMigrationUrl, "utf8"))
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+  const [sourceColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'source_quotation_id'",
+  );
+  if (sourceColumn.length === 0) {
+    await database.query(sourceMigration[0]);
+  }
+  const [sourceIndex] = await database.query(
+    "SHOW INDEX FROM saved_quotations WHERE Key_name = 'uq_saved_quotations_user_source'",
+  );
+  if (sourceIndex.length === 0) {
+    await database.query(sourceMigration[1]);
   }
   console.log("Business document and saved quotation tables are ready.");
 } finally {

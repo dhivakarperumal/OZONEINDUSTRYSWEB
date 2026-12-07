@@ -126,6 +126,33 @@ export async function getQuotation(userId, id) {
   return findQuotation(userId, id);
 }
 
+export async function getQuotationsByIds(userId, ids) {
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(", ");
+  const [rows] = await database.execute(
+    `SELECT ${quotationColumns}
+     FROM quotations q
+     WHERE q.user_id = ? AND q.id IN (${placeholders})
+     ORDER BY q.issue_date DESC, q.id DESC`,
+    [userId, ...ids],
+  );
+  if (rows.length === 0) return [];
+
+  const items = await findItems(
+    userId,
+    rows.map((row) => Number(row.id)),
+  );
+  const itemsByQuotation = new Map();
+  for (const item of items) {
+    const quotationItems = itemsByQuotation.get(Number(item.quotationId)) || [];
+    quotationItems.push(item);
+    itemsByQuotation.set(Number(item.quotationId), quotationItems);
+  }
+  return rows.map((row) =>
+    mapQuotation(row, itemsByQuotation.get(Number(row.id)) || []),
+  );
+}
+
 export async function createQuotation(userId, fields, calculation, profile) {
   const connection = await database.getConnection();
   let transactionStarted = false;
