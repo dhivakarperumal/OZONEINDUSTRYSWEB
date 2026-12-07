@@ -10,6 +10,7 @@ import Login from "./Auth/Login.jsx";
 import AdminLayout from "./Admin/AdminPanel.jsx";
 import AdminHome from "./Admin/AdminHome.jsx";
 import AdminProfile from "./Admin/AdminProfile.jsx";
+import AdminGallery from "./Admin/Gallerys/Gallery.jsx";
 import AllServices from "./Admin/ServicesList/AllServices.jsx";
 import AuthProvider from "./PrivateRouter/AuthContext.jsx";
 import RequireRole from "./PrivateRouter/RequireRole.jsx";
@@ -47,6 +48,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <AdminHome /> },
       { path: "services", element: <AllServices /> },
+      { path: "gallery", element: <AdminGallery /> },
       { path: "profile", element: <AdminProfile /> },
       { path: "*", element: <NotFound /> },
     ],

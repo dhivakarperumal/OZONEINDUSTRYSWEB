@@ -41,10 +41,11 @@ const navSections = [
       },
      
       {
+        path: "/admin/gallery",
         label: "Gallery & Media",
         icon: Images,
-        children: [{ path: "/gallery", label: "Project Gallery" }],
       },
+      
     ],
   },
   {

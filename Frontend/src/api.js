@@ -15,7 +15,8 @@ function getStoredToken() {
 
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
 
   const token = auth ? getStoredToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -25,7 +26,9 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
     {
       method,
       headers,
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined
+        ? { body: isFormData ? body : JSON.stringify(body) }
+        : {}),
     },
   );
   const responseText = await response.text();
@@ -57,5 +60,11 @@ const api = {
   put: (path, body, options) => request(path, { ...options, method: "PUT", body }),
   delete: (path, options) => request(path, { ...options, method: "DELETE" }),
 };
+
+export function getBackendAssetUrl(path) {
+  if (!path) return "";
+  if (/^(https?:)?\/\//i.test(path)) return path;
+  return `${backendUrl}${path.startsWith("/") ? "" : "/"}${path}`;
+}
 
 export default api;

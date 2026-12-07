@@ -1,0 +1,136 @@
+import { database } from "../config/database.js";
+
+const galleryFields = `
+  id,
+  gallery_id AS galleryId,
+  CONCAT('/uploads/gallery/', image_filename) AS image,
+  title,
+  category,
+  featured,
+  span,
+  status,
+  created_by AS createdBy,
+  created_at AS createdAt,
+  updated_by AS updatedBy,
+  updated_at AS updatedAt
+`;
+
+function normalizeGallery(row) {
+  return row ? { ...row, featured: Boolean(row.featured) } : null;
+}
+
+async function findGallery(userId, rowId, connection = database) {
+  const [rows] = await connection.execute(
+    `SELECT ${galleryFields} FROM gallery WHERE id = ? AND user_id = ? LIMIT 1`,
+    [rowId, userId],
+  );
+  return normalizeGallery(rows[0]);
+}
+
+export async function listGallery(userId, { search, category, featured, status }) {
+  const conditions = ["user_id = ?"];
+  const values = [userId];
+
+  if (category !== "All") {
+    conditions.push("category = ?");
+    values.push(category);
+  }
+  if (featured !== "All") {
+    conditions.push("featured = ?");
+    values.push(featured === "Yes" ? 1 : 0);
+  }
+  if (status !== "All") {
+    conditions.push("status = ?");
+    values.push(status);
+  }
+  if (search) {
+    conditions.push("title LIKE ?");
+    values.push(`%${search}%`);
+  }
+
+  const [rows] = await database.execute(
+    `SELECT ${galleryFields} FROM gallery WHERE ${conditions.join(" AND ")} ORDER BY id DESC`,
+    values,
+  );
+  return rows.map(normalizeGallery);
+}
+
+export async function getGallery(userId, rowId) {
+  return findGallery(userId, rowId);
+}
+
+export async function createGallery(userId, fields) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const [result] = await connection.execute(
+      `INSERT INTO gallery
+        (gallery_id, user_id, image_filename, title, category, featured, span, status, created_by)
+       VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        fields.imageFilename,
+        fields.title,
+        fields.category,
+        fields.featured ? 1 : 0,
+        fields.span,
+        fields.status,
+        userId,
+      ],
+    );
+
+    const id = result.insertId;
+    const galleryId = `GALL${String(id).padStart(5, "0")}`;
+    await connection.execute(
+      "UPDATE gallery SET gallery_id = ? WHERE id = ? AND user_id = ?",
+      [galleryId, id, userId],
+    );
+
+    const gallery = await findGallery(userId, id, connection);
+    if (!gallery) throw new Error("Created gallery image could not be loaded.");
+    await connection.commit();
+    transactionStarted = false;
+    return gallery;
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function updateGallery(userId, rowId, fields) {
+  const columnByField = {
+    imageFilename: "image_filename",
+    title: "title",
+    category: "category",
+    featured: "featured",
+    span: "span",
+    status: "status",
+  };
+  const entries = Object.entries(fields);
+  const assignments = entries.map(([field]) => `${columnByField[field]} = ?`);
+  const values = entries.map(([field, value]) =>
+    field === "featured" ? (value ? 1 : 0) : value,
+  );
+
+  await database.execute(
+    `UPDATE gallery
+     SET ${assignments.join(", ")}, updated_by = ?, updated_at = CURRENT_TIMESTAMP(3)
+     WHERE id = ? AND user_id = ?`,
+    [...values, userId, rowId, userId],
+  );
+  return findGallery(userId, rowId);
+}
+
+export async function deactivateGallery(userId, rowId) {
+  await database.execute(
+    `UPDATE gallery
+     SET status = 'Inactive', updated_by = ?, updated_at = CURRENT_TIMESTAMP(3)
+     WHERE id = ? AND user_id = ?`,
+    [userId, rowId, userId],
+  );
+  return findGallery(userId, rowId);
+}
