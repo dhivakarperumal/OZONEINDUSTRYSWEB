@@ -83,7 +83,7 @@ const ServiceSwiper = () => {
                             disableOnInteraction: false,
                         }}
                         // remove default pagination dots
-                        loop
+                        loop={services.length >= 4}
                         spaceBetween={30}
                         // improve slide rendering and updates
                         preloadImages={true}
