@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Star, X } from "lucide-react";
+import { ChevronDown, ImagePlus, Sparkles, Star, X } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -22,8 +22,14 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
   const [validationError, setValidationError] = useState("");
   const objectUrls = useRef(new Set());
 
-  useEffect(() => () => {
-    objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const urlsToRevoke = objectUrls.current;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      urlsToRevoke.forEach((url) => URL.revokeObjectURL(url));
+    };
   }, []);
 
   const handleImageChange = (event) => {
@@ -109,14 +115,15 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
       >
         <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+            <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+              <Sparkles className="h-3 w-3" />
               Reviews &amp; Ratings
             </p>
             <h2 id="review-form-title" className="mt-1 text-lg font-extrabold sm:text-xl">
               {review ? "Edit Review" : "Add Review"}
             </h2>
-            <p className="mt-1 text-xs text-blue-100/70">
-              Review ID: {review?.reviewId || "Generated automatically"}
+            <p className="mt-0.5 font-mono text-[11px] text-blue-100/75">
+              {review?.reviewId || "ID generated automatically"}
             </p>
           </div>
           <button
@@ -131,7 +138,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
         </header>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+          <div className="space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -140,6 +147,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 <input
                   required
                   maxLength={150}
+                  placeholder="Enter customer name"
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -153,6 +161,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                   required
                   type="email"
                   maxLength={254}
+                  placeholder="customer@example.com"
                   value={customerEmail}
                   onChange={(event) => setCustomerEmail(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -165,6 +174,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 <input
                   type="tel"
                   maxLength={32}
+                  placeholder="+91 98765 43210"
                   value={customerPhone}
                   onChange={(event) => setCustomerPhone(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -176,6 +186,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 </span>
                 <input
                   maxLength={150}
+                  placeholder="City, State"
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -188,19 +199,22 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Product <span className="text-rose-500">*</span>
                 </span>
-                <select
-                  required
-                  value={productId}
-                  onChange={(event) => setProductId(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
-                >
-                  <option value="">Select a product</option>
-                  {productOptions.map((product) => (
-                    <option key={product.productId} value={product.productId}>
-                      {product.name}{product.isActive ? "" : " (Inactive)"}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    required
+                    value={productId}
+                    onChange={(event) => setProductId(event.target.value)}
+                    className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3.5 pr-9 text-sm font-medium outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                  >
+                    <option value="">Select a product</option>
+                    {productOptions.map((product) => (
+                      <option key={product.productId} value={product.productId}>
+                        {product.name}{product.isActive ? "" : " (Inactive)"}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                </div>
               </label>
               <div>
                 <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -233,6 +247,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 <input
                   required
                   maxLength={150}
+                  placeholder="Summarize the customer's experience"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -242,15 +257,18 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Review Status
                 </span>
-                <select
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value)}
+                    className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3.5 pr-9 text-sm font-medium outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                </div>
               </label>
             </div>
 
@@ -262,6 +280,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
                 required
                 maxLength={5000}
                 rows={4}
+                placeholder="Write the customer's feedback here..."
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm outline-none focus:border-[#08C98B] focus:bg-white"
@@ -368,7 +387,7 @@ function ReviewForm({ review, products, saving, onClose, onSave }) {
             <button
               type="submit"
               disabled={saving || !products.length}
-              className="rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] disabled:cursor-wait disabled:opacity-60"
+              className="rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
             >
               {saving ? "Saving..." : review ? "Save Changes" : "Add Review"}
             </button>

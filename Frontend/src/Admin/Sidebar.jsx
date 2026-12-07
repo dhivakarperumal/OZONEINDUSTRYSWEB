@@ -380,7 +380,7 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-20 z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-[#082B59] shadow-md transition hover:scale-110 hover:text-[#059669] lg:flex"
+          className="absolute -right-3 top-1/2 z-50 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-[#082B59] shadow-md transition hover:scale-110 hover:text-[#059669] lg:flex"
         >
           <ChevronLeft
             className={`h-3.5 w-3.5 transition-transform ${collapsed ? "rotate-180" : ""
