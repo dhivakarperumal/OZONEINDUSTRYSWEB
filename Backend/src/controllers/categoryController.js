@@ -2,6 +2,7 @@ import {
   createCategory as insertCategory,
   deleteCategory as deleteCategoryRecord,
   getCategory as findCategory,
+  listPublicCategories as findPublicCategories,
   listCategories as findCategories,
   updateCategory as updateCategoryRecord,
 } from "../modules/categoryModule.js";
@@ -201,6 +202,31 @@ export async function listCategories(request, response) {
     status,
     parentId,
   });
+  return response.json(categories);
+}
+
+export async function listPublicCategories(request, response) {
+  const search = typeof request.query.search === "string" ? request.query.search.trim() : "";
+  const status = request.query.status || "All";
+  const rawParentId = request.query.parentId || "All";
+
+  if (search.length > 100) {
+    return response.status(400).json({ message: "Search must be at most 100 characters." });
+  }
+  if (!["All", "Active"].includes(status)) {
+    return response.status(400).json({ message: "Public category status must be All or Active." });
+  }
+
+  let parentId = rawParentId;
+  if (rawParentId !== "All" && rawParentId !== "Root") {
+    const parsedParent = parseParentId(rawParentId);
+    if (parsedParent.error) {
+      return response.status(400).json({ message: parsedParent.error });
+    }
+    parentId = parsedParent.value;
+  }
+
+  const categories = await findPublicCategories({ search, parentId });
   return response.json(categories);
 }
 

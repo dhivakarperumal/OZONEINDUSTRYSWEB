@@ -82,6 +82,45 @@ export async function listCategories(userId, { search, status, parentId }) {
       }
       return true;
     })
+    .sort((left, right) => left.id - right.id);
+
+  return { categories, allCategories };
+}
+
+export async function listPublicCategories({ search, parentId }) {
+  const [rows] = await database.execute(
+    `SELECT
+       c.id,
+       c.category_id AS categoryId,
+       c.slug,
+       c.name,
+       c.description,
+       c.image_filename AS imageFilename,
+       c.icon,
+       c.parent_id AS parentId,
+       'Active' AS status,
+       1 AS isActiveValue
+     FROM categories c
+     INNER JOIN users u ON u.user_id = c.user_id
+     WHERE c.is_active = 1 AND u.status = 'Active' AND LOWER(u.role) = 'admin'
+     ORDER BY c.id ASC`,
+  );
+  const allCategories = addCategoryPaths(rows.map(normalizeCategory));
+  const query = search.toLocaleLowerCase();
+  const categories = allCategories
+    .filter((category) => {
+      if (parentId === "Root" && category.parentId !== null) return false;
+      if (typeof parentId === "number" && category.parentId !== parentId) return false;
+      if (
+        query &&
+        !category.name.toLocaleLowerCase().includes(query) &&
+        !category.slug.toLocaleLowerCase().includes(query) &&
+        !category.categoryId.toLocaleLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      return true;
+    })
     .sort((left, right) => left.path.localeCompare(right.path));
 
   return { categories, allCategories };

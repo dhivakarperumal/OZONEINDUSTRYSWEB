@@ -1,31 +1,15 @@
-import React from "react";
 import { Link } from "react-router-dom";
-import productsData from "../data/products.json";
+import { getBackendAssetUrl } from "../api";
+import usePublicCategories from "../utils/usePublicCategories";
 
-const categories = [
-    {
-        name: "UPVC Systems",
-        image: "/Images/cat4upvc.jpg",
-        filter: "UPVC Systems",
-    },
-    {
-        name: "Mosquito Net Windows",
-        image: "/Images/Classic Openable Mosquito Window.png",
-        filter: "Mosquito Nets",
-    },
-    {
-        name: "Mosquito Net Doors",
-        image: "/Images/ACE Openable Mosquito Window1.png",
-        filter: "Mosquito Doors",
-    },
-    {
-        name: "Blinds",
-        image: "/Images/cat3windowblind.webp",
-        filter: "Window Blinds",
-    },
-];
+const productCategoryBySlug = new Map([
+    ["mosquito-net-windows", "Mosquito Nets"],
+    ["mosquito-net-doors", "Mosquito Doors"],
+    ["blinds", "Window Blinds"],
+]);
 
 const CategorySection = () => {
+    const { categories, loading, error } = usePublicCategories();
 
     return (
         <section className="py-16 bg-[radial-gradient(circle_at_top_left,_rgba(12,89,64,0.08),_transparent_35%),linear-gradient(to_bottom,#ffffff,#f7fcf9)]">
@@ -58,11 +42,28 @@ const CategorySection = () => {
 
                 {/* Categories */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                    {loading && (
+                        <p className="col-span-full py-8 text-center text-slate-500">
+                            Loading categories...
+                        </p>
+                    )}
+                    {!loading && error && (
+                        <p className="col-span-full py-8 text-center text-red-600" role="alert">
+                            Unable to load categories: {error}
+                        </p>
+                    )}
+                    {!loading && !error && categories.length === 0 && (
+                        <p className="col-span-full py-8 text-center text-slate-500">
+                            No categories are available right now.
+                        </p>
+                    )}
                     {categories.map((category) => (
                         <Link
-                            key={category.name}
+                            key={category.id}
                             to="/products"
-                            state={{ category: category.filter }}
+                            state={{
+                                category: productCategoryBySlug.get(category.slug) || category.name,
+                            }}
                             className="group"
                         >
                             <div className="relative bg-white rounded-[32px] p-8 shadow-lg border border-gray-100 hover:border-[#0c5940]/30 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl overflow-hidden">
@@ -73,11 +74,17 @@ const CategorySection = () => {
                                 {/* Image */}
                                 <div className="relative z-10 flex justify-center">
                                     <div className="w-45 h-45 lg:w-50 lg:h-50 rounded-full overflow-hidden border-4 border-white shadow-2xl">
-                                        <img
-                                            src={category.image}
-                                            alt={category.name}
-                                            className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
-                                        />
+                                        {category.image ? (
+                                            <img
+                                                src={getBackendAssetUrl(category.image)}
+                                                alt={category.name}
+                                                className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center bg-[#eaf7ed] text-5xl font-black text-[#0c5940]">
+                                                {category.name.charAt(0)}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 
