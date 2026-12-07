@@ -545,6 +545,7 @@ function Gallery() {
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                  <th className="w-16 px-4 py-4 text-center text-white">S No</th>
                   <th className="px-5 py-4 text-white">Image &amp; Title</th>
                   <th className="px-4 py-4">Gallery ID</th>
                   <th className="px-4 py-4">Category</th>
@@ -554,10 +555,13 @@ function Gallery() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {gallery.map((item) => {
+                {gallery.map((item, index) => {
                   const isActive = item.status === "Active";
                   return (
                     <tr key={item.id} className="group transition hover:bg-slate-50/80">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-bold text-slate-500 tabular-nums">
+                        {index + 1}
+                      </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3.5">
                           <button

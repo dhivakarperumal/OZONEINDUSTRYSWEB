@@ -7,6 +7,7 @@ import {
   UsersRound,
   BriefcaseBusiness,
   Images,
+  FolderTree,
   Mail,
   BarChart3,
   ExternalLink,
@@ -29,23 +30,27 @@ const navSections = [
         label: "Products",
         icon: Package,
         children: [
+          { path: "/admin/products", label: "Product Management" },
           { path: "/products", label: "All Products" },
           { path: "/fitment-systems", label: "Fitment Systems" },
           { path: "/balcony-screens", label: "Balcony Screens" },
         ],
       },
       {
+        path: "/admin/categories",
+        label: "Categories",
+        icon: FolderTree,
+      },
+      {
         path: "/admin/services",
         label: "Services",
         icon: BriefcaseBusiness,
       },
-     
       {
         path: "/admin/gallery",
         label: "Gallery & Media",
         icon: Images,
       },
-      
     ],
   },
   {
@@ -112,29 +117,25 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
       {/* Mobile Backdrop */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm transition-opacity lg:hidden ${
-          isOpen ? "visible opacity-100" : "invisible opacity-0"
-        }`}
+        className={`fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm transition-opacity lg:hidden ${isOpen ? "visible opacity-100" : "invisible opacity-0"
+          }`}
       />
 
       {/* Sidebar Shell */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-full flex-col border-r border-white/10 bg-gradient-to-b from-[#061844] via-[#082558] to-[#041536] font-sans shadow-[12px_0_40px_rgba(4,18,48,0.28)] transition-all duration-300 lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } ${
-          collapsed
+        className={`fixed left-0 top-0 z-50 flex h-full flex-col border-r border-white/10 bg-gradient-to-b from-[#061844] via-[#082558] to-[#041536] font-sans shadow-[12px_0_40px_rgba(4,18,48,0.28)] transition-all duration-300 lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
+          } ${collapsed
             ? "w-[min(86vw,19.5rem)] lg:w-20"
             : "w-[min(86vw,19.5rem)] lg:w-72"
-        }`}
+          }`}
       >
         {/* Brand Header */}
         <div className="relative flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-white/[0.04] to-transparent px-4 py-4">
           <Link
             to="/admin"
             onClick={() => isOpen && onClose()}
-            className={`group flex items-center transition-all ${
-              collapsed ? "mx-auto justify-center" : "min-w-0 flex-1 gap-3.5"
-            }`}
+            className={`group flex items-center transition-all ${collapsed ? "mx-auto justify-center" : "min-w-0 flex-1 gap-3.5"
+              }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-[0_6px_18px_rgba(0,0,0,0.28)] ring-2 ring-[#38B6FF]/35 transition-transform duration-200 group-hover:scale-105 group-hover:ring-[#08C98B]/60">
               <img
@@ -198,15 +199,13 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                             if (collapsed) onToggleCollapse();
                             setOpenMenu(isOpenMenu ? null : item.label);
                           }}
-                          className={`group relative flex w-full items-center rounded-xl border py-2.5 text-left transition-all duration-200 ${
-                            collapsed ? "justify-center px-2" : "gap-3 px-3"
-                          } ${
-                            isActive
+                          className={`group relative flex w-full items-center rounded-xl border py-2.5 text-left transition-all duration-200 ${collapsed ? "justify-center px-2" : "gap-3 px-3"
+                            } ${isActive
                               ? "border-[#08C98B]/40 bg-gradient-to-r from-[#08C98B]/20 via-[#08C98B]/10 to-white/[0.04] text-white shadow-[0_6px_18px_rgba(8,201,139,0.14)]"
                               : isOpenMenu
                                 ? "border-white/10 bg-white/[0.07] text-white"
                                 : "border-transparent text-blue-100/75 hover:border-white/[0.06] hover:bg-white/[0.05] hover:text-white"
-                          }`}
+                            }`}
                         >
                           {isActive && (
                             <span
@@ -216,13 +215,12 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                           )}
 
                           <span
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
-                              isActive
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${isActive
                                 ? "bg-[#08C98B] text-[#04241C] shadow-sm shadow-emerald-950/30"
                                 : isOpenMenu
                                   ? "bg-white/10 text-white"
                                   : "bg-white/[0.04] text-blue-200/75 group-hover:bg-white/10 group-hover:text-white"
-                            }`}
+                              }`}
                           >
                             <Icon className="h-[17px] w-[17px]" />
                           </span>
@@ -243,11 +241,10 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
 
                         {!collapsed && (
                           <div
-                            className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ${
-                              isOpenMenu
+                            className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ${isOpenMenu
                                 ? "max-h-72 py-1 opacity-100"
                                 : "max-h-0 opacity-0"
-                            }`}
+                              }`}
                           >
                             {item.children.map((child) => {
                               const isChildActive = isPathActive(child.path);
@@ -256,18 +253,16 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                                   key={child.path}
                                   to={child.path}
                                   onClick={() => isOpen && onClose()}
-                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all ${
-                                    isChildActive
+                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-all ${isChildActive
                                       ? "bg-[#08C98B]/20 font-semibold text-white ring-1 ring-[#08C98B]/40"
                                       : "font-medium text-blue-100/70 hover:bg-white/[0.06] hover:text-white"
-                                  }`}
+                                    }`}
                                 >
                                   <span
-                                    className={`h-1.5 w-1.5 rounded-full transition-all ${
-                                      isChildActive
+                                    className={`h-1.5 w-1.5 rounded-full transition-all ${isChildActive
                                         ? "bg-[#08C98B] shadow-[0_0_8px_#08C98B]"
                                         : "bg-blue-200/35"
-                                    }`}
+                                      }`}
                                   />
                                   {child.label}
                                 </Link>
@@ -286,13 +281,11 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                       title={collapsed ? item.label : undefined}
                       aria-current={isActive ? "page" : undefined}
                       onClick={() => isOpen && onClose()}
-                      className={`group relative flex items-center rounded-xl border py-2.5 transition-all duration-200 ${
-                        collapsed ? "justify-center px-2" : "gap-3 px-3"
-                      } ${
-                        isActive
+                      className={`group relative flex items-center rounded-xl border py-2.5 transition-all duration-200 ${collapsed ? "justify-center px-2" : "gap-3 px-3"
+                        } ${isActive
                           ? "border-[#08C98B]/45 bg-gradient-to-r from-[#08C98B]/25 via-[#08C98B]/12 to-white/[0.05] text-white shadow-[0_8px_22px_rgba(8,201,139,0.18)]"
                           : "border-transparent text-blue-100/75 hover:border-white/[0.06] hover:bg-white/[0.05] hover:text-white"
-                      }`}
+                        }`}
                     >
                       {isActive && (
                         <span
@@ -302,11 +295,10 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
                       )}
 
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
-                          isActive
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${isActive
                             ? "bg-[#08C98B] text-[#04241C] shadow-md shadow-emerald-950/30"
                             : "bg-white/[0.04] text-blue-200/75 group-hover:bg-white/10 group-hover:text-white"
-                        }`}
+                          }`}
                       >
                         <Icon className="h-[17px] w-[17px]" />
                       </span>
@@ -374,9 +366,8 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
           className="absolute -right-3 top-20 z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-[#082B59] shadow-md transition hover:scale-110 hover:text-[#059669] lg:flex"
         >
           <ChevronLeft
-            className={`h-3.5 w-3.5 transition-transform ${
-              collapsed ? "rotate-180" : ""
-            }`}
+            className={`h-3.5 w-3.5 transition-transform ${collapsed ? "rotate-180" : ""
+              }`}
           />
         </button>
       </aside>

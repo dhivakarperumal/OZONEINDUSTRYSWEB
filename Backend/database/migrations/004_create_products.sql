@@ -1,0 +1,36 @@
+CREATE TABLE IF NOT EXISTS products (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  product_id VARCHAR(24) NULL,
+  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  slug VARCHAR(180) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  category VARCHAR(100) NOT NULL,
+  short_description VARCHAR(500) NOT NULL,
+  description TEXT NOT NULL,
+  features JSON NOT NULL,
+  specification JSON NOT NULL,
+  applications JSON NOT NULL,
+  advantages JSON NOT NULL,
+  available_colors JSON NOT NULL,
+  sizes VARCHAR(255) NOT NULL DEFAULT '',
+  warranty VARCHAR(100) NOT NULL DEFAULT '',
+  cover_image_filename VARCHAR(255) NOT NULL,
+  gallery_images JSON NOT NULL,
+  additional_images JSON NOT NULL,
+  badge VARCHAR(80) NULL,
+  badge_color VARCHAR(32) NOT NULL DEFAULT 'bg-slate-700',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_by CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_products_product_id (product_id),
+  UNIQUE KEY uq_products_user_slug (user_id, slug),
+  KEY idx_products_user_category_active (user_id, category, is_active, id),
+  KEY idx_products_user_badge (user_id, badge),
+  CONSTRAINT fk_products_user_id
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARACTER SET=utf8mb4
+  COLLATE=utf8mb4_general_ci;

@@ -3,7 +3,9 @@ import cors from "cors";
 import express from "express";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import categoryRouter from "./src/routers/categoryRouter.js";
 import galleryRouter from "./src/routers/galleryRouter.js";
+import productRouter from "./src/routers/productRouter.js";
 import serviceRouter from "./src/routers/serviceRouter.js";
 import userRouter from "./src/routers/userRouter.js";
 
@@ -16,7 +18,9 @@ app.use(cors({ origin: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/ }));
 app.use(express.json({ limit: "64kb" }));
 app.use("/uploads", express.static(uploadsDirectory));
 app.use("/api/users", userRouter);
+app.use("/api/admin/categories", categoryRouter);
 app.use("/api/admin/gallery", galleryRouter);
+app.use("/api/admin/products", productRouter);
 app.use("/api/admin/services", serviceRouter);
 
 app.get("/api/health", (_request, response) => {

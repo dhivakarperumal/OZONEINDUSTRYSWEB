@@ -8,6 +8,8 @@
     "start": "node index.js",
     "db:create-users": "node scripts/create-users-table.js",
     "db:create-gallery": "node scripts/create-gallery-table.js",
+    "db:create-products": "node scripts/create-products-table.js",
+    "db:create-categories": "node scripts/create-categories-table.js",
     "db:create-services": "node scripts/create-services-table.js",
     "db:migrate-user-id-uuid": "node scripts/migrate-user-id-uuid.js"
   },
