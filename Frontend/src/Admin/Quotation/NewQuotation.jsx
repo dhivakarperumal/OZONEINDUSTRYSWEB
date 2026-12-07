@@ -175,7 +175,9 @@ export default function NewQuotation() {
 
   useEffect(() => {
     const mobile = quotationForm.customerMobile.trim();
-    if (!/^\d{10}$/.test(mobile)) {
+    const lookupMobile =
+      mobile.length === 11 && mobile.startsWith("0") ? mobile.slice(1) : mobile;
+    if (!/^\d{10}$/.test(lookupMobile)) {
       return undefined;
     }
 
@@ -184,13 +186,13 @@ export default function NewQuotation() {
       setCustomerLookup({ mobile, status: "loading", message: "" });
       try {
         const { data } = await api.get(
-          `/api/admin/customers?search=${encodeURIComponent(mobile)}`,
+          `/api/admin/customers?search=${encodeURIComponent(lookupMobile)}`,
         );
         if (!Array.isArray(data?.customers)) {
           throw new Error("The customer lookup response was invalid.");
         }
         const customer = data.customers.find(
-          (item) => item.mobileNumber === mobile,
+          (item) => item.mobileNumber === lookupMobile,
         );
         if (cancelled) return;
 

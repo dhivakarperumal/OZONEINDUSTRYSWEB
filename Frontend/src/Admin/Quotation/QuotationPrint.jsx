@@ -38,7 +38,7 @@ function PrintBusinessHeader({ profile, quotation }) {
             />
           </div>
         </div>
-        <div className="border-r border-black bg-[#dce8f5] text-center">
+        <div className="bg-[#dce8f5] text-center">
           <div className="border-b border-black px-1 py-1 text-[8pt] font-black uppercase">
             {profile.businessName || "Ozone Enterprises"}
           </div>
@@ -48,7 +48,7 @@ function PrintBusinessHeader({ profile, quotation }) {
             <p><strong>Mobile:</strong> {[profile.phonePrimary, profile.phoneSecondary].filter(Boolean).join(" / ") || "—"}</p>
           </div>
         </div>
-        <div className="grid grid-cols-[34%_66%] bg-[#c9dcef]">
+        <div className="grid grid-cols-[34%_66%] border-l border-black bg-[#c9dcef]">
           {[
             ["Qtn Ref", quotation.quoteNumber],
             ["Date", formatDate(quotation.issueDate)],
