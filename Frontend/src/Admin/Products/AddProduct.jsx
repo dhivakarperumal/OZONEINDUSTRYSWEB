@@ -479,7 +479,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                   </p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="max-w-sm">
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                       Product ID
@@ -489,27 +489,6 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                       value={product?.productId || "Generated automatically"}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs font-bold text-slate-500 outline-none"
                     />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="product-status-select"
-                      className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
-                    >
-                      Status
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="product-status-select"
-                        value={status}
-                        onChange={(event) => setStatus(event.target.value)}
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    </div>
                   </div>
                 </div>
 
@@ -620,6 +599,27 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                     placeholder="Describe materials, engineering, fitment, and benefits..."
                     className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
                   />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="product-status-select"
+                    className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+                  >
+                    Status
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="product-status-select"
+                      value={status}
+                      onChange={(event) => setStatus(event.target.value)}
+                      className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  </div>
                 </div>
               </div>
             )}
