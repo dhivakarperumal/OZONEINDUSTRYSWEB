@@ -125,10 +125,11 @@ function VideoPreviewModal({ video, onClose, onEdit }) {
                 onClose();
                 onEdit(video);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
+              aria-label={`Edit ${video.title}`}
+              title={`Edit ${video.title}`}
+              className="rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] p-2.5 text-white shadow-sm transition hover:shadow-md"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              Edit Video
+              <Edit3 className="h-4 w-4" />
             </button>
           </div>
         </footer>
@@ -753,10 +754,10 @@ const VideoManagement = () => {
                             disabled={refreshing}
                             onClick={() => handleOpenModal(video)}
                             aria-label={`Edit ${video.title}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                            title={`Edit ${video.title}`}
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
-                            <span>Edit</span>
+                            <Edit3 className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
@@ -840,20 +841,22 @@ const VideoManagement = () => {
                   <button
                     type="button"
                     onClick={() => setPreviewVideo(video)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                    aria-label={`Play ${video.title}`}
+                    title={`Play ${video.title}`}
+                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
                   >
-                    <Play className="h-3.5 w-3.5 text-[#38B6FF]" />
-                    Preview
+                    <Play className="h-4 w-4 text-[#38B6FF]" />
                   </button>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={refreshing}
                       onClick={() => handleOpenModal(video)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#081A59] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#102E7A] disabled:opacity-50"
+                      aria-label={`Edit ${video.title}`}
+                      title={`Edit ${video.title}`}
+                      className="rounded-lg bg-[#081A59] p-1.5 text-white transition hover:bg-[#102E7A] disabled:opacity-50"
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      Edit
+                      <Edit3 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
