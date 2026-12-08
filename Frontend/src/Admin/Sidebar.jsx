@@ -30,6 +30,28 @@ const navSections = [
       { path: "/admin/reports", label: "Reports", icon: BarChart3 },
     ],
   },
+   {
+    title: "Sales & Support",
+    items: [
+      {
+        label: "Sales & Quotes",
+        icon: ShoppingCart,
+        children: [
+          { path: "/admin/quote", label: "New Quotation", icon: FileText },
+          { path: "/admin/quotations?status=All", label: "Quotation List · All", icon: FileText },
+          { path: "/admin/quotations?status=Pending", label: "Pending Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Converted", label: "Converted Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Completed", label: "Completed Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Cancelled", label: "Cancelled Quotations", icon: FileText },
+          
+          // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
+        ],
+      },
+      { path: "/admin/customers", label: "Customers", icon: MessagesSquare },
+
+      // { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
+    ],
+  },
   {
     title: "Catalog & Solutions",
     items: [
@@ -68,28 +90,7 @@ const navSections = [
       },
     ],
   },
-  {
-    title: "Sales & Support",
-    items: [
-      {
-        label: "Sales & Quotes",
-        icon: ShoppingCart,
-        children: [
-          { path: "/admin/quote", label: "New Quotation", icon: FileText },
-          { path: "/admin/quotations?status=All", label: "Quotation List · All", icon: FileText },
-          { path: "/admin/quotations?status=Pending", label: "Pending Quotations", icon: FileText },
-          { path: "/admin/quotations?status=Converted", label: "Converted Quotations", icon: FileText },
-          { path: "/admin/quotations?status=Completed", label: "Completed Quotations", icon: FileText },
-          { path: "/admin/quotations?status=Cancelled", label: "Cancelled Quotations", icon: FileText },
-          
-          // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
-        ],
-      },
-      { path: "/admin/customers", label: "Customers", icon: MessagesSquare },
-
-      // { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
-    ],
-  },
+ 
 ];
 
 const normalizePath = (value) => value.replace(/\/+$/, "") || "/";

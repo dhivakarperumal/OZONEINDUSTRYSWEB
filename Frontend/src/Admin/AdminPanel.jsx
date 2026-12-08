@@ -52,13 +52,11 @@ const AdminLayout = () => {
 
         {!hideFooter && (
           <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-6 py-4 backdrop-blur-sm">
-            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 text-xs font-medium text-slate-500 sm:flex-row">
+            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-2 text-xs font-medium text-slate-500 sm:flex-row">
               <span>
                 © {new Date().getFullYear()} Ozone Enterprises. Admin Workspace.
               </span>
-              <span className="text-slate-400">
-                Powered by Q-Techx Solutions
-              </span>
+              
             </div>
           </footer>
         )}

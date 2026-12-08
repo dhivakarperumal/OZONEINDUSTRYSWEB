@@ -963,7 +963,7 @@ function AdminHome() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.10)]">
           <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] table-fixed text-left">
             <colgroup>
