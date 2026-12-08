@@ -186,19 +186,19 @@ export default function QuotationsList() {
 
   const totalValue = useMemo(
     () =>
-      quotations.reduce(
+      filteredQuotations.reduce(
         (sum, quotation) => sum + (Number(quotation.totalAmount) || 0),
         0,
       ),
-    [quotations],
+    [filteredQuotations],
   );
 
   const thisMonthCount = useMemo(
     () =>
-      quotations.filter((quotation) =>
+      filteredQuotations.filter((quotation) =>
         String(quotation.issueDate || "").startsWith(currentMonthPrefix),
       ).length,
-    [currentMonthPrefix, quotations],
+    [currentMonthPrefix, filteredQuotations],
   );
 
   const hasFilters = Boolean(
@@ -270,25 +270,19 @@ export default function QuotationsList() {
       cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
       glowClass: "bg-[#38B6FF]/35",
       dotClass: "bg-[#38B6FF]",
-      onClick: () => {
-        setPeriodFilter("All");
-        changeStatusFilter("All");
-      },
-      selected: periodFilter === "All" && statusFilter === "All",
+      onClick: () => setPeriodFilter("All"),
+      selected: periodFilter === "All",
     },
     {
       label: "Combined Value",
       value: formatMoney(totalValue),
-      subtitle: "Total quoted value",
+      subtitle: "Value in current view",
       badge: "Total",
       icon: IndianRupee,
       cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
       glowClass: "bg-emerald-200/30",
       dotClass: "bg-[#6EE7B7]",
-      onClick: () => {
-        setPeriodFilter("All");
-        changeStatusFilter("All");
-      },
+      onClick: () => setPeriodFilter("All"),
       selected: false,
     },
     {
@@ -300,10 +294,7 @@ export default function QuotationsList() {
       cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
       glowClass: "bg-amber-200/30",
       dotClass: "bg-amber-200",
-      onClick: () => {
-        setPeriodFilter("ThisMonth");
-        changeStatusFilter("All");
-      },
+      onClick: () => setPeriodFilter("ThisMonth"),
       selected: periodFilter === "ThisMonth",
     },
   ];

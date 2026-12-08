@@ -1,15 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
   Award,
   CheckCircle2,
+  CircleDollarSign,
   FileText,
   Film,
   Images,
   Layers,
+  LoaderCircle,
   Package,
+  RefreshCw,
   Search,
   ShieldCheck,
   ShoppingCart,
@@ -20,6 +23,13 @@ import { useAuth } from "../PrivateRouter/authContext";
 import productsData from "../data/products.json";
 import { galleryItems } from "../data/gallery";
 import reelsData from "../data/reels.json";
+import api from "../api";
+import {
+  formatCurrency,
+  getMonthlyQuotationData,
+  getQuotationAmount,
+} from "./Quotation/QuotationChartUtils.js";
+import { MonthlyQuotationChart } from "./Quotation/QuotationCharts.jsx";
 
 const categoryMeta = {
   "Mosquito Nets": {
@@ -95,6 +105,42 @@ function AdminHome() {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [catalogSearch, setCatalogSearch] = useState("");
+  const [quotationData, setQuotationData] = useState({
+    quotations: [],
+    loading: true,
+    error: "",
+  });
+  const [quotationRetry, setQuotationRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadQuotations() {
+      setQuotationData((current) => ({ ...current, loading: true, error: "" }));
+      try {
+        const { data } = await api.get("/api/admin/saved-quotations");
+        if (!Array.isArray(data?.quotations)) {
+          throw new Error("The quotations response was invalid.");
+        }
+        if (active) {
+          setQuotationData({ quotations: data.quotations, loading: false, error: "" });
+        }
+      } catch (requestError) {
+        if (active) {
+          setQuotationData((current) => ({
+            ...current,
+            loading: false,
+            error: requestError.message || "Could not load quotation totals.",
+          }));
+        }
+      }
+    }
+
+    void loadQuotations();
+    return () => {
+      active = false;
+    };
+  }, [quotationRetry]);
 
   const name = profileName || "Admin";
   const formattedRole = role
@@ -159,6 +205,22 @@ function AdminHome() {
     );
     return sorted.slice(0, 6);
   }, []);
+
+  const monthlyQuotationData = useMemo(
+    () => getMonthlyQuotationData(quotationData.quotations),
+    [quotationData.quotations],
+  );
+  const totalQuotationAmount = useMemo(
+    () =>
+      quotationData.quotations.reduce(
+        (sum, quotation) => sum + getQuotationAmount(quotation),
+        0,
+      ),
+    [quotationData.quotations],
+  );
+  const pendingQuotationCount = quotationData.quotations.filter(
+    (quotation) => (quotation.status || "Pending") === "Pending",
+  ).length;
 
   const kpiCards = [
     {
@@ -377,6 +439,91 @@ function AdminHome() {
             </button>
           );
         })}
+      </section>
+
+      <section aria-label="Quotation performance" className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {quotationData.loading ? (
+          <div
+            role="status"
+            className="flex min-h-64 items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white text-sm font-medium text-slate-500 xl:col-span-12"
+          >
+            <LoaderCircle className="h-5 w-5 animate-spin text-[#059669]" />
+            Loading quotation chart...
+          </div>
+        ) : quotationData.error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center xl:col-span-12"
+          >
+            <p className="text-sm font-semibold text-rose-800">{quotationData.error}</p>
+            <button
+              type="button"
+              onClick={() => setQuotationRetry((current) => current + 1)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#102E7A]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry quotation data
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="xl:col-span-8">
+              <MonthlyQuotationChart months={monthlyQuotationData} />
+            </div>
+            <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6 xl:col-span-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#081A59] ring-1 ring-blue-200/70">
+                    <FileText className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-extrabold text-[#081A59]">Quotation Summary</h3>
+                    <p className="text-xs text-slate-500">Saved quotation performance</p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-3">
+                    <span className="text-xs font-semibold text-slate-600">Total quotations</span>
+                    <span className="text-sm font-black tabular-nums text-[#081A59]">
+                      {quotationData.quotations.length.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                      <CircleDollarSign className="h-3.5 w-3.5" />
+                      Total quoted amount
+                    </span>
+                    <span className="text-sm font-black tabular-nums text-emerald-900">
+                      {formatCurrency(totalQuotationAmount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3.5 py-3">
+                    <span className="text-xs font-semibold text-amber-800">Pending quotations</span>
+                    <span className="text-sm font-black tabular-nums text-amber-900">
+                      {pendingQuotationCount.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <Link
+                  to="/admin/quotations?status=All"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-[#081A59] hover:bg-slate-50"
+                >
+                  View quotations
+                </Link>
+                <Link
+                  to="/admin/quote"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#08C98B] px-3 py-2.5 text-xs font-bold text-[#04241C] transition hover:bg-[#34D399]"
+                >
+                  New quotation
+                </Link>
+              </div>
+            </article>
+          </>
+        )}
       </section>
 
       {/* Main Bento Section: Portfolio Explorer + Quick Actions */}
