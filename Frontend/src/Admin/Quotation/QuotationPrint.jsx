@@ -24,10 +24,10 @@ function number(value) {
 function PrintBusinessHeader({ profile, quotation }) {
   return (
     <>
-      <div className="border border-black text-center text-[8pt] font-bold uppercase">
+      <div className="border border-black text-center text-[9pt] font-bold uppercase">
         Quotation
       </div>
-      <div className="grid grid-cols-[30%_40%_30%] border-x border-b border-black text-[6.5pt] leading-tight">
+      <div className="grid grid-cols-[30%_40%_30%] border-x border-b border-black text-[7.5pt] leading-tight">
         <div className="flex flex-col border-r border-black">
           <div className="px-1 py-0.5 font-bold">Consignor</div>
           <div className="flex flex-1 items-center justify-center p-2">
@@ -39,7 +39,7 @@ function PrintBusinessHeader({ profile, quotation }) {
           </div>
         </div>
         <div className="bg-[#dce8f5] text-center">
-          <div className="border-b border-black px-1 py-1 text-[8pt] font-black uppercase">
+          <div className="border-b border-black px-1 py-1 text-[9pt] font-black uppercase">
             {profile.businessName || "Ozone Enterprises"}
           </div>
           <div className="whitespace-pre-line px-2 py-1 text-left">
@@ -86,7 +86,7 @@ function ProductHighlights() {
             alt={product.label}
             className="mx-auto h-[23mm] w-full object-contain"
           />
-          <p className="mt-1 text-[6.5pt] font-bold">{product.label}</p>
+          <p className="mt-1 text-[7.5pt] font-bold">{product.label}</p>
         </div>
       ))}
     </div>
@@ -130,7 +130,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
       `}</style>
       <PrintBusinessHeader profile={profile} quotation={quotation} />
 
-      <section className="border-x border-b border-black text-[6.5pt] leading-tight">
+      <section className="border-x border-b border-black text-[7.5pt] leading-tight">
         <div className="border-b border-black px-1 py-0.5 font-bold uppercase">
           Consignee
         </div>
@@ -149,11 +149,11 @@ export default function QuotationPrint({ quotation, preview = false }) {
         </div>
       </section>
 
-      <div className="border-x border-b border-black px-1 py-1 text-[6.5pt] font-semibold">
+      <div className="border-x border-b border-black px-1 py-1 text-[7.5pt] font-semibold">
         Terms of Delivery: Please supply the following materials as per the terms and conditions mentioned below and on reverse.
       </div>
 
-      <table className="quotation-items w-full table-fixed border-collapse text-[6pt] leading-tight">
+      <table className="quotation-items w-full table-fixed border-collapse text-[7pt] leading-tight">
         <colgroup>
           {[4, 20, 6, 6, 6, 6, 6, 6, 8, 8, 9, 15].map((width, index) => (
             <col key={index} style={{ width: `${width}%` }} />
@@ -213,26 +213,26 @@ export default function QuotationPrint({ quotation, preview = false }) {
         </tbody>
       </table>
 
-      <div className="ml-auto w-[43%] text-[6.5pt] leading-tight">
+      <div className="ml-auto w-[43%] text-[7.5pt] leading-tight">
         <div className="px-2 py-1">
           <div className="flex justify-between"><strong>Technician Charges</strong><span>{formatMoney(quotation.technicianCharges)}</span></div>
           <div className="flex justify-between"><strong>Sub Total</strong><span>{formatMoney(Number(quotation.subtotal) + Number(quotation.technicianCharges))}</span></div>
           <div className="flex justify-between"><strong>CGST ({quotation.cgstRate}%)</strong><span>{formatMoney(quotation.cgstAmount)}</span></div>
           <div className="flex justify-between"><strong>SGST ({quotation.sgstRate}%)</strong><span>{formatMoney(quotation.sgstAmount)}</span></div>
           <div className="flex justify-between"><strong>Roundup</strong><span>{formatMoney(quotation.roundOff)}</span></div>
-          <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[7pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
+          <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[8pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
         </div>
       </div>
-      <div className="ml-auto w-[43%] px-2 py-0.5 text-right text-[5.5pt] italic">
+      <div className="ml-auto w-[43%] px-2 py-0.5 text-right text-[7pt] italic">
         E &amp; OE
       </div>
 
-      <div className="w-full border-x border-t border-black py-1 text-center text-[6.5pt] font-bold">
+      <div className="w-full border-x border-t border-black py-1 text-center text-[8pt] font-bold">
         Amount in words: {quotation.amountInWords || "—"}
       </div>
 
       <div className="grid min-h-[38mm] grid-cols-[48%_52%] items-center border-x border-b border-black p-1.5">
-        <div className="text-[6pt] leading-[1.3]">
+        <div className="text-[7.5pt] leading-[1.3]">
           <p className="mb-1 font-bold text-red-600">Terms &amp; Conditions:</p>
           {terms.length > 0 ? terms.map((term, index) => (
             <p key={`${index}-${term}`}>
@@ -254,7 +254,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
         )}
       </div>
 
-      <div className="relative h-[29mm] border-x border-b border-black text-[6pt]">
+      <div className="relative h-[29mm] border-x border-b border-black text-[7pt]">
         <table className="absolute left-0 top-0 h-[20mm] w-[32%] table-fixed border-collapse border border-black">
           <tbody>
             {[
@@ -281,15 +281,15 @@ export default function QuotationPrint({ quotation, preview = false }) {
           </tbody>
         </table>
         <div className="absolute bottom-0 right-0 flex h-[19mm] w-[36%] flex-col items-center justify-between border-l border-t border-black px-2 py-1 text-center">
-          <strong className="text-[6.5pt]">
+          <strong className="text-[7.5pt]">
             For {profile.businessName || "Ozone Enterprises"}
           </strong>
-          <div className="w-[62%] border-t border-black pt-1 text-[6pt] font-bold">
+          <div className="w-[62%] border-t border-black pt-1 text-[7pt] font-bold">
             Authorised Signature
           </div>
         </div>
       </div>
-      <p className="m-0 py-0.5 text-center text-[5.5pt]">
+      <p className="m-0 py-0.5 text-center text-[7pt]">
         This is a computer generated document. Hence signature is not required.
       </p>
     </article>
