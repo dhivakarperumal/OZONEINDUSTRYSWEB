@@ -21,6 +21,7 @@ const publicFields = new Set([
   "customerName",
   "customerEmail",
   "customerPhone",
+  "showContactDetails",
   "location",
   "productId",
   "rating",
@@ -116,6 +117,13 @@ function validateFields(body, { partial = false, admin = false } = {}) {
       return { error: "Enter a valid customer phone number." };
     }
     fields.customerPhone = result.value;
+  }
+  if (!partial || has("showContactDetails")) {
+    const consent = has("showContactDetails") ? body.showContactDetails : false;
+    if (![true, false, "true", "false"].includes(consent)) {
+      return { error: "Contact display consent must be true or false." };
+    }
+    fields.showContactDetails = consent === true || consent === "true";
   }
   if (!partial || has("location")) {
     const result = validateText(body.location ?? "", "Location", 150);

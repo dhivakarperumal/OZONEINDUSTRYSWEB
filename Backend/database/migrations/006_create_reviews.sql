@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   customer_name VARCHAR(150) NOT NULL,
   customer_email VARCHAR(254) NOT NULL,
   customer_phone VARCHAR(32) NOT NULL DEFAULT '',
+  show_contact_details TINYINT(1) NOT NULL DEFAULT 0,
   location VARCHAR(150) NOT NULL DEFAULT '',
   rating TINYINT UNSIGNED NOT NULL,
   title VARCHAR(150) NOT NULL,

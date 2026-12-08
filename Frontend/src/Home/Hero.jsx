@@ -1,84 +1,111 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, PlayCircle, BookOpen, ChevronDown } from 'lucide-react';
 import CatalogueDownload from '../CommenComponents/CatalogueDownload';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination, EffectFade } from 'swiper/modules';
+import api, { getBackendAssetUrl } from '../api';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/effect-fade';
 
-const slidesData = [
-  {
-    id: 1,
-    tag: "Sales & Services",
-    title: "Window Nets and ",
-    highlight: "Doors",
-    desc: "We provide premium quality mosquito net solutions for windows, doors, balconies, and open spaces that keep insects out while allowing fresh air and natural light inside.",
-    bgImage: "/Hero/3.png"
-  },
-  {
-    id: 2,
-    tag: "Sales & Services",
-    title: "Window",
-    highlight: "Blinds",
-    desc: "Enhance your interiors with stylish roller blinds, zebra blinds, Venetian blinds, vertical blinds, and customized window coverings that perfectly blend beauty with functionality.",
-    bgImage: "/Hero/2.png"
-  },
-  {
-    id: 3,
-    tag: "Sales & Services", 
-    title: "UPVC",
-    highlight: "Systems",
-    desc: "We supply and install premium UPVC doors and windows designed for durability, thermal insulation, weather resistance, and modern architectural elegance.",
-    bgImage: "/Hero/1.png"
-  },
-  {
-    id: 4,
-    tag: "Sales & Services",
-    title: "Window",
-    highlight: "Blinds",
-    desc: "Enhance your interiors with stylish roller blinds, zebra blinds, Venetian blinds, vertical blinds, and customized window coverings that perfectly blend beauty with functionality.",
-    bgImage: "/Hero/2.png"
-  },
-];
-
 const Hero = () => {
   const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [banners, setBanners] = useState([]);
+  const [bannerLoading, setBannerLoading] = useState(true);
+  const [bannerError, setBannerError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    api.get('/banners', { auth: false })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new Error('The banners API returned an invalid response.');
+        }
+
+        const heroBanners = data.filter(
+          (banner) =>
+            banner?.active === true &&
+            banner.type === 'hero' &&
+            typeof banner.image === 'string' &&
+            banner.image,
+        );
+        if (active) {
+          setBanners(heroBanners.map((banner) => ({
+            id: banner.id,
+            tag: 'Sales & Services',
+            title: banner.title,
+            highlight: banner.subtitle,
+            desc: banner.description,
+            bgImage: getBackendAssetUrl(banner.image),
+            mobileImage: banner.mobile_image
+              ? getBackendAssetUrl(banner.mobile_image)
+              : '',
+            link: banner.link,
+          })));
+          if (heroBanners.length === 0) {
+            setBannerError('No active hero banners are available.');
+          }
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setBannerError(`Unable to load hero banners: ${error.message}`);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setBannerLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const slides = banners;
 
   return (
     <section className="relative overflow-hidden bg-gray-900 h-[90vh] md:h-[600px] lg:h-[700px]">
-      <Swiper
-        modules={[Autoplay, Pagination, EffectFade]}
-        effect="fade"
-        spaceBetween={0}
-        slidesPerView={1}
-        loop={true} 
-        autoplay={{ delay: 5000, disableOnInteraction: false }}
-        pagination={{
-          clickable: true,
-          dynamicBullets: true,
-          enabled: window.innerWidth >= 768,
-        }}
-        className="w-full h-full"
-      >
-        {slidesData.map((slide, index) => (
-          <SwiperSlide key={slide.id}>
+      {slides.length > 0 ? (
+        <Swiper
+          modules={[Autoplay, Pagination, EffectFade]}
+          effect="fade"
+          spaceBetween={0}
+          slidesPerView={1}
+          loop={slides.length > 1}
+          autoplay={slides.length > 1 ? { delay: 5000, disableOnInteraction: false } : false}
+          pagination={{
+            clickable: true,
+            dynamicBullets: true,
+            enabled: slides.length > 1 && window.innerWidth >= 768,
+          }}
+          className="w-full h-full"
+        >
+          {slides.map((slide, index) => (
+            <SwiperSlide key={slide.id}>
             <div className="relative w-full h-full flex items-center">
               <motion.div
                 className="absolute inset-0 h-full w-full"
                 animate={{ scale: [1.04, 1.12, 1.04], opacity: [0.95, 1, 0.95] }}
                 transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
               >
-                <img
-                  src={slide.bgImage}
-                  alt=""
-                  aria-hidden="true"
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : "low"}
-                  className="h-full w-full object-cover object-center"
-                />
+                <picture className="block h-full w-full">
+                  {slide.mobileImage && (
+                    <source media="(max-width: 767px)" srcSet={slide.mobileImage} />
+                  )}
+                  <img
+                    src={slide.bgImage}
+                    alt=""
+                    aria-hidden="true"
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    className="h-full w-full object-cover object-center"
+                  />
+                </picture>
               </motion.div>
 
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent"></div>
@@ -110,7 +137,7 @@ const Hero = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.4 }}
-                    className="text-xs sm:text-lg lg:text-xl mb-0 md:mb-10 leading-5 md:leading-9 text-gray-200 max-w-xl"
+                    className="mb-5 line-clamp-4 max-w-xl text-sm leading-6 text-gray-200 sm:text-lg md:mb-10 md:leading-9 lg:text-xl"
                   >
                     {slide.desc}
                   </motion.p> */}
@@ -121,9 +148,15 @@ const Hero = () => {
                     transition={{ duration: 0.7, delay: 0.55 }}
                     className="hidden md:flex flex-col sm:flex-row items-center justify-start gap-4"
                   >
-                    <Link to="/products" className="w-full sm:w-auto px-8 py-4 bg-[#0c5940] hover:bg-[#094230] text-white rounded-full font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-[#0c5940]/40">
-                      Explore Products <ArrowRight size={20} />
-                    </Link>
+                    {slide.link && /^https?:\/\//i.test(slide.link) ? (
+                      <a href={slide.link} target="_blank" rel="noreferrer" className="w-full sm:w-auto px-8 py-4 bg-[#0c5940] hover:bg-[#094230] text-white rounded-full font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-[#0c5940]/40">
+                        Learn More <ArrowRight size={20} />
+                      </a>
+                    ) : (
+                      <Link to={slide.link || "/products"} className="w-full sm:w-auto px-8 py-4 bg-[#0c5940] hover:bg-[#094230] text-white rounded-full font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-[#0c5940]/40">
+                        {slide.link ? "Learn More" : "Explore Products"} <ArrowRight size={20} />
+                      </Link>
+                    )}
                     <Link to="/contact" className="w-full sm:w-auto px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/30 text-white rounded-full font-semibold transition backdrop-blur-md flex items-center justify-center gap-2">
                       <PlayCircle size={20} /> Get a Quote
                     </Link>
@@ -137,9 +170,16 @@ const Hero = () => {
                 </div>
               </div>
             </div>
-          </SwiperSlide>
-        ))}
-      </Swiper>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      ) : (
+        <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/80">
+          <p role={bannerError ? 'alert' : 'status'}>
+            {bannerLoading ? 'Loading hero banners...' : bannerError}
+          </p>
+        </div>
+      )}
 
       <a
         href="#about-section"
