@@ -305,7 +305,9 @@ function Products() {
             key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
             value={dateRange}
             onChange={setDateRange}
-            className="min-w-[190px] xl:max-w-[320px]"
+            showLabel={false}
+            compact
+            className="min-w-[160px]"
           />
 
           {hasFilters && (

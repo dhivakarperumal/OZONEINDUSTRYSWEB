@@ -982,7 +982,9 @@ export default function CustomerManagement() {
               setDateRange(nextRange);
               setPage(1);
             }}
-            className="min-w-[190px] sm:max-w-[320px]"
+            showLabel={false}
+            compact
+            className="min-w-[160px]"
           />
 
           {hasFilters && (
