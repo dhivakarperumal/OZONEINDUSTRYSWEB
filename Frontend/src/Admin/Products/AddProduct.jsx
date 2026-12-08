@@ -185,8 +185,13 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   const [badgeColor, setBadgeColor] = useState(product?.badgeColor || "bg-green-700");
   const [status, setStatus] = useState(product?.status || "Active");
   const [selectedProductImages, setSelectedProductImages] = useState([]);
+  const [retainedCoverImage, setRetainedCoverImage] = useState(product?.coverImage || "");
+  const [retainedGalleryImages, setRetainedGalleryImages] = useState(product?.gallery || []);
+  const [retainedAdditionalImages, setRetainedAdditionalImages] = useState(
+    product?.additionalImages || [],
+  );
   const coverPreview = selectedProductImages[0]?.url
-    || (product?.coverImage ? getBackendAssetUrl(product.coverImage) : "");
+    || (retainedCoverImage ? getBackendAssetUrl(retainedCoverImage) : "");
   const [validationError, setValidationError] = useState("");
   const objectUrls = useRef(new Set());
 
@@ -230,6 +235,27 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     setValidationError("");
   };
 
+  const removeExistingProductImage = (type, index) => {
+    if (type === "cover") {
+      if (retainedGalleryImages.length) {
+        setRetainedCoverImage(retainedGalleryImages[0]);
+        setRetainedGalleryImages((current) => current.slice(1));
+      } else if (retainedAdditionalImages.length) {
+        setRetainedCoverImage(retainedAdditionalImages[0]);
+        setRetainedAdditionalImages((current) => current.slice(1));
+      } else {
+        setRetainedCoverImage("");
+      }
+    } else if (type === "gallery") {
+      setRetainedGalleryImages((current) => current.filter((_, imageIndex) => imageIndex !== index));
+    } else {
+      setRetainedAdditionalImages((current) =>
+        current.filter((_, imageIndex) => imageIndex !== index),
+      );
+    }
+    setValidationError("");
+  };
+
   const addColor = () => {
     const value = customColor.trim();
     if (!value) return;
@@ -265,7 +291,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
     if (new Set(specKeys).size !== specKeys.length) {
       return { tab: "details", message: "Specification names must be unique." };
     }
-    if (!selectedProductImages.length && !product?.coverImage) {
+    if (!selectedProductImages.length && !retainedCoverImage) {
       return { tab: "images", message: "A product image is required." };
     }
     return null;
@@ -302,9 +328,12 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
       badge: badge.trim(),
       badgeColor,
       status,
-      keepGalleryImages: product?.gallery || [],
-      keepAdditionalImages: product?.additionalImages || [],
+      keepGalleryImages: selectedProductImages.length ? [] : retainedGalleryImages,
+      keepAdditionalImages: selectedProductImages.length ? [] : retainedAdditionalImages,
     };
+    if (product) {
+      values.keepCoverImage = selectedProductImages.length ? "" : retainedCoverImage;
+    }
     Object.entries(values).forEach(([key, value]) => {
       formData.append(key, typeof value === "string" ? value : JSON.stringify(value));
     });
@@ -343,6 +372,31 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   const usesComplete =
     applications.some((a) => a.trim()) || availableColors.length > 0 || Boolean(warranty.trim());
   const imagesComplete = Boolean(coverPreview);
+  const existingImageEntries = [
+    ...(retainedCoverImage
+      ? [{ key: "cover", url: retainedCoverImage, type: "cover" }]
+      : []),
+    ...retainedGalleryImages.map((url, index) => ({
+      key: `gallery-${url}-${index}`,
+      url,
+      type: "gallery",
+      index,
+    })),
+    ...retainedAdditionalImages.map((url, index) => ({
+      key: `additional-${url}-${index}`,
+      url,
+      type: "additional",
+      index,
+    })),
+  ];
+  const displayedImageEntries = selectedProductImages.length
+    ? selectedProductImages.map((image, index) => ({
+        key: image.url,
+        url: image.url,
+        type: "selected",
+        index,
+      }))
+    : existingImageEntries;
 
   const tabDoneMap = {
     basic: basicComplete,
@@ -854,16 +908,20 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                   <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                     Product Images <span className="text-rose-500">*</span>
                   </p>
-                  {selectedProductImages.length ? (
+                  {displayedImageEntries.length ? (
                     <div className="grid grid-cols-2 gap-2.5">
-                      {selectedProductImages.map((image, index) => (
+                      {displayedImageEntries.map((image, index) => (
                         <div
-                          key={image.url}
+                          key={image.key}
                           className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-white"
                         >
                           <img
-                            src={image.url}
-                            alt={`Selected product image ${index + 1}`}
+                            src={
+                              image.type === "selected"
+                                ? image.url
+                                : getBackendAssetUrl(image.url)
+                            }
+                            alt={`Product image ${index + 1}`}
                             className="h-full w-full object-cover"
                           />
                           <span className="absolute bottom-1.5 left-1.5 rounded-md bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-white">
@@ -871,8 +929,12 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                           </span>
                           <button
                             type="button"
-                            onClick={() => removeProductImage(index)}
-                            aria-label={`Remove selected image ${index + 1}`}
+                            onClick={() =>
+                              image.type === "selected"
+                                ? removeProductImage(image.index)
+                                : removeExistingProductImage(image.type, image.index)
+                            }
+                            aria-label={`Remove product image ${index + 1}`}
                             className="absolute right-1.5 top-1.5 rounded-lg bg-slate-950/70 p-1.5 text-white transition hover:bg-rose-600"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -904,7 +966,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                     className="mt-2.5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] shadow-2xs transition hover:border-[#08C98B] hover:bg-emerald-50/40"
                   >
                     <Upload className="h-4 w-4 text-[#059669]" />
-                    {selectedProductImages.length ? "Replace Selected Images" : "Upload Product Images"}
+                    {displayedImageEntries.length ? "Replace Selected Images" : "Upload Product Images"}
                   </label>
                   <input
                     id="product-images-upload"

@@ -28,6 +28,7 @@ const allowedFields = new Set([
   "badge",
   "badgeColor",
   "status",
+  "keepCoverImage",
   "keepGalleryImages",
   "keepAdditionalImages",
 ]);
@@ -197,6 +198,13 @@ function validateProductFields(body) {
     "keepAdditionalImages",
   );
   if (keepAdditionalImages.error) return keepAdditionalImages;
+  if (body.keepCoverImage !== undefined && typeof body.keepCoverImage !== "string") {
+    return { error: "The retained cover image is invalid." };
+  }
+  const keepCoverImage = body.keepCoverImage?.trim();
+  if (keepCoverImage && keepCoverImage.length > 255) {
+    return { error: "The retained cover image path is invalid." };
+  }
 
   return {
     fields: {
@@ -215,6 +223,7 @@ function validateProductFields(body) {
       badge: badge.value,
       badgeColor,
       isActive: body.status === "Active",
+      ...(keepCoverImage !== undefined ? { keepCoverImage } : {}),
       keepGalleryImages: keepGalleryImages.value,
       keepAdditionalImages: keepAdditionalImages.value,
     },
@@ -376,6 +385,19 @@ export async function updateProduct(request, response) {
     return response.status(404).json({ message: "Product not found." });
   }
 
+  const keepCoverImage = validation.fields.keepCoverImage;
+  const existingImageUrls = new Set([
+    existing.coverImage,
+    ...existing.gallery,
+    ...existing.additionalImages,
+  ]);
+  if (keepCoverImage && !existingImageUrls.has(keepCoverImage)) {
+    await removeTemporaryUploads(files);
+    return response.status(400).json({
+      message: "The retained cover image does not belong to this product.",
+    });
+  }
+
   const keptGallery = validateKeptImages(
     validation.fields,
     existing,
@@ -393,10 +415,29 @@ export async function updateProduct(request, response) {
     });
   }
 
+  const cover = uploadedCover(request);
+  if (!cover && keepCoverImage === "") {
+    await removeTemporaryUploads(files);
+    return response.status(400).json({
+      message: "Keep or upload a main product image.",
+    });
+  }
+  if (
+    keepCoverImage &&
+    [
+      ...validation.fields.keepGalleryImages,
+      ...validation.fields.keepAdditionalImages,
+    ].includes(keepCoverImage)
+  ) {
+    await removeTemporaryUploads(files);
+    return response.status(400).json({
+      message: "The main product image cannot also be a gallery image.",
+    });
+  }
+
   const imageError = await validateUploads(files);
   if (imageError) return response.status(400).json({ message: imageError });
 
-  const cover = uploadedCover(request);
   const retainedGalleryFilenames = [
     ...keptGallery.filenames,
     ...fileNames(request, "galleryImages"),
@@ -406,13 +447,16 @@ export async function updateProduct(request, response) {
     ...fileNames(request, "additionalImages"),
   ];
   const {
+    keepCoverImage: _keepCoverImage,
     keepGalleryImages: _keepGalleryImages,
     keepAdditionalImages: _keepAdditionalImages,
     ...productFields
   } = validation.fields;
   const fields = {
     ...productFields,
-    coverImageFilename: cover?.filename || existing.coverImage.split("/").pop(),
+    coverImageFilename:
+      cover?.filename ||
+      (keepCoverImage || existing.coverImage).split("/").pop(),
     galleryImageFilenames: retainedGalleryFilenames,
     additionalImageFilenames: retainedAdditionalFilenames,
   };
