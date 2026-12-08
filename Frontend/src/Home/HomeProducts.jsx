@@ -270,7 +270,7 @@ const HomeProducts = () => {
       {/* Product Modal */}
 
       {selectedProduct && (
-        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm overflow-y-auto">
+        <div className="hide-scrollbar fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm overflow-y-auto">
           <div className="min-h-screen flex items-start lg:items-center justify-center p-3 md:p-6">
 
             <div className="relative bg-white w-full max-w-7xl h-[95vh] md:h-[95vh] rounded-3xl overflow-hidden shadow-[0_25px_80px_rgba(0,0,0,0.35)] flex flex-col">
@@ -283,7 +283,7 @@ const HomeProducts = () => {
                 <X size={22} className="text-gray-700" />
               </button>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 h-full overflow-y-auto lg:overflow-hidden">
+              <div className="hide-scrollbar grid grid-cols-1 lg:grid-cols-2 h-full overflow-y-auto lg:overflow-hidden">
 
                 {/* ===========================
               LEFT IMAGE SECTION
@@ -367,7 +367,7 @@ const HomeProducts = () => {
               RIGHT CONTENT SECTION
         =========================== */}
 
-                <div className="overflow-y-visible lg:overflow-y-auto p-5 lg:p-10">
+                <div className="hide-scrollbar overflow-y-visible lg:overflow-y-auto p-5 lg:p-10">
                   {/* Product Header */}
 
                   <div className="mb-8">

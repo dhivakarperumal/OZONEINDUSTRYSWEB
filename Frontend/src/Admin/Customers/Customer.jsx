@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CalendarDays,
   Check,
-  CheckCheck,
   ChevronDown,
   Clock3,
   Eye,
@@ -367,22 +366,6 @@ function Customer() {
       selected: status === "All" && rating === "All",
     },
     {
-      label: "Average Rating",
-      value: `${Number(stats.averageRating).toFixed(1)} ★`,
-      icon: Star,
-      cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
-      onClick: () => setFeatured((prev) => (prev === "Featured" ? "All" : "Featured")),
-      selected: featured === "Featured",
-    },
-    {
-      label: "Five-Star",
-      value: stats.fiveStarReviews,
-      icon: CheckCheck,
-      cardBg: "from-[#0C4A6E] via-[#0284C7] to-[#38B6FF] border-sky-200/35 shadow-sky-950/20",
-      onClick: () => setRating((prev) => (prev === "5" ? "All" : "5")),
-      selected: rating === "5",
-    },
-    {
       label: "Pending",
       value: stats.pendingReviews,
       icon: Clock3,
@@ -482,7 +465,7 @@ function Customer() {
       {/* Rich Gradient Summary Cards */}
       <section
         aria-label="Review dashboard"
-        className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-6"
+        className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4"
       >
         {statCards.map((card) => {
           const Icon = card.icon;

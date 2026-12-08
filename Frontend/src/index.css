@@ -100,6 +100,21 @@ scrollbar-width:none;
 display:none;
 }
 
+[role="dialog"],
+[role="dialog"] *,
+[aria-modal="true"],
+[aria-modal="true"] *{
+scrollbar-width:none;
+-ms-overflow-style:none;
+}
+
+[role="dialog"]::-webkit-scrollbar,
+[role="dialog"] *::-webkit-scrollbar,
+[aria-modal="true"]::-webkit-scrollbar,
+[aria-modal="true"] *::-webkit-scrollbar{
+display:none;
+}
+
 .animate-in{
 animation-duration:.5s;
 animation-fill-mode:both;

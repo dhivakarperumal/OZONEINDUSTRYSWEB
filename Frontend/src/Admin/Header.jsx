@@ -265,7 +265,7 @@ const Header = ({ onMenuClick }) => {
                 {showSearchResults && (
                   <div className="absolute left-0 right-0 top-full z-[200] mt-2 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
                     {searchResults.length > 0 ? (
-                      <div className="max-h-[340px] divide-y divide-slate-100 overflow-y-auto">
+                      <div className="hide-scrollbar max-h-[340px] divide-y divide-slate-100 overflow-y-auto">
                         <div className="bg-slate-50 px-4 py-2">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
                             {searchResults.length} Result{searchResults.length > 1 ? "s" : ""}

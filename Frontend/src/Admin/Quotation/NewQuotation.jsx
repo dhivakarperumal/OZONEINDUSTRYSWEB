@@ -642,7 +642,7 @@ export default function NewQuotation() {
                     )}
 
                     {customerSearchOpen && customerSearch.trim().length >= 2 && (
-                      <div className="absolute right-0 top-full z-30 mt-1.5 max-h-64 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                      <div className="hide-scrollbar absolute right-0 top-full z-30 mt-1.5 max-h-64 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
                         {customerSearchLoading ? (
                           <p className="px-3.5 py-3 text-xs text-slate-500">
                             Searching customers...
