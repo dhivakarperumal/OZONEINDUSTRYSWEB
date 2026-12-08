@@ -10,44 +10,10 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/effect-fade';
 
-const slidesData = [
-  {
-    id: 1,
-    tag: "Sales & Services",
-    title: "Window Nets and ",
-    highlight: "Doors",
-    desc: "We provide premium quality mosquito net solutions for windows, doors, balconies, and open spaces that keep insects out while allowing fresh air and natural light inside.",
-    bgImage: "/Hero/3.png"
-  },
-  {
-    id: 2,
-    tag: "Sales & Services",
-    title: "Window",
-    highlight: "Blinds",
-    desc: "Enhance your interiors with stylish roller blinds, zebra blinds, Venetian blinds, vertical blinds, and customized window coverings that perfectly blend beauty with functionality.",
-    bgImage: "/Hero/2.png"
-  },
-  {
-    id: 3,
-    tag: "Sales & Services", 
-    title: "UPVC",
-    highlight: "Systems",
-    desc: "We supply and install premium UPVC doors and windows designed for durability, thermal insulation, weather resistance, and modern architectural elegance.",
-    bgImage: "/Hero/1.png"
-  },
-  {
-    id: 4,
-    tag: "Sales & Services",
-    title: "Window",
-    highlight: "Blinds",
-    desc: "Enhance your interiors with stylish roller blinds, zebra blinds, Venetian blinds, vertical blinds, and customized window coverings that perfectly blend beauty with functionality.",
-    bgImage: "/Hero/2.png"
-  },
-];
-
 const Hero = () => {
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [banners, setBanners] = useState([]);
+  const [bannerLoading, setBannerLoading] = useState(true);
   const [bannerError, setBannerError] = useState('');
 
   useEffect(() => {
@@ -80,13 +46,18 @@ const Hero = () => {
             link: banner.link,
           })));
           if (heroBanners.length === 0) {
-            setBannerError('No active hero banners found. Showing default slides.');
+            setBannerError('No active hero banners are available.');
           }
         }
       })
       .catch((error) => {
         if (active) {
-          setBannerError(`${error.message} Showing default slides.`);
+          setBannerError(`Unable to load hero banners: ${error.message}`);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setBannerLoading(false);
         }
       });
 
@@ -95,31 +66,27 @@ const Hero = () => {
     };
   }, []);
 
-  const slides = banners.length ? banners : slidesData;
+  const slides = banners;
 
   return (
     <section className="relative overflow-hidden bg-gray-900 h-[90vh] md:h-[600px] lg:h-[700px]">
-      {bannerError && (
-        <p role="alert" className="absolute left-4 top-4 z-30 rounded-lg bg-black/70 px-3 py-2 text-xs text-white/90">
-          {bannerError}
-        </p>
-      )}
-      <Swiper
-        modules={[Autoplay, Pagination, EffectFade]}
-        effect="fade"
-        spaceBetween={0}
-        slidesPerView={1}
-        loop={slides.length > 1}
-        autoplay={slides.length > 1 ? { delay: 5000, disableOnInteraction: false } : false}
-        pagination={{
-          clickable: true,
-          dynamicBullets: true,
-          enabled: slides.length > 1 && window.innerWidth >= 768,
-        }}
-        className="w-full h-full"
-      >
-        {slides.map((slide, index) => (
-          <SwiperSlide key={slide.id}>
+      {slides.length > 0 ? (
+        <Swiper
+          modules={[Autoplay, Pagination, EffectFade]}
+          effect="fade"
+          spaceBetween={0}
+          slidesPerView={1}
+          loop={slides.length > 1}
+          autoplay={slides.length > 1 ? { delay: 5000, disableOnInteraction: false } : false}
+          pagination={{
+            clickable: true,
+            dynamicBullets: true,
+            enabled: slides.length > 1 && window.innerWidth >= 768,
+          }}
+          className="w-full h-full"
+        >
+          {slides.map((slide, index) => (
+            <SwiperSlide key={slide.id}>
             <div className="relative w-full h-full flex items-center">
               <motion.div
                 className="absolute inset-0 h-full w-full"
@@ -166,14 +133,14 @@ const Hero = () => {
                     </span>
                   </motion.h1>
 
-                  <motion.p
+                  {/* <motion.p
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.4 }}
                     className="mb-5 line-clamp-4 max-w-xl text-sm leading-6 text-gray-200 sm:text-lg md:mb-10 md:leading-9 lg:text-xl"
                   >
                     {slide.desc}
-                  </motion.p>
+                  </motion.p> */}
 
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -203,9 +170,16 @@ const Hero = () => {
                 </div>
               </div>
             </div>
-          </SwiperSlide>
-        ))}
-      </Swiper>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      ) : (
+        <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/80">
+          <p role={bannerError ? 'alert' : 'status'}>
+            {bannerLoading ? 'Loading hero banners...' : bannerError}
+          </p>
+        </div>
+      )}
 
       <a
         href="#about-section"
