@@ -413,7 +413,7 @@ export default function NewQuotation() {
           </div>
           <h1 className="text-2xl font-black sm:text-3xl">New Quotation</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
-            Create a customer quotation with itemised dimensions, GST, and charges.
+            Create a customer quotation with itemised dimensions, GST, and charges. New quotations start as Pending.
           </p>
         </div>
         <Link
