@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
+  Mail,
   MessageSquareText,
+  Phone,
   Quote,
   ShieldCheck,
   Star,
@@ -22,6 +24,7 @@ const emptyForm = {
   customerName: "",
   customerEmail: "",
   customerPhone: "",
+  showContactDetails: false,
   location: "",
   productId: "",
   rating: 5,
@@ -100,14 +103,32 @@ function ReviewCard({ review, featured = false }) {
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-white/70">{review.adminReply}</p>
           </div>
         )}
-        <div className="mt-3 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-blue-900 text-xs font-black text-white">
-            {initials}
-          </span>
-          <div>
-            <p className="text-sm font-bold text-white">{review.customerName}</p>
-            <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-blue-900 text-xs font-black text-white">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">{review.customerName}</p>
+              <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
+            </div>
           </div>
+          {(review.customerPhone || review.customerEmail) && (
+            <div className="flex min-w-0 flex-col gap-1 text-[10px] text-white/55 sm:items-end">
+              {review.customerPhone && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="h-3 w-3 shrink-0" />
+                  {review.customerPhone}
+                </span>
+              )}
+              {review.customerEmail && (
+                <span className="inline-flex max-w-full items-center gap-1.5">
+                  <Mail className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{review.customerEmail}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>
@@ -213,6 +234,19 @@ function CustomerReviewForm({ products, onClose, onSubmitted }) {
                   </label>
                   <label className="text-xs font-bold text-slate-600">Phone
                     <input type="tel" name="customerPhone" maxLength={32} value={values.customerPhone} onChange={update} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-emerald-500" />
+                  </label>
+                  <label className="flex items-start gap-2 text-xs font-medium leading-5 text-slate-600 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      name="showContactDetails"
+                      checked={values.showContactDetails}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        showContactDetails: event.target.checked,
+                      }))}
+                      className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
+                    />
+                    <span>I agree to display my full email address and phone number with my public review.</span>
                   </label>
                   <label className="text-xs font-bold text-slate-600">Location
                     <input name="location" maxLength={150} value={values.location} onChange={update} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-emerald-500" />
@@ -356,9 +390,29 @@ export default function HomeReviews() {
         {!loading && !reviewsError && featuredReviews.length > 0 && (
           <div className="mb-10">
             <h3 className="mb-4 text-lg font-extrabold text-white">Featured reviews</h3>
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {featuredReviews.map((review) => <ReviewCard key={review.reviewId} review={review} featured />)}
-            </div>
+            <Swiper
+              modules={[Autoplay]}
+              spaceBetween={30}
+              loop={featuredReviews.length >= 4}
+              autoplay={featuredReviews.length > 1 ? {
+                delay: 3500,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
+              } : false}
+              breakpoints={{
+                0: { slidesPerView: 1 },
+                640: { slidesPerView: 1.2 },
+                768: { slidesPerView: 2 },
+                1024: { slidesPerView: 3 },
+              }}
+              className="pb-12"
+            >
+              {featuredReviews.map((review) => (
+                <SwiperSlide key={review.reviewId} className="h-auto">
+                  <ReviewCard review={review} featured />
+                </SwiperSlide>
+              ))}
+            </Swiper>
           </div>
         )}
         {!loading && !reviewsError && reviews.length > 0 && (
