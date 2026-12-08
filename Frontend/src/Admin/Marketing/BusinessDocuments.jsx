@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   ArrowLeft,
   Building2,
   CalendarDays,
   ChevronDown,
+  CircleDollarSign,
   Eye,
   FileText,
   IndianRupee,
   LayoutGrid,
   List,
   LoaderCircle,
+  Maximize2,
   Pencil,
+  Percent,
   Plus,
   Printer,
   Receipt,
@@ -50,7 +53,7 @@ function initialQuotation(profile) {
     technicianCharges: "0",
     cgstRate: String(profile?.cgstRate ?? 9),
     sgstRate: String(profile?.sgstRate ?? 9),
-    items: [emptyItem(), emptyItem(), emptyItem()],
+    items: [emptyItem()],
   };
 }
 
@@ -300,10 +303,14 @@ function PrintBusinessHeader({ profile, documentTitle, number, date }) {
   );
 }
 
-function ReceiptPrint({ receipt }) {
+function ReceiptPrint({ receipt, preview = false }) {
   const profile = receipt.profileSnapshot || {};
   return (
-    <article className="document-print mx-auto hidden max-w-[190mm] bg-white p-5 text-black print:block">
+    <article
+      className={`document-print mx-auto ${
+        preview ? "block border border-slate-300 shadow-sm" : "hidden print:block"
+      } max-w-[190mm] bg-white p-5 text-black`}
+    >
       <PrintBusinessHeader
         profile={profile}
         documentTitle="Payment Receipt"
@@ -337,7 +344,6 @@ function ReceiptPrint({ receipt }) {
 
 export default function BusinessDocuments({ startInCreate = false }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const isReceipt = location.pathname.endsWith("/receipts");
   const isNewQuotation = location.pathname === "/admin/quote";
   const isPreviousQuotations = location.pathname === "/admin/marketing/quotations";
@@ -560,6 +566,67 @@ export default function BusinessDocuments({ startInCreate = false }) {
     () => getQuotationTotals(quotationForm),
     [quotationForm],
   );
+
+  const livePreviewQuotation = useMemo(() => {
+    const editedDoc = editingQuotationId
+      ? documents.find((item) => item.id === editingQuotationId)
+      : null;
+    return {
+      quoteNumber: editedDoc?.quoteNumber || "DRAFT (Preview)",
+      issueDate: quotationForm.issueDate || today(),
+      validDays: Number(quotationForm.validDays) || 15,
+      customerName: quotationForm.customerName || "Customer Name",
+      customerAddress: quotationForm.customerAddress || "",
+      customerMobile: quotationForm.customerMobile || "",
+      customerEmail: quotationForm.customerEmail || "",
+      customerGstNo: quotationForm.customerGstNo || "",
+      technicianCharges: quotationTotals.technicianCharges,
+      subtotal: quotationTotals.subtotal,
+      cgstRate: Number(quotationForm.cgstRate) || 0,
+      cgstAmount: quotationTotals.cgst,
+      sgstRate: Number(quotationForm.sgstRate) || 0,
+      sgstAmount: quotationTotals.sgst,
+      roundOff: quotationTotals.roundOff,
+      totalAmount: quotationTotals.total,
+      amountInWords: "Generated automatically on save",
+      quotationImageUrl: editedDoc?.quotationImageUrl || "",
+      profileSnapshot: profile || {},
+      items: quotationForm.items.map((item, index) => ({
+        systemType: item.systemType || `System Item ${index + 1}`,
+        widthCm: Number(item.widthCm) || 0,
+        heightCm: Number(item.heightCm) || 0,
+        widthFt: quotationTotals.items[index]?.widthFt || 0,
+        heightFt: quotationTotals.items[index]?.heightFt || 0,
+        squareFeet: quotationTotals.items[index]?.squareFeet || 0,
+        quantity: Number(item.quantity) || 0,
+        totalSquareFeet: quotationTotals.items[index]?.totalSquareFeet || 0,
+        rate: Number(item.rate) || 0,
+        amount: quotationTotals.items[index]?.amount || 0,
+        remark: item.remark || "",
+      })),
+    };
+  }, [documents, editingQuotationId, profile, quotationForm, quotationTotals]);
+
+  const livePreviewReceipt = useMemo(() => {
+    const linkedQuote = receiptForm.quotationId
+      ? quotations.find((item) => String(item.id) === String(receiptForm.quotationId))
+      : null;
+    return {
+      receiptNumber: "DRAFT (Preview)",
+      receiptDate: receiptForm.receiptDate || today(),
+      customerName: receiptForm.customerName || "Customer Name",
+      customerAddress: receiptForm.customerAddress || "",
+      customerMobile: receiptForm.customerMobile || "",
+      customerEmail: receiptForm.customerEmail || "",
+      amount: Number(receiptForm.amount) || 0,
+      amountInWords: receiptForm.amount ? "Calculated on save" : "",
+      paymentMethod: receiptForm.paymentMethod || "Cash",
+      transactionReference: receiptForm.transactionReference || "",
+      quoteNumber: linkedQuote?.quoteNumber || "",
+      remarks: receiptForm.remarks || "",
+      profileSnapshot: profile || {},
+    };
+  }, [profile, quotations, receiptForm]);
 
   const handleProfileChange = (event) => {
     const { name, value } = event.target;
@@ -886,7 +953,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
       : creating
         ? "New Quotation"
         : isPreviousQuotations
-          ? "Previous Quotations"
+          ? "Quotation PDF Preview"
           : "Quotations";
 
   if (loading || loadedDocumentType !== documentType) {
@@ -1019,116 +1086,138 @@ export default function BusinessDocuments({ startInCreate = false }) {
         )}
 
         {creating ? (
-          <form
-            onSubmit={isReceipt ? handleReceiptSubmit : handleQuotationSubmit}
-            className="space-y-6"
-          >
-            {!startInCreate && (
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                <div className="mb-4 flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
-                    <Building2 className="h-4 w-4" />
-                  </span>
-                  <h2 className="text-base font-extrabold text-[#081A59]">
-                    Business Information
-                  </h2>
-                </div>
-                <BusinessProfileFields
-                  profile={profile}
-                  onChange={handleProfileChange}
-                  onLogoUpload={handleLogoUpload}
-                  logoUploading={logoUploading}
-                />
-              </section>
-            )}
+          <div className="grid items-start gap-6 xl:grid-cols-12">
+            {/* Left Side: Form */}
+            <form
+              onSubmit={isReceipt ? handleReceiptSubmit : handleQuotationSubmit}
+              className="space-y-5 xl:col-span-6"
+            >
+              {!startInCreate && (
+                <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                  <div className="mb-4 flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
+                      <Building2 className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#081A59]">
+                        Business Information
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Header logo, GST/tax IDs, bank details &amp; terms
+                      </p>
+                    </div>
+                  </div>
+                  <BusinessProfileFields
+                    profile={profile}
+                    onChange={handleProfileChange}
+                    onLogoUpload={handleLogoUpload}
+                    logoUploading={logoUploading}
+                  />
+                </section>
+              )}
 
-            {isReceipt ? (
-              <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
-                    <Receipt className="h-4 w-4" />
-                  </span>
-                  Receipt Details
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <TextField label="Receipt date" name="receiptDate" type="date" value={receiptForm.receiptDate} onChange={handleReceiptChange} required />
-                  <label className="block">
-                    <span className="mb-1.5 block text-xs font-bold text-slate-600">Link quotation (optional)</span>
-                    <div className="relative">
-                      <select
-                        name="quotationId"
-                        value={receiptForm.quotationId}
-                        onChange={handleQuotationSelect}
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-9 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                      >
-                        <option value="">No linked quotation</option>
-                        {quotations.map((quotation) => (
-                          <option key={quotation.id} value={quotation.id}>
-                            {quotation.quoteNumber} · {quotation.customerName} · {formatMoney(quotation.totalAmount)}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              {isReceipt ? (
+                <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                  <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
+                      <Receipt className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#081A59]">
+                        Receipt Details
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Live preview updates on the right as you type
+                      </p>
                     </div>
-                  </label>
-                  <TextField label="Amount received (₹)" name="amount" type="number" min="0.01" step="0.01" value={receiptForm.amount} onChange={handleReceiptChange} required />
-                  <TextField label="Customer name" name="customerName" value={receiptForm.customerName} onChange={handleReceiptChange} required maxLength={150} />
-                  <TextField label="Mobile number" name="customerMobile" value={receiptForm.customerMobile} onChange={handleReceiptChange} maxLength={32} />
-                  <TextField label="Email address" name="customerEmail" type="email" value={receiptForm.customerEmail} onChange={handleReceiptChange} maxLength={254} />
-                  <label className="block">
-                    <span className="mb-1.5 block text-xs font-bold text-slate-600">Payment method</span>
-                    <div className="relative">
-                      <select
-                        name="paymentMethod"
-                        value={receiptForm.paymentMethod}
-                        onChange={handleReceiptChange}
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-9 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                      >
-                        {["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].map((method) => (
-                          <option key={method} value={method}>{method}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    </div>
-                  </label>
-                  <TextField label="Transaction / cheque reference" name="transactionReference" value={receiptForm.transactionReference} onChange={handleReceiptChange} maxLength={150} />
-                  <label className="block sm:col-span-2 lg:col-span-3">
-                    <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
-                    <textarea name="customerAddress" value={receiptForm.customerAddress} onChange={handleReceiptChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
-                  </label>
-                  <label className="block sm:col-span-2 lg:col-span-3">
-                    <span className="mb-1.5 block text-xs font-bold text-slate-600">Remarks</span>
-                    <textarea name="remarks" value={receiptForm.remarks} onChange={handleReceiptChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
-                  </label>
-                </div>
-                <p className="rounded-xl border border-emerald-200/80 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-                  Amount in words: {receiptForm.amount ? formatMoney(receiptForm.amount) : "₹0.00"} — generated on save.
-                </p>
-              </section>
-            ) : (
-              <>
-                {!isPreviousQuotations && (
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField label="Receipt date" name="receiptDate" type="date" value={receiptForm.receiptDate} onChange={handleReceiptChange} required />
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-600">Link quotation (optional)</span>
+                      <div className="relative">
+                        <select
+                          name="quotationId"
+                          value={receiptForm.quotationId}
+                          onChange={handleQuotationSelect}
+                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-9 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        >
+                          <option value="">No linked quotation</option>
+                          {quotations.map((quotation) => (
+                            <option key={quotation.id} value={quotation.id}>
+                              {quotation.quoteNumber} · {quotation.customerName} · {formatMoney(quotation.totalAmount)}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      </div>
+                    </label>
+                    <TextField label="Amount received (₹)" name="amount" type="number" min="0.01" step="0.01" value={receiptForm.amount} onChange={handleReceiptChange} required />
+                    <TextField label="Customer name" name="customerName" value={receiptForm.customerName} onChange={handleReceiptChange} required maxLength={150} />
+                    <TextField label="Mobile number" name="customerMobile" value={receiptForm.customerMobile} onChange={handleReceiptChange} maxLength={32} />
+                    <TextField label="Email address" name="customerEmail" type="email" value={receiptForm.customerEmail} onChange={handleReceiptChange} maxLength={254} />
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-600">Payment method</span>
+                      <div className="relative">
+                        <select
+                          name="paymentMethod"
+                          value={receiptForm.paymentMethod}
+                          onChange={handleReceiptChange}
+                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-9 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        >
+                          {["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].map((method) => (
+                            <option key={method} value={method}>{method}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      </div>
+                    </label>
+                    <TextField label="Transaction / cheque reference" name="transactionReference" value={receiptForm.transactionReference} onChange={handleReceiptChange} maxLength={150} />
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
+                      <textarea name="customerAddress" value={receiptForm.customerAddress} onChange={handleReceiptChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-600">Remarks</span>
+                      <textarea name="remarks" value={receiptForm.remarks} onChange={handleReceiptChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
+                    </label>
+                  </div>
+                  <p className="rounded-xl border border-emerald-200/80 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                    Amount in words: {receiptForm.amount ? formatMoney(receiptForm.amount) : "₹0.00"} — generated on save.
+                  </p>
+                </section>
+              ) : (
+                <>
                   <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
+                    <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
                         <UserRound className="h-4 w-4" />
                       </span>
-                      Consignee / Customer
-                    </h2>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#081A59]">
+                          Consignee / Customer
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Customer details reflect live on the quotation preview
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid gap-3.5 sm:grid-cols-2">
                       <TextField label="Quotation date" name="issueDate" type="date" value={quotationForm.issueDate} onChange={handleQuotationChange} required />
                       <TextField label="Valid for (days)" name="validDays" type="number" min="1" step="1" value={quotationForm.validDays} onChange={handleQuotationChange} required />
-                      <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} />
-                      <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} />
+                      <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} placeholder="Customer full name" />
+                      <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} placeholder="10-digit mobile" />
+                      <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} placeholder="customer@example.com" />
+                      <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} placeholder="Optional GSTIN" />
                       {customerLookup.mobile === quotationForm.customerMobile.trim() &&
                         customerLookup.status !== "idle" && (
                           <p
                             aria-live="polite"
-                            className={`self-end pb-2 text-xs font-semibold ${
+                            className={`text-xs font-semibold sm:col-span-2 ${
                               customerLookup.status === "error"
                                 ? "text-rose-600"
                                 : customerLookup.status === "found"
-                                  ? "text-emerald-700"
+                                  ? "text-[#059669]"
                                   : "text-slate-500"
                             }`}
                           >
@@ -1137,133 +1226,295 @@ export default function BusinessDocuments({ startInCreate = false }) {
                               : customerLookup.message}
                           </p>
                         )}
-                      <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} />
-                      <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} />
-                      <label className="block sm:col-span-2 lg:col-span-3">
+                      <label className="block sm:col-span-2">
                         <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
-                        <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
+                        <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} placeholder="Full customer address" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
                       </label>
                     </div>
                   </section>
-                )}
 
-                <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-extrabold text-[#081A59]">Quotation Line Items</h2>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Feet, area, and line amounts update as you enter dimensions, quantity, and rate.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addItem}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Item
-                    </button>
-                  </div>
-                  <div className="space-y-3">
-                    {quotationForm.items.map((item, index) => {
-                      const lineTotals = quotationTotals.items[index];
-                      return (
-                        <div key={index} className="grid gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 sm:grid-cols-2 lg:grid-cols-8">
-                          <TextField label="System type" name="systemType" value={item.systemType} onChange={(event) => handleItemChange(index, event)} required maxLength={255} wide />
-                          <TextField label="Width (cm)" name="widthCm" type="number" min="0.01" step="0.01" value={item.widthCm} onChange={(event) => handleItemChange(index, event)} required />
-                          <TextField label="Height (cm)" name="heightCm" type="number" min="0.01" step="0.01" value={item.heightCm} onChange={(event) => handleItemChange(index, event)} required />
-                          <TextField label="Quantity" name="quantity" type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => handleItemChange(index, event)} required />
-                          <TextField label="Rate / sq.ft (₹)" name="rate" type="number" min="0" step="0.01" value={item.rate} onChange={(event) => handleItemChange(index, event)} required />
-                          <TextField label="Remark / room" name="remark" value={item.remark} onChange={(event) => handleItemChange(index, event)} maxLength={500} />
-                          <div className="flex items-end">
-                            <button
-                              type="button"
-                              onClick={() => removeItem(index)}
-                              disabled={quotationForm.items.length === 1}
-                              aria-label={`Remove item ${index + 1}`}
-                              className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-[#081A59] ring-1 ring-indigo-200/70">
+                          <FileText className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-base font-extrabold text-[#081A59]">
+                              Quotation Line Items
+                            </h2>
+                            <span className="rounded-full bg-[#081A59]/10 px-2 py-0.5 text-[11px] font-bold text-[#081A59] tabular-nums">
+                              {quotationForm.items.length}
+                            </span>
                           </div>
-                          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 sm:col-span-2 sm:grid-cols-5 lg:col-span-8">
-                            <CalculatedField
-                              label="Width (ft)"
-                              value={lineTotals.widthFt?.toFixed(2) ?? "—"}
-                            />
-                            <CalculatedField
-                              label="Height (ft)"
-                              value={lineTotals.heightFt?.toFixed(2) ?? "—"}
-                            />
-                            <CalculatedField
-                              label="Sq.ft"
-                              value={lineTotals.squareFeet?.toFixed(2) ?? "—"}
-                            />
-                            <CalculatedField
-                              label="Total sq.ft"
-                              value={lineTotals.totalSquareFeet?.toFixed(2) ?? "—"}
-                            />
-                            <CalculatedField
-                              label="Amount"
-                              value={formatMoney(lineTotals.amount)}
-                              highlight
-                            />
-                          </div>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            Feet, area, and line amounts calculate live as you type.
+                          </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                </section>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={addItem}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#08C98B] px-3.5 py-2 text-xs font-bold text-[#04241C] shadow-xs transition hover:bg-[#34D399]"
+                      >
+                        <Plus className="h-3.5 w-3.5" strokeWidth={2.5} /> Add Item
+                      </button>
+                    </div>
 
-                <section className="grid gap-5 lg:grid-cols-[1fr_360px]">
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                    <h2 className="mb-4 text-base font-extrabold text-[#081A59]">Charges and GST</h2>
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="space-y-3.5">
+                      {quotationForm.items.map((item, index) => {
+                        const lineTotals = quotationTotals.items[index];
+                        return (
+                          <div
+                            key={index}
+                            className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 transition hover:border-slate-300/80"
+                          >
+                            <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-lg bg-[#081A59] px-2 py-0.5 text-[11px] font-black text-white">
+                                  Item #{index + 1}
+                                </span>
+                                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-[#059669] ring-1 ring-emerald-200/80 tabular-nums">
+                                  {formatMoney(lineTotals.amount)}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(index)}
+                                disabled={quotationForm.items.length === 1}
+                                aria-label={`Remove item ${index + 1}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Remove
+                              </button>
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <TextField
+                                label="System type"
+                                name="systemType"
+                                value={item.systemType}
+                                onChange={(event) => handleItemChange(index, event)}
+                                required
+                                maxLength={255}
+                                placeholder="e.g., Pleated Mosquito Door"
+                                wide
+                              />
+                              <TextField
+                                label="Width (cm)"
+                                name="widthCm"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={item.widthCm}
+                                onChange={(event) => handleItemChange(index, event)}
+                                required
+                              />
+                              <TextField
+                                label="Height (cm)"
+                                name="heightCm"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={item.heightCm}
+                                onChange={(event) => handleItemChange(index, event)}
+                                required
+                              />
+                              <TextField
+                                label="Quantity"
+                                name="quantity"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={item.quantity}
+                                onChange={(event) => handleItemChange(index, event)}
+                                required
+                              />
+                              <TextField
+                                label="Rate / sq.ft (₹)"
+                                name="rate"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={item.rate}
+                                onChange={(event) => handleItemChange(index, event)}
+                                required
+                              />
+                              <TextField
+                                label="Remark / room"
+                                name="remark"
+                                value={item.remark}
+                                onChange={(event) => handleItemChange(index, event)}
+                                maxLength={500}
+                                placeholder="Optional installation note"
+                                wide
+                              />
+                            </div>
+
+                            <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 sm:grid-cols-5">
+                              <CalculatedField
+                                label="Width (ft)"
+                                value={lineTotals.widthFt?.toFixed(2) ?? "—"}
+                              />
+                              <CalculatedField
+                                label="Height (ft)"
+                                value={lineTotals.heightFt?.toFixed(2) ?? "—"}
+                              />
+                              <CalculatedField
+                                label="Sq.ft"
+                                value={lineTotals.squareFeet?.toFixed(2) ?? "—"}
+                              />
+                              <CalculatedField
+                                label="Total sq.ft"
+                                value={lineTotals.totalSquareFeet?.toFixed(2) ?? "—"}
+                              />
+                              <CalculatedField
+                                label="Amount"
+                                value={formatMoney(lineTotals.amount)}
+                                highlight
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                    <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
+                        <Percent className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#081A59]">
+                          Charges &amp; GST
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Additional charges and tax rates applied to the quotation
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid gap-3.5 sm:grid-cols-3">
                       <TextField label="Technician charges (₹)" name="technicianCharges" type="number" min="0" step="0.01" value={quotationForm.technicianCharges} onChange={handleQuotationChange} />
                       <TextField label="CGST (%)" name="cgstRate" type="number" min="0" step="0.01" value={quotationForm.cgstRate} onChange={handleQuotationChange} />
                       <TextField label="SGST (%)" name="sgstRate" type="number" min="0" step="0.01" value={quotationForm.sgstRate} onChange={handleQuotationChange} />
                     </div>
-                  </div>
-                  <div className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-5 text-white shadow-lg">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full bg-[#38B6FF]/25 blur-2xl"
-                    />
-                    <h2 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                      Quotation Total
-                    </h2>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between"><span className="text-blue-100/75">Items subtotal</span><span className="font-semibold tabular-nums">{formatMoney(quotationTotals.subtotal)}</span></div>
-                      <div className="flex justify-between"><span className="text-blue-100/75">Technician charges</span><span className="font-semibold tabular-nums">{formatMoney(quotationTotals.technicianCharges)}</span></div>
-                      <div className="flex justify-between"><span className="text-blue-100/75">CGST</span><span className="font-semibold tabular-nums">{formatMoney(quotationTotals.cgst)}</span></div>
-                      <div className="flex justify-between"><span className="text-blue-100/75">SGST</span><span className="font-semibold tabular-nums">{formatMoney(quotationTotals.sgst)}</span></div>
-                      <div className="flex justify-between"><span className="text-blue-100/75">Round off</span><span className="font-semibold tabular-nums">{formatMoney(quotationTotals.roundOff)}</span></div>
-                      <div className="flex justify-between border-t border-white/20 pt-3 text-lg font-black tabular-nums"><span>Total</span><span>{formatMoney(quotationTotals.total)}</span></div>
-                    </div>
-                  </div>
-                </section>
-              </>
-            )}
+                  </section>
+                </>
+              )}
 
-            <div className="flex flex-wrap justify-end gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-              <button
-                type="button"
-                onClick={closeCreateView}
-                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving || logoUploading}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
-              >
-                {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                {editingQuotationId
-                  ? "Update Quotation"
-                  : `Save ${isReceipt ? "Receipt" : "Quotation"}`}
-              </button>
-            </div>
-          </form>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                <div className="text-xs text-slate-500">
+                  {isReceipt ? "Amount:" : "Grand Total:"}{" "}
+                  <strong className="text-sm font-black text-[#081A59] tabular-nums">
+                    {isReceipt
+                      ? formatMoney(receiptForm.amount)
+                      : formatMoney(quotationTotals.total)}
+                  </strong>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={closeCreateView}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || logoUploading}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+                    {editingQuotationId
+                      ? "Update Quotation"
+                      : `Save ${isReceipt ? "Receipt" : "Quotation"}`}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Right Side: Live Document Preview */}
+            <aside
+              aria-label="Live document preview"
+              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(8,26,89,0.08)] xl:sticky xl:top-20 xl:col-span-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-3.5 text-white">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-emerald-300">
+                    <Eye className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-extrabold">Live Document Preview</h2>
+                    <p className="text-[11px] text-blue-100/80">
+                      Updates automatically as you fill the form
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-200 tabular-nums">
+                    <CircleDollarSign className="h-3.5 w-3.5" />
+                    {isReceipt
+                      ? formatMoney(receiptForm.amount)
+                      : formatMoney(quotationTotals.total)}
+                  </span>
+                  {!isReceipt && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDocument(livePreviewQuotation)}
+                      title="Expand full-page preview"
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-white/20"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      Expand
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="max-h-[78vh] overflow-auto bg-slate-100/90 p-3 sm:p-4">
+                {isReceipt ? (
+                  <ReceiptPrint receipt={livePreviewReceipt} preview />
+                ) : (
+                  <div className="min-w-[660px]">
+                    <QuotationPrint quotation={livePreviewQuotation} preview />
+                  </div>
+                )}
+              </div>
+
+              {!isReceipt && (
+                <div className="grid grid-cols-3 gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-center text-xs">
+                  <div className="rounded-xl bg-white px-2.5 py-2 ring-1 ring-slate-200/70">
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">
+                      Subtotal
+                    </span>
+                    <span className="mt-0.5 block font-extrabold text-[#081A59] tabular-nums">
+                      {formatMoney(quotationTotals.subtotal)}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-white px-2.5 py-2 ring-1 ring-slate-200/70">
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">
+                      CGST + SGST
+                    </span>
+                    <span className="mt-0.5 block font-extrabold text-[#081A59] tabular-nums">
+                      {formatMoney(quotationTotals.cgst + quotationTotals.sgst)}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-emerald-50 px-2.5 py-2 ring-1 ring-emerald-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-emerald-700">
+                      Total
+                    </span>
+                    <span className="mt-0.5 block font-black text-[#059669] tabular-nums">
+                      {formatMoney(quotationTotals.total)}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </aside>
+          </div>
         ) : (
           <>
             {!isPreviousQuotations && (
@@ -1540,6 +1791,19 @@ export default function BusinessDocuments({ startInCreate = false }) {
               </section>
             ) : (
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
+                      {isReceipt ? "Payment Receipt Records" : "Quotation Records"}
+                    </h2>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                      {filteredDocuments.length}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Preview, edit, or print A4 customer copies.
+                  </p>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[820px] border-collapse text-left">
                     <thead>
@@ -1667,7 +1931,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
 
       {previewDocument && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6 print:hidden"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6 print:hidden"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setPreviewDocument(null);
           }}
@@ -1676,37 +1940,38 @@ export default function BusinessDocuments({ startInCreate = false }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="previous-quotation-preview-title"
-            className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
           >
-            <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
               <div>
-                <h2
-                  id="previous-quotation-preview-title"
-                  className="text-lg font-extrabold text-[#081A59]"
-                >
-                  Quotation Preview
-                </h2>
-                <p className="mt-1 font-mono text-xs font-bold text-slate-500">
+                <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-300">
+                  <FileText className="h-3.5 w-3.5" />
                   {previewDocument.quoteNumber}
                 </p>
+                <h2
+                  id="previous-quotation-preview-title"
+                  className="mt-0.5 text-lg font-extrabold"
+                >
+                  Quotation Preview · {previewDocument.customerName}
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewDocument(null)}
                 aria-label="Close quotation preview"
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+                className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </header>
             <div className="overflow-auto bg-slate-100 p-3 sm:p-6">
               <QuotationPrint quotation={previewDocument} preview />
             </div>
-            <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+            <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => setPreviewDocument(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
               >
                 Close
               </button>
@@ -1716,9 +1981,9 @@ export default function BusinessDocuments({ startInCreate = false }) {
                   setPrintDocument({ type: "quotation", document: previewDocument });
                   setPreviewDocument(null);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102E7A]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
               >
-                <Printer className="h-4 w-4" />
+                <Printer className="h-3.5 w-3.5" />
                 Print
               </button>
             </footer>
