@@ -10,6 +10,7 @@ import {
   UploadCloud,
   X,
   UserRound,
+  Search,
 } from "lucide-react";
 import api, { getBackendAssetUrl } from "../../api";
 
@@ -144,6 +145,11 @@ export default function NewQuotation() {
     status: "idle",
     message: "",
   });
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerResults, setCustomerResults] = useState([]);
+  const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
+  const [customerSearchError, setCustomerSearchError] = useState("");
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const autoFilledCustomerRef = useRef(null);
 
   useEffect(() => {
@@ -176,6 +182,45 @@ export default function NewQuotation() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const query = customerSearch.trim();
+    if (query.length < 2) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setCustomerSearchLoading(true);
+      setCustomerSearchError("");
+      try {
+        const { data } = await api.get(
+          `/api/admin/customers?search=${encodeURIComponent(query)}`,
+        );
+        if (!Array.isArray(data?.customers)) {
+          throw new Error("The customer search response was invalid.");
+        }
+        if (!cancelled) {
+          setCustomerResults(data.customers.slice(0, 8));
+          setCustomerSearchOpen(true);
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setCustomerSearchError(
+            requestError.message || "Could not search customer records.",
+          );
+          setCustomerResults([]);
+        }
+      } finally {
+        if (!cancelled) setCustomerSearchLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [customerSearch]);
 
   useEffect(() => {
     const mobile = quotationForm.customerMobile.trim();
@@ -298,6 +343,46 @@ export default function NewQuotation() {
       }
     }
     setQuotationForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const selectCustomer = (customer) => {
+    const address = [
+      customer.doorNumber,
+      customer.streetName,
+      customer.areaLocality,
+      customer.city,
+      customer.district,
+      customer.state,
+      customer.country,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const mobile = customer.mobileNumber || "";
+    const details = {
+      mobile,
+      customerName: customer.customerName || "",
+      customerAddress: customer.fullAddress || address,
+      customerEmail: customer.email || "",
+      customerGstNo: customer.gstNumber || "",
+    };
+
+    autoFilledCustomerRef.current = details;
+    setQuotationForm((current) => ({
+      ...current,
+      customerName: details.customerName,
+      customerMobile: mobile,
+      customerAddress: details.customerAddress,
+      customerEmail: details.customerEmail,
+      customerGstNo: details.customerGstNo,
+    }));
+    setCustomerLookup({
+      mobile,
+      status: "found",
+      message: "Customer selected. Details filled from Customer Records.",
+    });
+    setCustomerSearch("");
+    setCustomerResults([]);
+    setCustomerSearchOpen(false);
   };
 
   const handleItemChange = (index, event) => {
@@ -442,32 +527,81 @@ export default function NewQuotation() {
         <>
           <form onSubmit={handleSubmit} className="space-y-5">
             <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
-                <UserRound className="h-5 w-5 text-emerald-600" />
-                Consignee / customer
-              </h2>
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
+                  <UserRound className="h-5 w-5 text-emerald-600" />
+                  Consignee / customer
+                </h2>
+                <div className="relative w-full sm:max-w-sm">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={customerSearch}
+                    onChange={(event) => {
+                      setCustomerSearch(event.target.value);
+                      setCustomerResults([]);
+                      setCustomerSearchError("");
+                      setCustomerSearchOpen(true);
+                    }}
+                    onFocus={() => {
+                      if (customerResults.length) setCustomerSearchOpen(true);
+                    }}
+                    onBlur={() => {
+                      window.setTimeout(() => setCustomerSearchOpen(false), 150);
+                    }}
+                    placeholder="Search saved customers..."
+                    aria-label="Search saved customers"
+                    aria-expanded={customerSearchOpen && customerSearch.trim().length >= 2}
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+                  {customerSearchOpen && customerSearch.trim().length >= 2 && (
+                    <div className="absolute right-0 top-full z-30 mt-1.5 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                      {customerSearchLoading ? (
+                        <p className="px-3.5 py-3 text-xs text-slate-500">
+                          Searching customers...
+                        </p>
+                      ) : customerSearchError ? (
+                        <p role="alert" className="px-3.5 py-3 text-xs text-rose-600">
+                          {customerSearchError}
+                        </p>
+                      ) : customerResults.length === 0 ? (
+                        <p className="px-3.5 py-3 text-xs text-slate-500">
+                          No matching customers found.
+                        </p>
+                      ) : (
+                        customerResults.map((customer) => (
+                          <button
+                            key={customer.customerId || customer.id}
+                            type="button"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => selectCustomer(customer)}
+                            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition hover:bg-emerald-50"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold text-[#081A59]">
+                                {customer.customerName}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                {customer.mobileNumber || customer.email || "No contact"}
+                              </span>
+                            </span>
+                            {customer.customerId && (
+                              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold text-slate-500">
+                                {customer.customerId}
+                              </span>
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <TextField label="Quotation date" name="issueDate" type="date" value={quotationForm.issueDate} onChange={handleQuotationChange} required />
                 <TextField label="Valid for (days)" name="validDays" type="number" min="1" step="1" value={quotationForm.validDays} onChange={handleQuotationChange} required />
                 <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} />
                 <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} />
-                {customerLookup.mobile === quotationForm.customerMobile.trim() &&
-                  customerLookup.status !== "idle" && (
-                    <p
-                      aria-live="polite"
-                      className={`self-end pb-2 text-xs font-semibold ${
-                        customerLookup.status === "error"
-                          ? "text-rose-600"
-                          : customerLookup.status === "found"
-                            ? "text-emerald-700"
-                            : "text-slate-500"
-                      }`}
-                    >
-                      {customerLookup.status === "loading"
-                        ? "Looking up saved customer..."
-                        : customerLookup.message}
-                    </p>
-                  )}
                 <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} />
                 <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} />
                 <label className="block sm:col-span-2 lg:col-span-3">
@@ -475,6 +609,23 @@ export default function NewQuotation() {
                   <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
                 </label>
               </div>
+              {customerLookup.mobile === quotationForm.customerMobile.trim() &&
+                customerLookup.status !== "idle" && (
+                  <p
+                    aria-live="polite"
+                    className={`text-xs font-semibold ${
+                      customerLookup.status === "error"
+                        ? "text-rose-600"
+                        : customerLookup.status === "found"
+                          ? "text-emerald-700"
+                          : "text-slate-500"
+                    }`}
+                  >
+                    {customerLookup.status === "loading"
+                      ? "Looking up saved customer..."
+                      : customerLookup.message}
+                  </p>
+                )}
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
