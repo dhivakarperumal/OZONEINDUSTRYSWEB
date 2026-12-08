@@ -4,10 +4,8 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
-  UsersRound,
   BriefcaseBusiness,
   Images,
-  Mail,
   BarChart3,
   ExternalLink,
   X,
@@ -20,6 +18,8 @@ import {
   Phone,
   MessagesSquare,
   Star,
+  Megaphone,
+  Video,
 } from "lucide-react";
 
 const navSections = [
@@ -28,6 +28,28 @@ const navSections = [
     items: [
       { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { path: "/admin/reports", label: "Reports", icon: BarChart3 },
+    ],
+  },
+   {
+    title: "Sales & Support",
+    items: [
+      {
+        label: "Sales & Quotes",
+        icon: ShoppingCart,
+        children: [
+          { path: "/admin/quote", label: "New Quotation", icon: FileText },
+          { path: "/admin/quotations?status=All", label: "Quotation List · All", icon: FileText },
+          { path: "/admin/quotations?status=Pending", label: "Pending Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Converted", label: "Converted Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Completed", label: "Completed Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Cancelled", label: "Cancelled Quotations", icon: FileText },
+          
+          // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
+        ],
+      },
+      { path: "/admin/customers", label: "Customers", icon: MessagesSquare },
+
+      // { path: "/admin/contact", label: "Quick Enquiry", icon: Mail },
     ],
   },
   {
@@ -54,27 +76,21 @@ const navSections = [
     ],
   },
   {
-    title: "Sales & Support",
+    title: "Marketing",
     items: [
       {
-        label: "Sales & Quotes",
-        icon: ShoppingCart,
+        label: "Marketing",
+        icon: Megaphone,
         children: [
-          { path: "/quote?from=sales", label: "Request a Quote", icon: FileText },
-          { path: "/contact?from=sales", label: "Contact Sales", icon: Phone },
-        ],
-      },
-      {
-        label: "Customers",
-        icon: UsersRound,
-        children: [
-          { path: "/contact?from=customers", label: "Customer Enquiries", icon: MessagesSquare },
+          { path: "/admin/marketing/banners", label: "Banners", icon: Images },
+          { path: "/admin/marketing/videos", label: "Videos", icon: Video },
+          { path: "/admin/marketing/quotations", label: "Previous Quotations", icon: FileText },
           { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },
-      { path: "/quote?from=enquiry", label: "Quick Enquiry", icon: Mail },
     ],
   },
+ 
 ];
 
 const normalizePath = (value) => value.replace(/\/+$/, "") || "/";
@@ -88,6 +104,12 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
     const targetPathname = normalizePath(rawPathname);
 
     if (query) {
+      if (targetPathname === "/admin/quotations" && query === "status=All") {
+        return (
+          currentPathname === targetPathname &&
+          (!location.search || location.search === `?${query}`)
+        );
+      }
       return currentPathname === targetPathname && location.search === `?${query}`;
     }
     if (targetPathname.startsWith("/admin/")) {

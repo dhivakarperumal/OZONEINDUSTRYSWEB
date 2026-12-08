@@ -1,6 +1,7 @@
 import {
   getCurrentUser,
   loginUser as authenticateUser,
+  listCustomerUsers,
   registerUser as createUser,
   updateCurrentUser,
   UserConflictError,
@@ -115,6 +116,11 @@ export async function getMe(request, response) {
     return response.status(401).json({ message: "Account is unavailable." });
   }
   return response.json({ user });
+}
+
+export async function listCustomerUsersHandler(_request, response) {
+  const users = await listCustomerUsers();
+  return response.json({ users });
 }
 
 export async function patchMe(request, response) {

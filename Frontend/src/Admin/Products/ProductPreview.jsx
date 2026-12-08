@@ -1,23 +1,35 @@
 import { useState } from "react";
-import { BriefcaseBusiness, CheckCircle2, Pencil, X } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, CheckCircle2, Pencil, X } from "lucide-react";
 import { getBackendAssetUrl } from "../../api";
 
-function ProductPreview({ product, onClose, onEdit }) {
+function ProductPreview({ product, onClose, onEdit, fullPage = false }) {
   const images = product.image?.length ? product.image : [product.coverImage];
   const [selectedImage, setSelectedImage] = useState(0);
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      className={
+        fullPage
+          ? "mx-auto w-full max-w-7xl"
+          : "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
+      }
+      onMouseDown={
+        fullPage
+          ? undefined
+          : (event) => {
+              if (event.target === event.currentTarget) onClose();
+            }
+      }
     >
       <section
-        role="dialog"
-        aria-modal="true"
+        role={fullPage ? undefined : "dialog"}
+        aria-modal={fullPage ? undefined : "true"}
         aria-labelledby="product-preview-title"
-        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl"
+        className={`flex w-full flex-col overflow-hidden rounded-3xl border bg-white shadow-2xl ${
+          fullPage
+            ? "border-slate-200/80 shadow-sm"
+            : "max-h-[94vh] max-w-5xl border-white/15 shadow-2xl"
+        }`}
       >
         <header className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-3.5 text-white sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -31,10 +43,10 @@ function ProductPreview({ product, onClose, onEdit }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close product preview"
+            aria-label={fullPage ? "Back to products" : "Close product preview"}
             className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white"
           >
-            <X className="h-4 w-4" />
+            {fullPage ? <ArrowLeft className="h-4 w-4" /> : <X className="h-4 w-4" />}
           </button>
         </header>
 
@@ -169,7 +181,7 @@ function ProductPreview({ product, onClose, onEdit }) {
             onClick={onClose}
             className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
           >
-            Close
+            {fullPage ? "Back to products" : "Close"}
           </button>
           <button
             type="button"

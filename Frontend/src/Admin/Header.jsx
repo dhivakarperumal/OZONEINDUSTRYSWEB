@@ -23,6 +23,13 @@ const pageTitles = {
   "/admin/reports": "Reports",
   "/admin/profile": "Account Profile",
   "/admin/gallery": "Gallery Management",
+  "/admin/customers": "Customers",
+  "/admin/contact": "Quick Enquiries",
+  "/admin/marketing/banners": "Banner Management",
+  "/admin/marketing/videos": "Video Management",
+  "/admin/marketing/quotations": "Previous Quotations",
+  "/admin/quotations": "Quotations",
+  "/admin/quote": "New Quotation",
   "/admin/reviews": "Reviews & Ratings",
   "/admin/products": "Product Management",
   "/admin/products/new": "Add New Product",
@@ -47,7 +54,7 @@ const quickPages = [
   { type: "page", id: "p-products", title: "All Products", subtitle: "Catalog & Specifications", path: "/products" },
   { type: "page", id: "p-fitment", title: "Fitment Systems", subtitle: "Custom window & door frames", path: "/fitment-systems" },
   { type: "page", id: "p-balcony", title: "Balcony Screens", subtitle: "Balcony mesh enclosures", path: "/balcony-screens" },
-  { type: "page", id: "p-quote", title: "Request a Quote", subtitle: "Customer estimate form", path: "/quote" },
+  { type: "page", id: "p-quote", title: "New Quotation", subtitle: "Customer estimate form", path: "/admin/quote" },
   { type: "page", id: "p-gallery", title: "Project Gallery", subtitle: "Completed installations", path: "/gallery" },
   { type: "page", id: "p-downloads", title: "Downloads", subtitle: "Brochures & guides", path: "/downloads" },
 ];
@@ -184,9 +191,9 @@ const Header = ({ onMenuClick }) => {
     },
     {
       id: "quote",
-      title: "Customer Quote Form Ready",
-      description: "Public quotation requests route via EmailJS",
-      to: "/quote",
+      title: "Create a New Quotation",
+      description: "Open the separated quotation document form",
+      to: "/admin/quote",
     },
   ];
 

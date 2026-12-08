@@ -104,10 +104,11 @@ function GalleryPreview({ gallery, onClose, onEdit }) {
               onClose();
               onEdit(gallery);
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#081A59] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#102E7A]"
+            aria-label={`Edit ${gallery.title}`}
+            title={`Edit ${gallery.title}`}
+            className="rounded-xl bg-[#081A59] p-2.5 text-white transition hover:bg-[#102E7A]"
           >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit Details
+            <Pencil className="h-4 w-4" />
           </button>
         </div>
       </section>
@@ -637,6 +638,7 @@ function Gallery() {
                             type="button"
                             onClick={() => setPreviewGallery(item)}
                             aria-label={`View ${item.title}`}
+                            title={`View ${item.title}`}
                             className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
                           >
                             <Eye className="h-4 w-4" />
@@ -645,10 +647,10 @@ function Gallery() {
                             type="button"
                             onClick={() => openEditForm(item)}
                             aria-label={`Edit ${item.title}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            title={`Edit ${item.title}`}
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
-                            <span>Edit</span>
+                            <Pencil className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
@@ -746,19 +748,19 @@ function Gallery() {
                       type="button"
                       onClick={() => setPreviewGallery(item)}
                       aria-label={`View ${item.title}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                      title={`View ${item.title}`}
+                      className="rounded-lg border border-white/25 bg-white/15 p-1.5 text-white transition hover:bg-white/25"
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>View</span>
+                      <Eye className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditForm(item)}
                       aria-label={`Edit ${item.title}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#08C98B] px-2.5 py-1.5 text-xs font-bold text-[#04241C] transition hover:bg-[#34D399]"
+                      title={`Edit ${item.title}`}
+                      className="rounded-lg bg-[#08C98B] p-1.5 text-[#04241C] transition hover:bg-[#34D399]"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                      <span>Edit</span>
+                      <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"

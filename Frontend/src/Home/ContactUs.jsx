@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import emailjs from "@emailjs/browser";
+import api from "../api";
 import {
   MapPin,
   Phone,
@@ -75,6 +76,7 @@ const ContactUs = () => {
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [emailNotice, setEmailNotice] = useState("");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -93,28 +95,39 @@ const ContactUs = () => {
     e.preventDefault();
     setSending(true);
     setSendError("");
+    setEmailNotice("");
 
     try {
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        {
+      const { data } = await api.post("/api/contact", formData);
+      const notices = [];
+      if (data?.customerStatus === "skipped_invalid_mobile") {
+        notices.push(
+          "Your enquiry was saved. Enter a valid 10-digit mobile number to add this contact to Customer Records.",
+        );
+      } else if (data?.customerStatus === "owner_not_configured") {
+        notices.push(
+          "Your enquiry was saved, but Customer Records could not be updated because exactly one active site admin account is required.",
+        );
+      }
+
+      try {
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
           ...formData,
           from_name: formData.name,
           from_email: formData.email,
           time: new Date().toLocaleString(),
-        }
-      );
+        });
+      } catch (emailError) {
+        console.error("Email notification failed after the enquiry was saved:", emailError);
+        notices.push("The email notification could not be sent.");
+      }
+      setEmailNotice(notices.join(" "));
       setSubmitted(true);
       setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
       setTimeout(() => setSubmitted(false), 6000);
-    } catch (err) {
-      console.error("EmailJS error:", err);
-      setSendError(
-        err?.text
-          ? `Failed to send message: ${err.text}`
-          : "Failed to send message. Please try again or contact us directly."
-      );
+    } catch (error) {
+      console.error("Contact enquiry could not be saved:", error);
+      setSendError(error.message || "Failed to send message. Please try again or contact us directly.");
     } finally {
       setSending(false);
     }
@@ -298,7 +311,7 @@ const ContactUs = () => {
                     </div>
                     <h3 className="text-2xl font-bold text-gray-800 mb-2">Message Sent!</h3>
                     <p className="text-gray-500 text-sm max-w-xs mx-auto">
-                      Thank you for reaching out. We'll get back to you shortly.
+                      {emailNotice || "Thank you for reaching out. We'll get back to you shortly."}
                     </p>
                     <button
                       onClick={() => setSubmitted(false)}
