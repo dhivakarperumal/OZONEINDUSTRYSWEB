@@ -171,6 +171,14 @@ export default function Gallery() {
                       src={getBackendAssetUrl(item.image)}
                       alt={item.title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                      style={{
+                        objectPosition:
+                          item.category === "Blinds"
+                            ? "20% center"
+                            : item.category === "UPVC Systems"
+                              ? "center top"
+                              : "center",
+                      }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="absolute bottom-6 left-6">
