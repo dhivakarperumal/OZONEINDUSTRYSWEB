@@ -47,11 +47,24 @@ export default function Gallery() {
   const [modal, setModal] = useState(null);
   const { gallery, loading, error } = usePublicGallery();
   const categories = ["All", ...new Set(gallery.map((item) => item.category))];
-  const categoryCards = categories.slice(1).map(
-    (category) =>
-      gallery.find((item) => item.category === category && item.featured) ||
-      gallery.find((item) => item.category === category),
-  );
+  const preferredSpanByCategory = { Blinds: "tall", "UPVC Systems": "wide" };
+  const categoryCards = categories
+    .slice(1)
+    .map((category) => {
+      const preferredSpan = preferredSpanByCategory[category];
+      return (
+        (preferredSpan &&
+          gallery.find(
+            (item) => item.category === category && item.span === preferredSpan,
+          )) ||
+        gallery.find((item) => item.category === category && item.featured) ||
+        gallery.find((item) => item.category === category)
+      );
+    })
+    .sort((first, second) => {
+      const spanOrder = { tall: 0, large: 0, wide: 1 };
+      return (spanOrder[first.span] ?? 2) - (spanOrder[second.span] ?? 2);
+    });
   const items = gallery.filter((item) => item.category === filter);
 
   useEffect(() => {
@@ -140,13 +153,19 @@ export default function Gallery() {
             </p>
           ) : filter === "All" ? (
             categoryCards.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:auto-rows-[300px] lg:grid-cols-3">
                 {categoryCards.map((item) => (
                   <button
                     key={item.category}
                     type="button"
                     onClick={() => setFilter(item.category)}
-                    className="relative h-[300px] overflow-hidden rounded-3xl text-left group"
+                    className={`group relative h-[300px] overflow-hidden rounded-3xl text-left lg:h-full ${
+                      {
+                        wide: "lg:col-span-2",
+                        tall: "lg:row-span-2",
+                        large: "lg:col-span-2 lg:row-span-2",
+                      }[item.span] || ""
+                    }`}
                   >
                     <img
                       src={getBackendAssetUrl(item.image)}
