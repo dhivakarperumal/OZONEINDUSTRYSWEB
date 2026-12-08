@@ -105,7 +105,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
     <article
       className={`quotation-print mx-auto ${
         preview ? "block" : "hidden print:block"
-      } max-w-[194mm] border border-black bg-white p-[1.5mm] text-black`}
+      } max-w-[194mm] border-x border-t border-black bg-white p-[1.5mm] text-black`}
     >
       <style>{`
         .quotation-print {
@@ -210,7 +210,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
         </tbody>
       </table>
 
-      <div className="ml-auto w-[43%] border-x border-b border-black text-[6.5pt] leading-tight">
+      <div className="ml-auto w-[43%] text-[6.5pt] leading-tight">
         <div className="px-2 py-1">
           <div className="flex justify-between"><strong>Technician Charges</strong><span>{formatMoney(quotation.technicianCharges)}</span></div>
           <div className="flex justify-between"><strong>Sub Total</strong><span>{formatMoney(Number(quotation.subtotal) + Number(quotation.technicianCharges))}</span></div>
@@ -219,12 +219,12 @@ export default function QuotationPrint({ quotation, preview = false }) {
           <div className="flex justify-between"><strong>Roundup</strong><span>{formatMoney(quotation.roundOff)}</span></div>
           <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[7pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
         </div>
-        <div className="border-t border-black px-2 py-0.5 text-right text-[5.5pt] italic">
-          E &amp; OE
-        </div>
+      </div>
+      <div className="ml-auto w-[43%] px-2 py-0.5 text-right text-[5.5pt] italic">
+        E &amp; OE
       </div>
 
-      <div className="w-full border-x border-b-2 border-black py-1 text-center text-[6.5pt] font-bold">
+      <div className="w-full border-x border-t border-black py-1 text-center text-[6.5pt] font-bold">
         Amount in words: {quotation.amountInWords || "—"}
       </div>
 
@@ -264,7 +264,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
                 {index === 0 ? (
                   <th
                     rowSpan={4}
-                    className="w-[20%] border-r border-black px-1 text-left align-middle"
+                    className="w-[27%] whitespace-nowrap border-r border-black px-1 text-left align-middle"
                   >
                     Bank Details:
                   </th>

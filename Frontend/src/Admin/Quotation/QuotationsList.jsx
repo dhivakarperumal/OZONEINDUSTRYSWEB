@@ -211,11 +211,11 @@ export default function QuotationsList() {
   return (
     <>
       <style>{`
-        @page { size: A4; margin: 10mm; }
+        @page { size: A4; margin: 0; }
         @media print {
           body * { visibility: hidden !important; }
           .quotation-print, .quotation-print * { visibility: visible !important; }
-          .quotation-print { display: block !important; position: absolute; inset: 0; width: 100%; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+          .quotation-print { display: block !important; position: absolute; top: 5mm; right: 5mm; bottom: auto; left: 5mm; width: auto; max-width: none !important; margin: 0 !important; padding: 0 !important; }
         }
       `}</style>
 
