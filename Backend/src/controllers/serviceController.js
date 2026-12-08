@@ -1,6 +1,6 @@
 import {
   createService as insertService,
-  deactivateService as deactivateServiceRecord,
+  deleteService as deleteServiceRecord,
   getService as findService,
   listPublicServices as findPublicServices,
   listServices as findServices,
@@ -149,7 +149,7 @@ export async function deleteService(request, response) {
   const id = parseRowId(request.params.id);
   if (!id) return response.status(400).json({ message: "Service ID is invalid." });
 
-  const service = await deactivateServiceRecord(request.auth.userId, id);
-  if (!service) return response.status(404).json({ message: "Service not found." });
-  return response.json({ service });
+  const deleted = await deleteServiceRecord(request.auth.userId, id);
+  if (!deleted) return response.status(404).json({ message: "Service not found." });
+  return response.json({ message: "Service deleted." });
 }

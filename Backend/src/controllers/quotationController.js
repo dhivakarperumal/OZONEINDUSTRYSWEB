@@ -121,7 +121,6 @@ function validateQuotation(body, profile) {
         customerGstNo.error,
     };
   }
-  if (!customerName.value) return { error: "Customer name is required." };
   if (customerEmail.value && !emailPattern.test(customerEmail.value)) {
     return { error: "Customer email address is invalid." };
   }
@@ -277,10 +276,17 @@ export async function listSavedQuotationsHandler(request, response) {
 export async function updateSavedQuotationStatusHandler(request, response) {
   const id = parseId(request.params.id);
   if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  const body = request.body;
+  const allowedFields = new Set(["status", "cancellationReason"]);
   if (
-    !isObject(request.body) ||
-    Object.keys(request.body).length !== 1 ||
-    !savedQuotationStatuses.has(request.body.status)
+    !isObject(body) ||
+    Object.keys(body).some((field) => !allowedFields.has(field)) ||
+    !savedQuotationStatuses.has(body.status) ||
+    (body.cancellationReason !== undefined &&
+      (typeof body.cancellationReason !== "string" ||
+        body.cancellationReason.length > 1000)) ||
+    (body.status === "Cancelled" &&
+      !body.cancellationReason?.trim())
   ) {
     return response.status(400).json({ message: "Quotation status is invalid." });
   }
@@ -288,7 +294,8 @@ export async function updateSavedQuotationStatusHandler(request, response) {
   const quotation = await changeSavedQuotationStatus(
     request.auth.userId,
     id,
-    request.body.status,
+    body.status,
+    body.cancellationReason?.trim() || "",
   );
   if (!quotation) return response.status(404).json({ message: "Quotation not found." });
   return response.json({ quotation });

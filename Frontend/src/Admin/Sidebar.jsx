@@ -89,7 +89,7 @@ const navSections = [
         children: [
           { path: "/admin/marketing/banners", label: "Banners", icon: Images },
           { path: "/admin/marketing/videos", label: "Videos", icon: Video },
-          { path: "/admin/marketing/quotations", label: "Previous Quotations", icon: FileText },
+          { path: "/admin/marketing/quotations", label: "Quotations PDF Preview", icon: FileText },
           { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },

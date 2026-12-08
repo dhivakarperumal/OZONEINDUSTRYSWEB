@@ -50,7 +50,7 @@ function initialQuotation(profile) {
     technicianCharges: "0",
     cgstRate: String(profile?.cgstRate ?? 9),
     sgstRate: String(profile?.sgstRate ?? 9),
-    items: [emptyItem(), emptyItem()],
+    items: [emptyItem(), emptyItem(), emptyItem()],
   };
 }
 
@@ -79,10 +79,15 @@ function getQuotationTotals(form) {
     const heightCm = Number(item.heightCm) || 0;
     const quantity = Number(item.quantity) || 0;
     const rate = Number(item.rate) || 0;
+    const hasDimensions = widthCm > 0 && heightCm > 0;
     const exactSquareFeet = (widthCm * heightCm) / 929.0304;
     return {
-      squareFeet: roundMoney(exactSquareFeet),
-      totalSquareFeet: roundMoney(exactSquareFeet * quantity),
+      widthFt: widthCm > 0 ? roundMoney(widthCm / 30.48) : null,
+      heightFt: heightCm > 0 ? roundMoney(heightCm / 30.48) : null,
+      squareFeet: hasDimensions ? roundMoney(exactSquareFeet) : null,
+      totalSquareFeet: hasDimensions
+        ? roundMoney(exactSquareFeet * quantity)
+        : null,
       amount: roundMoney(exactSquareFeet * quantity * rate),
     };
   });
@@ -119,6 +124,23 @@ function formatDate(value) {
   return Number.isNaN(date.getTime())
     ? value
     : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
+}
+
+function CalculatedField({ label, value, highlight = false }) {
+  return (
+    <div className="min-w-0">
+      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {label}
+      </span>
+      <output
+        className={`mt-1 block truncate text-xs font-extrabold tabular-nums ${
+          highlight ? "text-[#059669]" : "text-[#081A59]"
+        }`}
+      >
+        {value}
+      </output>
+    </div>
+  );
 }
 
 function TextField({
@@ -968,16 +990,18 @@ export default function BusinessDocuments({ startInCreate = false }) {
                     <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
                     <span>Refresh</span>
                   </button>
-                  {!isPreviousQuotations && (
-                    <button
-                      type="button"
-                      onClick={openCreateView}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={2.5} />
-                      <span>Create {isReceipt ? "Receipt" : "Quotation"}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={openCreateView}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.5} />
+                    <span>
+                      {isPreviousQuotations
+                        ? "New Quotation"
+                        : `Create ${isReceipt ? "Receipt" : "Quotation"}`}
+                    </span>
+                  </button>
                 </>
               )}
             </div>
@@ -1083,50 +1107,52 @@ export default function BusinessDocuments({ startInCreate = false }) {
               </section>
             ) : (
               <>
-                <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-                  <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
-                      <UserRound className="h-4 w-4" />
-                    </span>
-                    Consignee / Customer
-                  </h2>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <TextField label="Quotation date" name="issueDate" type="date" value={quotationForm.issueDate} onChange={handleQuotationChange} required />
-                    <TextField label="Valid for (days)" name="validDays" type="number" min="1" step="1" value={quotationForm.validDays} onChange={handleQuotationChange} required />
-                    <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} />
-                    <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} />
-                    {customerLookup.mobile === quotationForm.customerMobile.trim() &&
-                      customerLookup.status !== "idle" && (
-                        <p
-                          aria-live="polite"
-                          className={`self-end pb-2 text-xs font-semibold ${
-                            customerLookup.status === "error"
-                              ? "text-rose-600"
-                              : customerLookup.status === "found"
-                                ? "text-emerald-700"
-                                : "text-slate-500"
-                          }`}
-                        >
-                          {customerLookup.status === "loading"
-                            ? "Looking up saved customer..."
-                            : customerLookup.message}
-                        </p>
-                      )}
-                    <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} />
-                    <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} />
-                    <label className="block sm:col-span-2 lg:col-span-3">
-                      <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
-                      <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
-                    </label>
-                  </div>
-                </section>
+                {!isPreviousQuotations && (
+                  <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
+                        <UserRound className="h-4 w-4" />
+                      </span>
+                      Consignee / Customer
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      <TextField label="Quotation date" name="issueDate" type="date" value={quotationForm.issueDate} onChange={handleQuotationChange} required />
+                      <TextField label="Valid for (days)" name="validDays" type="number" min="1" step="1" value={quotationForm.validDays} onChange={handleQuotationChange} required />
+                      <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} />
+                      <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} />
+                      {customerLookup.mobile === quotationForm.customerMobile.trim() &&
+                        customerLookup.status !== "idle" && (
+                          <p
+                            aria-live="polite"
+                            className={`self-end pb-2 text-xs font-semibold ${
+                              customerLookup.status === "error"
+                                ? "text-rose-600"
+                                : customerLookup.status === "found"
+                                  ? "text-emerald-700"
+                                  : "text-slate-500"
+                            }`}
+                          >
+                            {customerLookup.status === "loading"
+                              ? "Looking up saved customer..."
+                              : customerLookup.message}
+                          </p>
+                        )}
+                      <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} />
+                      <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} />
+                      <label className="block sm:col-span-2 lg:col-span-3">
+                        <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
+                        <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10" />
+                      </label>
+                    </div>
+                  </section>
+                )}
 
                 <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-base font-extrabold text-[#081A59]">Quotation Line Items</h2>
                       <p className="mt-1 text-xs text-slate-500">
-                        Square feet are calculated from centimetres; totals and GST are calculated on the server when saved.
+                        Feet, area, and line amounts update as you enter dimensions, quantity, and rate.
                       </p>
                     </div>
                     <button
@@ -1138,27 +1164,53 @@ export default function BusinessDocuments({ startInCreate = false }) {
                     </button>
                   </div>
                   <div className="space-y-3">
-                    {quotationForm.items.map((item, index) => (
-                      <div key={index} className="grid gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 sm:grid-cols-2 lg:grid-cols-7">
-                        <TextField label="System type" name="systemType" value={item.systemType} onChange={(event) => handleItemChange(index, event)} required maxLength={255} wide />
-                        <TextField label="Width (cm)" name="widthCm" type="number" min="0.01" step="0.01" value={item.widthCm} onChange={(event) => handleItemChange(index, event)} required />
-                        <TextField label="Height (cm)" name="heightCm" type="number" min="0.01" step="0.01" value={item.heightCm} onChange={(event) => handleItemChange(index, event)} required />
-                        <TextField label="Quantity" name="quantity" type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => handleItemChange(index, event)} required />
-                        <TextField label="Rate / sq.ft (₹)" name="rate" type="number" min="0" step="0.01" value={item.rate} onChange={(event) => handleItemChange(index, event)} required />
-                        <TextField label="Remark / room" name="remark" value={item.remark} onChange={(event) => handleItemChange(index, event)} maxLength={500} />
-                        <div className="flex items-end">
-                          <button
-                            type="button"
-                            onClick={() => removeItem(index)}
-                            disabled={quotationForm.items.length === 1}
-                            aria-label={`Remove item ${index + 1}`}
-                            className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                    {quotationForm.items.map((item, index) => {
+                      const lineTotals = quotationTotals.items[index];
+                      return (
+                        <div key={index} className="grid gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 sm:grid-cols-2 lg:grid-cols-8">
+                          <TextField label="System type" name="systemType" value={item.systemType} onChange={(event) => handleItemChange(index, event)} required maxLength={255} wide />
+                          <TextField label="Width (cm)" name="widthCm" type="number" min="0.01" step="0.01" value={item.widthCm} onChange={(event) => handleItemChange(index, event)} required />
+                          <TextField label="Height (cm)" name="heightCm" type="number" min="0.01" step="0.01" value={item.heightCm} onChange={(event) => handleItemChange(index, event)} required />
+                          <TextField label="Quantity" name="quantity" type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => handleItemChange(index, event)} required />
+                          <TextField label="Rate / sq.ft (₹)" name="rate" type="number" min="0" step="0.01" value={item.rate} onChange={(event) => handleItemChange(index, event)} required />
+                          <TextField label="Remark / room" name="remark" value={item.remark} onChange={(event) => handleItemChange(index, event)} maxLength={500} />
+                          <div className="flex items-end">
+                            <button
+                              type="button"
+                              onClick={() => removeItem(index)}
+                              disabled={quotationForm.items.length === 1}
+                              aria-label={`Remove item ${index + 1}`}
+                              className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 sm:col-span-2 sm:grid-cols-5 lg:col-span-8">
+                            <CalculatedField
+                              label="Width (ft)"
+                              value={lineTotals.widthFt?.toFixed(2) ?? "—"}
+                            />
+                            <CalculatedField
+                              label="Height (ft)"
+                              value={lineTotals.heightFt?.toFixed(2) ?? "—"}
+                            />
+                            <CalculatedField
+                              label="Sq.ft"
+                              value={lineTotals.squareFeet?.toFixed(2) ?? "—"}
+                            />
+                            <CalculatedField
+                              label="Total sq.ft"
+                              value={lineTotals.totalSquareFeet?.toFixed(2) ?? "—"}
+                            />
+                            <CalculatedField
+                              label="Amount"
+                              value={formatMoney(lineTotals.amount)}
+                              highlight
+                            />
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
 
@@ -1214,54 +1266,55 @@ export default function BusinessDocuments({ startInCreate = false }) {
           </form>
         ) : (
           <>
-            {/* Rich Gradient Summary Cards */}
-            <section
-              aria-label="Document summary"
-              className="grid grid-cols-1 gap-4 sm:grid-cols-3"
-            >
-              {summaryCards.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <button
-                    key={card.label}
-                    type="button"
-                    onClick={card.onClick}
-                    className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                      card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
-                    />
-                    <Icon
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
-                    />
+            {!isPreviousQuotations && (
+              <section
+                aria-label="Document summary"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+              >
+                {summaryCards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <button
+                      key={card.label}
+                      type="button"
+                      onClick={card.onClick}
+                      className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                        card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+                      />
+                      <Icon
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
+                      />
 
-                    <div className="flex w-full items-center justify-between gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
-                        <Icon className="h-5 w-5" />
+                      <div className="flex w-full items-center justify-between gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                          <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+                          {card.badge}
+                        </span>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
-                        <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
-                        {card.badge}
-                      </span>
-                    </div>
 
-                    <div className="mt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
-                        {card.label}
-                      </p>
-                      <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
-                        {card.value}
-                      </p>
-                      <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </section>
+                      <div className="mt-4">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
+                          {card.label}
+                        </p>
+                        <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+                          {card.value}
+                        </p>
+                        <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </section>
+            )}
 
             {/* Standalone Filter & Search Bar */}
             <section
@@ -1381,16 +1434,16 @@ export default function BusinessDocuments({ startInCreate = false }) {
                   >
                     Reset filters
                   </button>
-                ) : !isPreviousQuotations ? (
+                ) : (
                   <button
                     type="button"
                     onClick={openCreateView}
                     className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-sm transition hover:bg-[#34D399]"
                   >
                     <Plus className="h-4 w-4" />
-                    Create the First One
+                    {isPreviousQuotations ? "New Quotation" : "Create the First One"}
                   </button>
-                ) : null}
+                )}
               </section>
             ) : viewMode === "grid" ? (
               <section

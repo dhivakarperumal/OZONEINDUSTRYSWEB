@@ -165,12 +165,42 @@ export async function updateGallery(userId, rowId, fields) {
   return findGallery(userId, rowId);
 }
 
-export async function deactivateGallery(userId, rowId) {
-  await database.execute(
-    `UPDATE gallery
-     SET status = 'Inactive', updated_by = ?, updated_at = CURRENT_TIMESTAMP(3)
-     WHERE id = ? AND user_id = ?`,
-    [userId, rowId, userId],
-  );
-  return findGallery(userId, rowId);
+export async function deleteGallery(userId, rowId) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [rows] = await connection.execute(
+      `SELECT ${galleryFields} FROM gallery
+       WHERE id = ? AND user_id = ? LIMIT 1 FOR UPDATE`,
+      [rowId, userId],
+    );
+    const gallery = normalizeGallery(rows[0]);
+    if (!gallery) {
+      await connection.commit();
+      transactionStarted = false;
+      return null;
+    }
+
+    const [result] = await connection.execute(
+      "DELETE FROM gallery WHERE id = ? AND user_id = ?",
+      [rowId, userId],
+    );
+    if (!result.affectedRows) {
+      await connection.rollback();
+      transactionStarted = false;
+      return null;
+    }
+
+    await connection.commit();
+    transactionStarted = false;
+    return gallery;
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }

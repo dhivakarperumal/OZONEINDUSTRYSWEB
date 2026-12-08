@@ -133,12 +133,10 @@ export async function updateService(userId, serviceRowId, fields) {
   return findService(userId, serviceRowId);
 }
 
-export async function deactivateService(userId, serviceRowId) {
-  await database.execute(
-    `UPDATE services
-     SET status = 'Inactive', updated_by = ?, updated_at = CURRENT_TIMESTAMP(3)
-     WHERE id = ? AND user_id = ?`,
-    [userId, serviceRowId, userId],
+export async function deleteService(userId, serviceRowId) {
+  const [result] = await database.execute(
+    "DELETE FROM services WHERE id = ? AND user_id = ?",
+    [serviceRowId, userId],
   );
-  return findService(userId, serviceRowId);
+  return result.affectedRows > 0;
 }

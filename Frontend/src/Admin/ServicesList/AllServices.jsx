@@ -84,15 +84,15 @@ function AllServices() {
     }
   };
 
-  const deactivateService = async (service) => {
+  const deleteService = async (service) => {
     const confirmed = window.confirm(
-      `Deactivate "${service.title}" (${service.serviceId})? It will remain in the service history.`,
+      `Permanently delete "${service.title}" (${service.serviceId})? This cannot be undone.`,
     );
     if (!confirmed) return;
 
     try {
       await api.delete(`/api/admin/services/${service.id}`);
-      toast.success("Service deactivated.");
+      toast.success("Service deleted.");
       await loadServices();
     } catch (requestError) {
       toast.error(requestError.message);
@@ -481,10 +481,10 @@ function AllServices() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deactivateService(service)}
-                        disabled={!isActive}
-                        title={isActive ? "Deactivate service" : "Already inactive"}
-                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
+                        onClick={() => deleteService(service)}
+                        aria-label={`Delete ${service.title}`}
+                        title="Delete permanently"
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -602,11 +602,10 @@ function AllServices() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => deactivateService(service)}
-                            disabled={!isActive}
-                            aria-label={`Deactivate ${service.title}`}
-                            title={isActive ? "Deactivate service" : "Already inactive"}
-                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
+                            onClick={() => deleteService(service)}
+                            aria-label={`Delete ${service.title}`}
+                            title="Delete permanently"
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

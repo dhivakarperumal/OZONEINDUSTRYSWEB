@@ -21,6 +21,7 @@ function mapQuotation(row) {
         : String(row.issueDate).slice(0, 10),
     customerName: row.customerName,
     status: row.status || "Pending",
+    cancellationReason: row.cancellationReason || "",
     createdAt: row.createdAt,
   };
 }
@@ -31,6 +32,7 @@ export async function listSavedQuotations(userId) {
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
             status,
+            cancellation_reason AS cancellationReason,
             quotation_data AS quotationData, created_at AS createdAt
      FROM saved_quotations
      WHERE user_id = ?
@@ -46,6 +48,7 @@ export async function getSavedQuotation(userId, id) {
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
             status,
+            cancellation_reason AS cancellationReason,
             quotation_data AS quotationData, created_at AS createdAt
      FROM saved_quotations
      WHERE id = ? AND user_id = ?
@@ -104,6 +107,7 @@ export async function createSavedQuotation(
               DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
               customer_name AS customerName,
               status,
+              cancellation_reason AS cancellationReason,
               quotation_data AS quotationData, created_at AS createdAt
        FROM saved_quotations
        WHERE id = ? AND user_id = ?
@@ -190,10 +194,17 @@ export async function deleteSavedQuotation(userId, id) {
   return result.affectedRows > 0;
 }
 
-export async function updateSavedQuotationStatus(userId, id, status) {
+export async function updateSavedQuotationStatus(
+  userId,
+  id,
+  status,
+  cancellationReason = "",
+) {
   await database.execute(
-    "UPDATE saved_quotations SET status = ? WHERE id = ? AND user_id = ?",
-    [status, id, userId],
+    `UPDATE saved_quotations
+     SET status = ?, cancellation_reason = ?
+     WHERE id = ? AND user_id = ?`,
+    [status, status === "Cancelled" ? cancellationReason : null, id, userId],
   );
   return getSavedQuotation(userId, id);
 }

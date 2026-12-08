@@ -94,6 +94,9 @@ export default function QuotationsList() {
   const [viewingQuotation, setViewingQuotation] = useState(null);
   const [printQuotation, setPrintQuotation] = useState(null);
   const [updatingStatusIds, setUpdatingStatusIds] = useState(() => new Set());
+  const [cancellationTarget, setCancellationTarget] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const [cancellationError, setCancellationError] = useState("");
 
   const changeStatusFilter = useCallback((status) => {
     setSearchParams((current) => {
@@ -264,18 +267,23 @@ export default function QuotationsList() {
     }
   };
 
-  const handleStatusChange = async (quotation, status) => {
+  const updateQuotationStatus = async (quotation, status, reason = "") => {
     if (!quotationStatuses.includes(status) || status === (quotation.status || "Pending")) {
-      return;
+      return false;
     }
 
     setUpdatingStatusIds((current) => new Set(current).add(quotation.id));
     try {
       const { data } = await api.patch(
         `/api/admin/saved-quotations/${quotation.id}/status`,
-        { status },
+        { status, cancellationReason: reason },
       );
-      if (data?.quotation?.id !== quotation.id || data.quotation.status !== status) {
+      if (
+        data?.quotation?.id !== quotation.id ||
+        data.quotation.status !== status ||
+        (status === "Cancelled" &&
+          data.quotation.cancellationReason !== reason)
+      ) {
         throw new Error("The updated quotation status response was invalid.");
       }
 
@@ -286,14 +294,47 @@ export default function QuotationsList() {
         current?.id === quotation.id ? data.quotation : current,
       );
       toast.success(`${quotation.quoteNumber} marked ${status.toLowerCase()}.`);
+      return true;
     } catch (requestError) {
       toast.error(requestError.message || "Could not update quotation status.");
+      return false;
     } finally {
       setUpdatingStatusIds((current) => {
         const next = new Set(current);
         next.delete(quotation.id);
         return next;
       });
+    }
+  };
+
+  const handleStatusChange = (quotation, status) => {
+    if (status === "Cancelled" && status !== (quotation.status || "Pending")) {
+      setCancellationTarget(quotation);
+      setCancellationReason(quotation.cancellationReason || "");
+      setCancellationError("");
+      return;
+    }
+    void updateQuotationStatus(quotation, status);
+  };
+
+  const confirmCancellation = async (event) => {
+    event.preventDefault();
+    const reason = cancellationReason.trim();
+    if (!reason) {
+      setCancellationError("Enter a reason for cancelling this quotation.");
+      return;
+    }
+    if (!cancellationTarget) return;
+
+    const updated = await updateQuotationStatus(
+      cancellationTarget,
+      "Cancelled",
+      reason,
+    );
+    if (updated) {
+      setCancellationTarget(null);
+      setCancellationReason("");
+      setCancellationError("");
     }
   };
 
@@ -702,6 +743,11 @@ export default function QuotationsList() {
                         disabled={updatingStatusIds.has(quotation.id)}
                       />
                     </div>
+                    {quotation.status === "Cancelled" && quotation.cancellationReason && (
+                      <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                        <span className="font-bold">Reason:</span> {quotation.cancellationReason}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
@@ -801,12 +847,20 @@ export default function QuotationsList() {
                       <td className="whitespace-nowrap px-4 py-4 text-right font-extrabold text-[#081A59] tabular-nums">
                         {formatMoney(quotation.totalAmount)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <StatusControl
-                          quotation={quotation}
-                          onChange={handleStatusChange}
-                          disabled={updatingStatusIds.has(quotation.id)}
-                        />
+                      <td className="px-4 py-4">
+                        <div className="space-y-1.5">
+                          <StatusControl
+                            quotation={quotation}
+                            onChange={handleStatusChange}
+                            disabled={updatingStatusIds.has(quotation.id)}
+                          />
+                          {quotation.status === "Cancelled" && quotation.cancellationReason && (
+                            <p className="max-w-56 whitespace-normal text-xs text-rose-700">
+                              <span className="font-bold">Reason:</span>{" "}
+                              {quotation.cancellationReason}
+                            </p>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -916,6 +970,12 @@ export default function QuotationsList() {
                     onChange={handleStatusChange}
                     disabled={updatingStatusIds.has(viewingQuotation.id)}
                   />
+                  {viewingQuotation.status === "Cancelled" && viewingQuotation.cancellationReason && (
+                    <p className="mt-2 text-xs text-rose-700">
+                      <span className="font-bold">Cancellation reason:</span>{" "}
+                      {viewingQuotation.cancellationReason}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -1049,6 +1109,93 @@ export default function QuotationsList() {
                 Print Quotation
               </button>
             </footer>
+          </section>
+        </div>
+      )}
+
+      {cancellationTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm print:hidden"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setCancellationTarget(null);
+              setCancellationReason("");
+              setCancellationError("");
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancellation-dialog-title"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header className="flex items-center gap-3 bg-gradient-to-r from-[#881337] via-[#BE123C] to-[#E11D48] px-5 py-4 text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+                <ShieldAlert className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 id="cancellation-dialog-title" className="font-extrabold">
+                  Cancel quotation
+                </h2>
+                <p className="mt-0.5 text-xs text-rose-100">
+                  {cancellationTarget.quoteNumber}
+                </p>
+              </div>
+            </header>
+            <form onSubmit={confirmCancellation} className="space-y-4 p-5">
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-bold text-slate-700">
+                  Cancellation reason <span className="text-rose-600">*</span>
+                </span>
+                <textarea
+                  autoFocus
+                  value={cancellationReason}
+                  onChange={(event) => {
+                    setCancellationReason(event.target.value);
+                    setCancellationError("");
+                  }}
+                  maxLength={1000}
+                  rows={4}
+                  required
+                  placeholder="Enter why this quotation is being cancelled..."
+                  aria-invalid={Boolean(cancellationError)}
+                  aria-describedby={cancellationError ? "cancellation-reason-error" : undefined}
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:bg-white focus:ring-4 focus:ring-rose-500/10"
+                />
+                <span className="mt-1 block text-right text-[11px] text-slate-400">
+                  {cancellationReason.length}/1000
+                </span>
+              </label>
+              {cancellationError && (
+                <p id="cancellation-reason-error" role="alert" className="text-xs font-semibold text-rose-600">
+                  {cancellationError}
+                </p>
+              )}
+              <footer className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCancellationTarget(null);
+                    setCancellationReason("");
+                    setCancellationError("");
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Keep quotation
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingStatusIds.has(cancellationTarget.id)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {updatingStatusIds.has(cancellationTarget.id) && (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                  )}
+                  Confirm cancellation
+                </button>
+              </footer>
+            </form>
           </section>
         </div>
       )}

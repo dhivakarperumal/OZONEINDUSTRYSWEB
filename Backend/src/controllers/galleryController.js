@@ -1,6 +1,6 @@
 import {
   createGallery as insertGallery,
-  deactivateGallery as deactivateGalleryRecord,
+  deleteGallery as deleteGalleryRecord,
   getGallery as findGallery,
   listPublicGallery as findPublicGallery,
   listGallery as findGalleryItems,
@@ -249,7 +249,8 @@ export async function deleteGallery(request, response) {
   const id = parseRowId(request.params.id);
   if (!id) return response.status(400).json({ message: "Gallery ID is invalid." });
 
-  const gallery = await deactivateGalleryRecord(request.auth.userId, id);
+  const gallery = await deleteGalleryRecord(request.auth.userId, id);
   if (!gallery) return response.status(404).json({ message: "Gallery image not found." });
-  return response.json({ gallery });
+  await removeGalleryImage(gallery.image);
+  return response.json({ message: "Gallery image deleted.", galleryId: gallery.galleryId });
 }

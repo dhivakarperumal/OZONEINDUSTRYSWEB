@@ -15,6 +15,10 @@ const quotationStatusMigrationUrl = new URL(
   "../database/migrations/014_add_saved_quotation_status.sql",
   import.meta.url,
 );
+const cancellationReasonMigrationUrl = new URL(
+  "../database/migrations/015_add_saved_quotation_cancellation_reason.sql",
+  import.meta.url,
+);
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
@@ -45,6 +49,12 @@ try {
   );
   if (quotationStatusColumn.length === 0) {
     await database.query(await readFile(quotationStatusMigrationUrl, "utf8"));
+  }
+  const [cancellationReasonColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'cancellation_reason'",
+  );
+  if (cancellationReasonColumn.length === 0) {
+    await database.query(await readFile(cancellationReasonMigrationUrl, "utf8"));
   }
   console.log("Business document and saved quotation tables are ready.");
 } finally {

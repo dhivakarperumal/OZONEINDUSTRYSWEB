@@ -210,15 +210,15 @@ function Gallery() {
     }
   };
 
-  const deactivateGalleryItem = async (item) => {
+  const deleteGalleryItem = async (item) => {
     const confirmed = window.confirm(
-      `Deactivate "${item.title}" (${item.galleryId})? The image file will be retained.`,
+      `Permanently delete "${item.title}" (${item.galleryId}) and its image? This cannot be undone.`,
     );
     if (!confirmed) return;
 
     try {
       await api.delete(`/api/admin/gallery/${item.id}`);
-      toast.success("Gallery image deactivated.");
+      toast.success("Gallery image deleted.");
       await loadGallery();
     } catch (requestError) {
       toast.error(requestError.message);
@@ -654,11 +654,10 @@ function Gallery() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => deactivateGalleryItem(item)}
-                            disabled={!isActive}
-                            aria-label={`Deactivate ${item.title}`}
-                            title={isActive ? "Deactivate image" : "Already inactive"}
-                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
+                            onClick={() => deleteGalleryItem(item)}
+                            aria-label={`Delete ${item.title}`}
+                            title="Delete permanently"
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -764,11 +763,10 @@ function Gallery() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => deactivateGalleryItem(item)}
-                      disabled={!isActive}
-                      aria-label={`Deactivate ${item.title}`}
-                      title={isActive ? "Deactivate image" : "Already inactive"}
-                      className="ml-auto rounded-lg border border-white/20 bg-white/10 p-1.5 text-white/90 transition hover:border-rose-400 hover:bg-rose-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                      onClick={() => deleteGalleryItem(item)}
+                      aria-label={`Delete ${item.title}`}
+                      title="Delete permanently"
+                      className="ml-auto rounded-lg border border-white/20 bg-white/10 p-1.5 text-white/90 transition hover:border-rose-400 hover:bg-rose-500 hover:text-white"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
