@@ -144,7 +144,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
         </div>
       </section>
 
-      <div className="border-x border-b border-black px-1 py-1 text-[7.5pt] font-semibold">
+      <div className="border-x border-black px-1 py-1 text-[7.5pt] font-semibold">
         Terms of Delivery: Please supply the following materials as per the terms and conditions mentioned below and on reverse.
       </div>
 
@@ -170,7 +170,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
               "Amount",
               "Remark",
             ].map((heading, index) => (
-              <th key={index} className="border-x border-b border-t-0 border-black px-0.5 py-1 text-center align-middle">
+              <th key={index} className="border border-black px-0.5 py-1 text-center align-middle">
                 {heading}
               </th>
             ))}
