@@ -272,17 +272,6 @@ function Products() {
         })}
       </section>
 
-      <section
-        aria-label="Filter products by date"
-        className="mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
-      >
-        <DateFilter
-          key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
-          value={dateRange}
-          onChange={setDateRange}
-        />
-      </section>
-
       {/* Standalone Filter & Search Bar */}
       <section
         aria-label="Search and filter products"
@@ -312,6 +301,13 @@ function Products() {
 
         {/* Right: Category, Status, Badge & View Switch */}
         <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <DateFilter
+            key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
+            value={dateRange}
+            onChange={setDateRange}
+            className="min-w-[190px] xl:max-w-[320px]"
+          />
+
           {hasFilters && (
             <button
               type="button"

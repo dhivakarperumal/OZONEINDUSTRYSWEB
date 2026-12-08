@@ -975,6 +975,16 @@ export default function CustomerManagement() {
 
         {/* Right: Status Select, Reset & View Switch */}
         <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <DateFilter
+            key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
+            value={dateRange}
+            onChange={(nextRange) => {
+              setDateRange(nextRange);
+              setPage(1);
+            }}
+            className="min-w-[190px] sm:max-w-[320px]"
+          />
+
           {hasFilters && (
             <button
               type="button"
@@ -1034,20 +1044,6 @@ export default function CustomerManagement() {
             </button>
           </div>
         </div>
-      </section>
-
-      <section
-        aria-label="Filter customers by date"
-        className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
-      >
-        <DateFilter
-          key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
-          value={dateRange}
-          onChange={(nextRange) => {
-            setDateRange(nextRange);
-            setPage(1);
-          }}
-        />
       </section>
 
       {/* Content */}
