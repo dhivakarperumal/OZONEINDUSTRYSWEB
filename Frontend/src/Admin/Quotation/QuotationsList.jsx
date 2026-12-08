@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
+  ArrowRightLeft,
+  CheckCircle2,
   ChevronDown,
   Eye,
   FileText,
-  IndianRupee,
   LayoutGrid,
   List,
   LoaderCircle,
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Trash2,
   X,
+  XCircle,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../api";
@@ -152,16 +154,20 @@ export default function QuotationsList() {
   }, [loadQuotations]);
 
   const currentMonthPrefix = useMemo(() => new Date().toISOString().slice(0, 7), []);
+  const todayDateKey = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
 
-  const filteredQuotations = useMemo(() => {
+  const searchAndPeriodQuotations = useMemo(() => {
     const query = search.trim().toLowerCase();
     return quotations.filter((quotation) => {
       const matchesPeriod =
         periodFilter === "All" ||
         (periodFilter === "ThisMonth" &&
-          String(quotation.issueDate || "").startsWith(currentMonthPrefix));
-      const matchesStatus =
-        statusFilter === "All" || (quotation.status || "Pending") === statusFilter;
+          String(quotation.issueDate || "").startsWith(currentMonthPrefix)) ||
+        (periodFilter === "Today" &&
+          String(quotation.issueDate || "").startsWith(todayDateKey));
       const matchesQuery =
         !query ||
         [
@@ -170,35 +176,66 @@ export default function QuotationsList() {
           quotation.customerMobile,
           quotation.customerEmail,
         ].some((value) => String(value || "").toLowerCase().includes(query));
-      return matchesPeriod && matchesStatus && matchesQuery;
+      return matchesPeriod && matchesQuery;
     });
-  }, [currentMonthPrefix, periodFilter, quotations, search, statusFilter]);
+  }, [currentMonthPrefix, periodFilter, quotations, search, todayDateKey]);
+
+  const filteredQuotations = useMemo(
+    () =>
+      searchAndPeriodQuotations.filter(
+        (quotation) =>
+          statusFilter === "All" || (quotation.status || "Pending") === statusFilter,
+      ),
+    [searchAndPeriodQuotations, statusFilter],
+  );
 
   const statusCounts = useMemo(() => {
     const counts = Object.fromEntries(quotationStatusFilters.map((status) => [status, 0]));
-    counts.All = quotations.length;
-    for (const quotation of quotations) {
+    counts.All = searchAndPeriodQuotations.length;
+    for (const quotation of searchAndPeriodQuotations) {
       const status = quotation.status || "Pending";
       if (Object.hasOwn(counts, status)) counts[status] += 1;
     }
     return counts;
-  }, [quotations]);
+  }, [searchAndPeriodQuotations]);
 
-  const totalValue = useMemo(
+  const statusAmounts = useMemo(() => {
+    const amounts = Object.fromEntries(
+      quotationStatusFilters.map((status) => [status, 0]),
+    );
+    for (const quotation of searchAndPeriodQuotations) {
+      const status = quotation.status || "Pending";
+      const amount = Number(quotation.totalAmount) || 0;
+      amounts.All += amount;
+      if (Object.hasOwn(amounts, status)) amounts[status] += amount;
+    }
+    return amounts;
+  }, [searchAndPeriodQuotations]);
+
+  const todayQuotations = useMemo(
     () =>
-      filteredQuotations.reduce(
+      quotations.filter(
+        (quotation) =>
+          String(quotation.issueDate || "").startsWith(todayDateKey) &&
+          (!search.trim() ||
+            [
+              quotation.quoteNumber,
+              quotation.customerName,
+              quotation.customerMobile,
+              quotation.customerEmail,
+            ].some((value) =>
+              String(value || "").toLowerCase().includes(search.trim().toLowerCase()),
+            )),
+      ),
+    [quotations, search, todayDateKey],
+  );
+  const todayAmount = useMemo(
+    () =>
+      todayQuotations.reduce(
         (sum, quotation) => sum + (Number(quotation.totalAmount) || 0),
         0,
       ),
-    [filteredQuotations],
-  );
-
-  const thisMonthCount = useMemo(
-    () =>
-      filteredQuotations.filter((quotation) =>
-        String(quotation.issueDate || "").startsWith(currentMonthPrefix),
-      ).length,
-    [currentMonthPrefix, filteredQuotations],
+    [todayQuotations],
   );
 
   const hasFilters = Boolean(
@@ -262,42 +299,78 @@ export default function QuotationsList() {
 
   const summaryCards = [
     {
-      label: "Total Quotations",
-      value: quotations.length.toLocaleString(),
-      subtitle: `${filteredQuotations.length} matching current view`,
-      badge: "Records",
+      status: "All",
+      label: "All Quotations",
+      badge: "All statuses",
       icon: FileText,
       cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
       glowClass: "bg-[#38B6FF]/35",
       dotClass: "bg-[#38B6FF]",
-      onClick: () => setPeriodFilter("All"),
-      selected: periodFilter === "All",
     },
     {
-      label: "Combined Value",
-      value: formatMoney(totalValue),
-      subtitle: "Value in current view",
-      badge: "Total",
-      icon: IndianRupee,
-      cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
-      glowClass: "bg-emerald-200/30",
-      dotClass: "bg-[#6EE7B7]",
-      onClick: () => setPeriodFilter("All"),
-      selected: false,
+      status: "Today",
+      label: "Today",
+      badge: "Today",
+      icon: CalendarDays,
+      cardBg: "from-[#312E81] via-[#4F46E5] to-[#818CF8] border-indigo-300/30 shadow-indigo-950/20",
+      glowClass: "bg-indigo-200/30",
+      dotClass: "bg-indigo-200",
+      value: todayQuotations.length.toLocaleString("en-IN"),
+      subtitle: `${formatMoney(todayAmount)} total amount`,
+      onClick: () => {
+        setPeriodFilter("Today");
+        changeStatusFilter("All");
+      },
+      selected: periodFilter === "Today",
     },
     {
-      label: "This Month",
-      value: thisMonthCount.toLocaleString(),
-      subtitle: "Created in current month",
-      badge: "Recent",
+      status: "Pending",
+      label: "Pending",
+      badge: "Awaiting",
       icon: CalendarDays,
       cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
       glowClass: "bg-amber-200/30",
       dotClass: "bg-amber-200",
-      onClick: () => setPeriodFilter("ThisMonth"),
-      selected: periodFilter === "ThisMonth",
     },
-  ];
+    {
+      status: "Converted",
+      label: "Converted",
+      badge: "Converted",
+      icon: ArrowRightLeft,
+      cardBg: "from-[#0C4A6E] via-[#0369A1] to-[#38B6FF] border-sky-200/35 shadow-sky-950/20",
+      glowClass: "bg-white/25",
+      dotClass: "bg-sky-200",
+    },
+    {
+      status: "Completed",
+      label: "Completed",
+      badge: "Completed",
+      icon: CheckCircle2,
+      cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+      glowClass: "bg-emerald-200/30",
+      dotClass: "bg-[#6EE7B7]",
+    },
+    {
+      status: "Cancelled",
+      label: "Cancelled",
+      badge: "Cancelled",
+      icon: XCircle,
+      cardBg: "from-[#881337] via-[#BE123C] to-[#FB7185] border-rose-300/30 shadow-rose-950/20",
+      glowClass: "bg-rose-200/30",
+      dotClass: "bg-rose-200",
+    },
+  ].map((card) =>
+    card.status === "Today"
+      ? card
+      : {
+          ...card,
+          value: statusCounts[card.status].toLocaleString("en-IN"),
+          subtitle: `${formatMoney(statusAmounts[card.status])} total amount`,
+          onClick: () => changeStatusFilter(card.status),
+          selected: statusFilter === card.status,
+        },
+  );
+  const visibleSummaryCards = statusFilter === "All" ? summaryCards : [];
 
   return (
     <>
@@ -386,53 +459,55 @@ export default function QuotationsList() {
         </nav>
 
         {/* Rich Gradient Summary Cards */}
-        <section
-          aria-label="Quotation summary"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
-        >
-          {summaryCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.label}
-                type="button"
-                onClick={card.onClick}
-                className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                  card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
-                />
-                <Icon
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
-                />
+        {visibleSummaryCards.length > 0 && (
+          <section
+            aria-label="Quotation summary"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {visibleSummaryCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.label}
+                  type="button"
+                  onClick={card.onClick}
+                  className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                    card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+                  />
+                  <Icon
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
+                  />
 
-                <div className="flex w-full items-center justify-between gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
-                    <Icon className="h-5 w-5" />
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                      <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+                      {card.badge}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
-                    <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
-                    {card.badge}
-                  </span>
-                </div>
 
-                <div className="mt-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
-                    {card.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
-                    {card.value}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
-                </div>
-              </button>
-            );
-          })}
-        </section>
+                  <div className="mt-4">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
+                      {card.label}
+                    </p>
+                    <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+                      {card.value}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        )}
 
         {/* Standalone Filter & Search Bar */}
         <section
@@ -484,6 +559,7 @@ export default function QuotationsList() {
                 className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
               >
                 <option value="All">All Time</option>
+                <option value="Today">Today</option>
                 <option value="ThisMonth">This Month</option>
               </select>
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />

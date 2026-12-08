@@ -589,16 +589,16 @@ export default function NewQuotation() {
             {/* Consignee / Customer */}
             <section className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)] lg:col-span-8">
               <div>
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+                <div className="flex flex-col justify-between gap-3 border-b border-[#08C98B]/30 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:flex-row sm:items-center sm:px-6">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-200">
                       <UserRound className="h-5 w-5" />
                     </span>
                     <div>
-                      <h2 className="text-base font-extrabold text-[#081A59]">
+                      <h2 className="text-base font-extrabold text-white">
                         Consignee / Customer
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-blue-100/80">
                         Search existing records or enter new customer details
                       </p>
                     </div>
@@ -779,13 +779,13 @@ export default function NewQuotation() {
             {/* Quotation Image Card */}
             <section className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)] lg:col-span-4">
               <div>
-                <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7] ring-1 ring-sky-200/70">
+                <div className="flex items-center gap-3 border-b border-[#08C98B]/30 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-6">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-200">
                     <ImagePlus className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="text-base font-extrabold text-[#081A59]">Quotation Image</h2>
-                    <p className="text-xs text-slate-500">JPG, PNG or WebP · max 5 MB</p>
+                    <h2 className="text-base font-extrabold text-white">Quotation Image</h2>
+                    <p className="text-xs text-blue-100/80">JPG, PNG or WebP · max 5 MB</p>
                   </div>
                 </div>
 
@@ -867,21 +867,21 @@ export default function NewQuotation() {
 
           {/* Line Items */}
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#08C98B]/30 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-[#081A59] ring-1 ring-indigo-200/70">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-200">
                   <FileText className="h-5 w-5" />
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base font-extrabold text-[#081A59]">
+                    <h2 className="text-base font-extrabold text-white">
                       Quotation Line Items
                     </h2>
-                    <span className="rounded-full bg-[#081A59]/10 px-2.5 py-0.5 text-xs font-bold text-[#081A59] tabular-nums">
+                    <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white tabular-nums">
                       {quotationForm.items.length}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-blue-100/80">
                     Square feet are converted from centimetres automatically; final totals and GST are verified on save.
                   </p>
                 </div>
@@ -1025,13 +1025,13 @@ export default function NewQuotation() {
           {/* Charges, GST & Quotation Summary */}
           <section className="grid gap-6 lg:grid-cols-12">
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)] lg:col-span-7">
-              <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
+              <div className="flex items-center gap-3 border-b border-[#08C98B]/30 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-6">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-200">
                   <Percent className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="text-base font-extrabold text-[#081A59]">Charges &amp; GST</h2>
-                  <p className="text-xs text-slate-500">
+                  <h2 className="text-base font-extrabold text-white">Charges &amp; GST</h2>
+                  <p className="text-xs text-blue-100/80">
                     Technician charges and applicable GST percentages
                   </p>
                 </div>
