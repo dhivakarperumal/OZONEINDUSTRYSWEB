@@ -1,6 +1,6 @@
 import {
   createProduct as insertProduct,
-  deactivateProduct as deactivateProductRecord,
+  deleteProduct as deleteProductRecord,
   getProduct as findProduct,
   listProducts as findProducts,
   updateProduct as updateProductRecord,
@@ -442,7 +442,14 @@ export async function deleteProduct(request, response) {
   const id = parseRowId(request.params.id);
   if (!id) return response.status(400).json({ message: "Product ID is invalid." });
 
-  const product = await deactivateProductRecord(request.auth.userId, id);
+  const product = await deleteProductRecord(request.auth.userId, id);
   if (!product) return response.status(404).json({ message: "Product not found." });
-  return response.json({ product });
+
+  const imageUrls = new Set([
+    product.coverImage,
+    ...product.gallery,
+    ...product.additionalImages,
+  ]);
+  await removeUnusedImages([...imageUrls]);
+  return response.json({ message: "Product permanently deleted." });
 }

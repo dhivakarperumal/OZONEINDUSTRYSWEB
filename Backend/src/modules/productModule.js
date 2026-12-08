@@ -211,12 +211,42 @@ export async function updateProduct(userId, rowId, fields) {
   return findProduct(userId, rowId);
 }
 
-export async function deactivateProduct(userId, rowId) {
-  await database.execute(
-    `UPDATE products
-     SET is_active = 0, updated_by = ?, updated_at = CURRENT_TIMESTAMP(3)
-     WHERE id = ? AND user_id = ?`,
-    [userId, rowId, userId],
-  );
-  return findProduct(userId, rowId);
+export async function deleteProduct(userId, rowId) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const [rows] = await connection.execute(
+      `SELECT ${productFields}
+       FROM products
+       WHERE id = ? AND user_id = ?
+       FOR UPDATE`,
+      [rowId, userId],
+    );
+    const product = normalizeProduct(rows[0]);
+    if (!product) {
+      await connection.rollback();
+      transactionStarted = false;
+      return null;
+    }
+
+    const [result] = await connection.execute(
+      "DELETE FROM products WHERE id = ? AND user_id = ?",
+      [rowId, userId],
+    );
+    if (result.affectedRows !== 1) {
+      throw new Error("The product could not be deleted.");
+    }
+
+    await connection.commit();
+    transactionStarted = false;
+    return product;
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }

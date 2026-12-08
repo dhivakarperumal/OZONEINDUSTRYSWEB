@@ -133,10 +133,11 @@ function CategoryDetails({ category, onClose, onEdit }) {
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:shadow-md"
+              aria-label={`Edit ${category.name}`}
+              title={`Edit ${category.name}`}
+              className="rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] p-2.5 text-white shadow-sm transition hover:shadow-md"
             >
-              <Pencil className="h-3.5 w-3.5" />
-              Edit Category
+              <Pencil className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -607,10 +608,11 @@ function Categories() {
                   <button
                     type="button"
                     onClick={() => openEditForm(category)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    aria-label={`Edit ${category.name}`}
+                    title={`Edit ${category.name}`}
+                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -711,10 +713,10 @@ function Categories() {
                           type="button"
                           onClick={() => openEditForm(category)}
                           aria-label={`Edit ${category.name}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                          title={`Edit ${category.name}`}
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                          <span>Edit</span>
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"

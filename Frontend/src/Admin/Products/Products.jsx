@@ -24,7 +24,6 @@ import {
 import toast from "react-hot-toast";
 import api, { getBackendAssetUrl } from "../../api";
 import productsData from "../../data/products.json";
-import ProductPreview from "./ProductPreview";
 
 const initialBadges = [...new Set(productsData.map((product) => product.badge).filter(Boolean))];
 
@@ -39,7 +38,6 @@ function Products() {
   const [viewMode, setViewMode] = useState("table");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [previewProduct, setPreviewProduct] = useState(null);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -99,20 +97,23 @@ function Products() {
     navigate("/admin/products/new");
   };
 
-  const openEditForm = (product) => {
-    navigate(`/admin/products/${product.id}/edit`);
-    setPreviewProduct(null);
+  const openProductDetails = (product) => {
+    navigate(`/admin/products/${product.id}`);
   };
 
-  const deactivateProduct = async (product) => {
+  const openEditForm = (product) => {
+    navigate(`/admin/products/${product.id}/edit`);
+  };
+
+  const deleteProduct = async (product) => {
     const confirmed = window.confirm(
-      `Deactivate "${product.name}" (${product.productId})? It will remain in your product records.`,
+      `Permanently delete "${product.name}" (${product.productId})? Its images and linked reviews will also be deleted. This cannot be undone.`,
     );
     if (!confirmed) return;
 
     try {
       await api.delete(`/api/admin/products/${product.id}`);
-      toast.success("Product deactivated.");
+      toast.success("Product permanently deleted.");
       await loadProducts();
     } catch (requestError) {
       toast.error(requestError.message);
@@ -457,7 +458,7 @@ function Products() {
                       <div className="flex items-center gap-3.5">
                         <button
                           type="button"
-                          onClick={() => setPreviewProduct(product)}
+                          onClick={() => openProductDetails(product)}
                           className="h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
                         >
                           {product.coverImage ? (
@@ -547,7 +548,7 @@ function Products() {
                       <div className="flex justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setPreviewProduct(product)}
+                          onClick={() => openProductDetails(product)}
                           aria-label={`View ${product.name}`}
                           className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
                         >
@@ -557,18 +558,17 @@ function Products() {
                           type="button"
                           onClick={() => openEditForm(product)}
                           aria-label={`Edit ${product.name}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                          title={`Edit ${product.name}`}
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                          <span>Edit</span>
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => deactivateProduct(product)}
-                          disabled={!product.isActive}
-                          aria-label={`Deactivate ${product.name}`}
-                          title={product.isActive ? "Deactivate product" : "Already inactive"}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
+                          onClick={() => deleteProduct(product)}
+                          aria-label={`Delete ${product.name}`}
+                          title="Permanently delete product"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -682,7 +682,7 @@ function Products() {
               <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-3">
                 <button
                   type="button"
-                  onClick={() => setPreviewProduct(product)}
+                  onClick={() => openProductDetails(product)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
                 >
                   <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
@@ -693,18 +693,17 @@ function Products() {
                     type="button"
                     onClick={() => openEditForm(product)}
                     aria-label={`Edit ${product.name}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#081A59] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#102E7A]"
+                    title={`Edit ${product.name}`}
+                    className="rounded-lg bg-[#081A59] p-1.5 text-white transition hover:bg-[#102E7A]"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => deactivateProduct(product)}
-                    disabled={!product.isActive}
-                    aria-label={`Deactivate ${product.name}`}
-                    title={product.isActive ? "Deactivate product" : "Already inactive"}
-                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
+                    onClick={() => deleteProduct(product)}
+                    aria-label={`Delete ${product.name}`}
+                    title="Permanently delete product"
+                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -713,14 +712,6 @@ function Products() {
             </article>
           ))}
         </section>
-      )}
-
-      {previewProduct && (
-        <ProductPreview
-          product={previewProduct}
-          onClose={() => setPreviewProduct(null)}
-          onEdit={() => openEditForm(previewProduct)}
-        />
       )}
     </div>
   );
