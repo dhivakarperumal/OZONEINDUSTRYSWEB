@@ -1791,19 +1791,21 @@ export default function BusinessDocuments({ startInCreate = false }) {
               </section>
             ) : (
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
-                      {isReceipt ? "Payment Receipt Records" : "Quotation Records"}
-                    </h2>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-                      {filteredDocuments.length}
-                    </span>
+                {!isPreviousQuotations && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
+                        {isReceipt ? "Payment Receipt Records" : "Quotation Records"}
+                      </h2>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                        {filteredDocuments.length}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Preview, edit, or print A4 customer copies.
+                    </p>
                   </div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Preview, edit, or print A4 customer copies.
-                  </p>
-                </div>
+                )}
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[820px] border-collapse text-left">
                     <thead>

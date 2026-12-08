@@ -357,8 +357,12 @@ function Customer() {
     {
       label: "Total Reviews",
       value: stats.totalReviews,
+      subtitle: `${Number(stats.averageRating || 0).toFixed(1)}★ avg · ${stats.fiveStarReviews} five-star`,
+      badge: "Feedback",
       icon: MessageSquareReply,
       cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+      glowClass: "bg-[#38B6FF]/35",
+      dotClass: "bg-[#38B6FF]",
       onClick: () => {
         setStatus("All");
         setRating("All");
@@ -368,24 +372,36 @@ function Customer() {
     {
       label: "Pending",
       value: stats.pendingReviews,
+      subtitle: "Awaiting admin moderation",
+      badge: "Queue",
       icon: Clock3,
-      cardBg: "from-[#7C2D12] via-[#C2410C] to-[#F97316] border-orange-300/30 shadow-orange-950/20",
+      cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
+      glowClass: "bg-amber-200/30",
+      dotClass: "bg-amber-200",
       onClick: () => setStatus((prev) => (prev === "Pending" ? "All" : "Pending")),
       selected: status === "Pending",
     },
     {
       label: "Approved",
       value: stats.approvedReviews,
+      subtitle: "Published on website",
+      badge: "Live",
       icon: Check,
       cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+      glowClass: "bg-emerald-200/30",
+      dotClass: "bg-[#6EE7B7]",
       onClick: () => setStatus((prev) => (prev === "Approved" ? "All" : "Approved")),
       selected: status === "Approved",
     },
     {
       label: "Rejected",
       value: stats.rejectedReviews,
+      subtitle: "Declined or hidden reviews",
+      badge: "Hidden",
       icon: XCircle,
-      cardBg: "from-[#4C0519] via-[#9F1239] to-[#E11D48] border-rose-300/30 shadow-rose-950/20",
+      cardBg: "from-[#881337] via-[#BE123C] to-[#FB7185] border-rose-300/30 shadow-rose-950/20",
+      glowClass: "bg-rose-200/30",
+      dotClass: "bg-rose-200",
       onClick: () => setStatus((prev) => (prev === "Rejected" ? "All" : "Rejected")),
       selected: status === "Rejected",
     },
@@ -465,7 +481,7 @@ function Customer() {
       {/* Rich Gradient Summary Cards */}
       <section
         aria-label="Review dashboard"
-        className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {statCards.map((card) => {
           const Icon = card.icon;
@@ -474,23 +490,38 @@ function Customer() {
               key={card.label}
               type="button"
               onClick={card.onClick}
-              className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-4 text-left text-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                card.selected ? "ring-2 ring-white/75 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+              className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+              />
               <Icon
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2 right-2 -z-10 h-14 w-14 text-white/[0.09] transition-transform duration-300 group-hover:scale-110"
+                className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
               />
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white backdrop-blur-md">
-                <Icon className="h-4 w-4" />
+
+              <div className="flex w-full items-center justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+                  {card.badge}
+                </span>
               </div>
-              <div className="mt-3">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">
+
+              <div className="mt-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
                   {card.label}
                 </p>
-                <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums">
+                <p className="mt-1 text-3xl font-black tracking-tight text-white tabular-nums">
                   {card.value}
+                </p>
+                <p className="mt-1 truncate text-xs font-medium text-white/75">
+                  {card.subtitle}
                 </p>
               </div>
             </button>
