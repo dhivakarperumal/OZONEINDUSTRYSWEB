@@ -12,7 +12,6 @@ import {
   ChevronDown,
   CircleDollarSign,
   Copy,
-  Download,
   FileSpreadsheet,
   FileText,
   LoaderCircle,
@@ -55,14 +54,6 @@ function formatPdfCurrency(value) {
   return `INR ${new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 0,
   }).format(Number(value) || 0)}`;
-}
-
-function escapeCsvCell(value) {
-  const stringValue = String(value ?? "");
-  if (/[",\r\n]/.test(stringValue)) {
-    return `"${stringValue.replace(/"/g, '""')}"`;
-  }
-  return stringValue;
 }
 
 function formatDate(value) {
@@ -148,20 +139,30 @@ function StatusBadge({ value }) {
   );
 }
 
-function ReportTable({ title, subtitle, columns, rows, emptyMessage, emptyIcon: EmptyIcon = FileText }) {
+function ReportTable({
+  title,
+  subtitle,
+  columns,
+  rows,
+  emptyMessage,
+  emptyIcon: EmptyIcon = FileText,
+  hideHeader = false,
+}) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
-            {title}
-          </h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-            {rows.length}
-          </span>
+      {!hideHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
+              {title}
+            </h2>
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+              {rows.length}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-slate-500">{subtitle}</p>
         </div>
-        <p className="text-xs font-medium text-slate-500">{subtitle}</p>
-      </div>
+      )}
 
       {rows.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-16 text-center">
@@ -312,7 +313,6 @@ function ShareReportModal({
   onClose,
   onDownloadPdf,
   onDownloadExcel,
-  onDownloadCsv,
 }) {
   const [copied, setCopied] = useState(false);
   const canWebShare =
@@ -410,7 +410,7 @@ function ShareReportModal({
             <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Download File to Attach
             </p>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={onDownloadPdf}
@@ -426,14 +426,6 @@ function ShareReportModal({
               >
                 <FileSpreadsheet className="h-4 w-4 text-[#059669]" />
                 Excel
-              </button>
-              <button
-                type="button"
-                onClick={onDownloadCsv}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
-              >
-                <Download className="h-4 w-4 text-[#0284C7]" />
-                CSV
               </button>
             </div>
           </div>
@@ -947,65 +939,6 @@ export default function AdminReports() {
     toast.success("Excel report downloaded.");
   };
 
-  const exportCsv = () => {
-    const lines = [
-      ["Ozone Enterprises - Analytics Report", `Tab: ${activeTab}`, `Scope: ${periodLabel}`, `Generated: ${new Date().toLocaleString("en-IN")}`],
-      [],
-      ["SECTION: OVERVIEW"],
-      ["Metric", "Value", "Details"],
-      ...overviewRows.map((row) => [row.Metric, row.Value, row.Details]),
-      [],
-      ["SECTION: CUSTOMERS"],
-      ["S No", "Customer ID", "Customer", "Mobile", "Email", "Location", "Status"],
-      ...filteredCustomers.map((customer, index) => [
-        index + 1,
-        customer.customerId || "",
-        customer.customerName || "",
-        customer.mobileNumber || "",
-        customer.email || "",
-        [customer.city, customer.district].filter(Boolean).join(", ") || customer.fullAddress || "",
-        customer.status || "Unknown",
-      ]),
-      [],
-      ["SECTION: PRODUCTS"],
-      ["S No", "Product ID", "Product", "Category", "Badge", "Status"],
-      ...filteredProducts.map((product, index) => [
-        index + 1,
-        product.productId || "",
-        product.name || "",
-        product.category || "",
-        product.badge || "",
-        product.status || (product.isActive ? "Active" : "Inactive"),
-      ]),
-      [],
-      ["SECTION: COMPLETED QUOTATIONS"],
-      ["S No", "Quote No.", "Issue Date", "Customer", "Mobile", "Items", "Total Amount (INR)"],
-      ...filteredQuotations.map((quotation, index) => [
-        index + 1,
-        quotation.quoteNumber || "",
-        quotation.issueDate || "",
-        quotation.customerName || "",
-        quotation.customerMobile || "",
-        Array.isArray(quotation.items) ? quotation.items.length : 0,
-        getQuotationAmount(quotation),
-      ]),
-    ];
-
-    const csvContent = `\uFEFF${lines
-      .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
-      .join("\r\n")}`;
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `ozone-reports-${fileSuffix}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success("CSV report downloaded.");
-  };
-
   const exportPdf = () => {
     const doc = new jsPDF({ orientation: "portrait" });
     doc.setFillColor(8, 26, 89);
@@ -1167,15 +1100,6 @@ export default function AdminReports() {
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-300" />
               <span>Excel</span>
-            </button>
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={exportsDisabled}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-4 w-4 text-sky-300" />
-              <span>CSV</span>
             </button>
             <button
               type="button"
@@ -1369,7 +1293,7 @@ export default function AdminReports() {
             {activeTab === "customers" && (
               <ReportTable
                 title="Customers Report"
-                subtitle="Directory of registered Ozone Enterprises customer accounts."
+                hideHeader
                 emptyIcon={Users}
                 columns={[
                   { key: "customerId", label: "Customer ID", type: "code" },
@@ -1402,7 +1326,7 @@ export default function AdminReports() {
             {activeTab === "products" && (
               <ReportTable
                 title="Products Report"
-                subtitle="Catalog inventory, categories, badges, and publication status."
+                hideHeader
                 emptyIcon={Package}
                 columns={[
                   { key: "productId", label: "Product ID", type: "code" },
@@ -1430,7 +1354,7 @@ export default function AdminReports() {
             {activeTab === "quotations" && (
               <ReportTable
                 title="Completed Quotations Report"
-                subtitle={`Completed customer quotations (${periodLabel}).`}
+                hideHeader
                 emptyIcon={FileText}
                 columns={[
                   { key: "quoteNumber", label: "Quotation No.", type: "code" },
@@ -1469,7 +1393,6 @@ export default function AdminReports() {
           onClose={() => setShareOpen(false)}
           onDownloadPdf={exportPdf}
           onDownloadExcel={exportExcel}
-          onDownloadCsv={exportCsv}
         />
       )}
     </div>
