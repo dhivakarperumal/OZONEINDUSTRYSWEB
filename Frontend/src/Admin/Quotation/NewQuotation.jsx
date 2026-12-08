@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   ArrowLeft,
@@ -44,6 +44,28 @@ function initialQuotation(profile) {
     sgstRate: String(profile?.sgstRate ?? 9),
     items: [emptyItem(), emptyItem()],
     quotationImageUrl: "",
+  };
+}
+
+function getCustomerQuotationDetails(customer) {
+  const address = [
+    customer.doorNumber,
+    customer.streetName,
+    customer.areaLocality,
+    customer.city,
+    customer.district,
+    customer.state,
+    customer.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return {
+    mobile: customer.mobileNumber || "",
+    customerName: customer.customerName || "",
+    customerAddress: customer.fullAddress || address,
+    customerEmail: customer.email || "",
+    customerGstNo: customer.gstNumber || "",
   };
 }
 
@@ -149,6 +171,7 @@ function CalculatedField({ label, value, highlight = false }) {
 
 export default function NewQuotation() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [profile, setProfile] = useState(null);
   const [quotationForm, setQuotationForm] = useState(initialQuotation(null));
   const [loading, setLoading] = useState(true);
@@ -166,8 +189,12 @@ export default function NewQuotation() {
   const [customerSearchError, setCustomerSearchError] = useState("");
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const autoFilledCustomerRef = useRef(null);
+  const preselectedCustomerRef = useRef(location.state?.customer || null);
+  const quotationPageLoadStartedRef = useRef(false);
 
   const loadQuotationPage = useCallback(async () => {
+    if (quotationPageLoadStartedRef.current) return;
+    quotationPageLoadStartedRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -176,14 +203,33 @@ export default function NewQuotation() {
         throw new Error("The business document profile response was invalid.");
       }
       const loadedProfile = profileResponse.data.profile;
+      const initialForm = initialQuotation(loadedProfile);
+      const customer = preselectedCustomerRef.current;
+      if (customer && typeof customer === "object" && !Array.isArray(customer)) {
+        const details = getCustomerQuotationDetails(customer);
+        initialForm.customerName = details.customerName;
+        initialForm.customerMobile = details.mobile;
+        initialForm.customerAddress = details.customerAddress;
+        initialForm.customerEmail = details.customerEmail;
+        initialForm.customerGstNo = details.customerGstNo;
+        autoFilledCustomerRef.current = details;
+        preselectedCustomerRef.current = null;
+        setCustomerLookup({
+          mobile: details.mobile,
+          status: "found",
+          message: "Customer selected. Details filled from Customer Records.",
+        });
+        navigate("/admin/quote", { replace: true, state: null });
+      }
       setProfile(loadedProfile);
-      setQuotationForm(initialQuotation(loadedProfile));
+      setQuotationForm(initialForm);
     } catch (requestError) {
+      quotationPageLoadStartedRef.current = false;
       setError(requestError.message || "Could not load the quotation form.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     void Promise.resolve().then(loadQuotationPage);
@@ -351,45 +397,27 @@ export default function NewQuotation() {
     setQuotationForm((current) => ({ ...current, [name]: value }));
   };
 
-  const selectCustomer = (customer) => {
-    const address = [
-      customer.doorNumber,
-      customer.streetName,
-      customer.areaLocality,
-      customer.city,
-      customer.district,
-      customer.state,
-      customer.country,
-    ]
-      .filter(Boolean)
-      .join(", ");
-    const mobile = customer.mobileNumber || "";
-    const details = {
-      mobile,
-      customerName: customer.customerName || "",
-      customerAddress: customer.fullAddress || address,
-      customerEmail: customer.email || "",
-      customerGstNo: customer.gstNumber || "",
-    };
+  const selectCustomer = useCallback((customer) => {
+    const details = getCustomerQuotationDetails(customer);
 
     autoFilledCustomerRef.current = details;
     setQuotationForm((current) => ({
       ...current,
       customerName: details.customerName,
-      customerMobile: mobile,
+      customerMobile: details.mobile,
       customerAddress: details.customerAddress,
       customerEmail: details.customerEmail,
       customerGstNo: details.customerGstNo,
     }));
     setCustomerLookup({
-      mobile,
+      mobile: details.mobile,
       status: "found",
       message: "Customer selected. Details filled from Customer Records.",
     });
     setCustomerSearch("");
     setCustomerResults([]);
     setCustomerSearchOpen(false);
-  };
+  }, []);
 
   const handleItemChange = (index, event) => {
     const { name, value } = event.target;

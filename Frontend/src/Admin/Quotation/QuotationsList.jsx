@@ -885,7 +885,10 @@ export default function QuotationsList() {
               <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
-                    <th scope="col" className="w-16 px-4 py-4 text-center text-white">
+                    <th
+                      scope="col"
+                      className="w-20 min-w-[5rem] whitespace-nowrap px-4 py-4 text-center text-white"
+                    >
                       S No
                     </th>
                     <th scope="col" className="px-4 py-4 text-white">

@@ -25,6 +25,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -79,7 +80,7 @@ function customerPayload(form) {
   };
 }
 
-function DetailModal({ customer, onClose, onEdit }) {
+function DetailModal({ customer, onClose, onEdit, onCreateQuotation }) {
   const address = customer.fullAddress || [
     customer.doorNumber,
     customer.streetName,
@@ -258,6 +259,14 @@ function DetailModal({ customer, onClose, onEdit }) {
                 Call
               </a>
             )}
+            <button
+              type="button"
+              onClick={() => onCreateQuotation(customer)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#08C98B] bg-[#08C98B] px-4 py-2 text-xs font-bold text-[#04241C] transition hover:bg-[#34D399]"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Create Quotation
+            </button>
             <button
               type="button"
               onClick={() => onEdit(customer)}
@@ -571,6 +580,7 @@ function CustomerFormModal({ customer, saving, onClose, onSubmit }) {
 }
 
 export default function CustomerManagement() {
+  const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -651,6 +661,10 @@ export default function CustomerManagement() {
     setViewingCustomer(null);
     setEditingCustomer(customer);
     setFormOpen(true);
+  };
+
+  const openQuotationForCustomer = (customer) => {
+    navigate("/admin/quote", { state: { customer } });
   };
 
   const handleSubmit = async (payload) => {
@@ -1147,6 +1161,15 @@ export default function CustomerManagement() {
                         </button>
                         <button
                           type="button"
+                          onClick={() => openQuotationForCustomer(customer)}
+                          aria-label={`Create quotation for ${customer.customerName}`}
+                          title="Create quotation"
+                          className="rounded-lg border border-[#08C98B] bg-[#08C98B] p-1.5 text-[#04241C] transition hover:border-[#34D399] hover:bg-[#34D399]"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openEditForm(customer)}
                           aria-label={`Edit ${customer.customerName}`}
                           title="Edit customer"
@@ -1286,6 +1309,16 @@ export default function CustomerManagement() {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => openQuotationForCustomer(customer)}
+                                aria-label={`Create quotation for ${customer.customerName}`}
+                                title="Create quotation"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#08C98B] bg-[#08C98B] px-2.5 py-1.5 text-xs font-bold text-[#04241C] transition hover:border-[#34D399] hover:bg-[#34D399]"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                                Quote
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => openEditForm(customer)}
                                 aria-label={`Edit ${customer.customerName}`}
                                 title="Edit customer"
@@ -1372,6 +1405,7 @@ export default function CustomerManagement() {
           customer={viewingCustomer}
           onClose={() => setViewingCustomer(null)}
           onEdit={openEditForm}
+          onCreateQuotation={openQuotationForCustomer}
         />
       )}
     </div>
