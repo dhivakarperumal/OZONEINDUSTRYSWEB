@@ -33,7 +33,10 @@ function AddGallery({ gallery, categories, saving, onClose, onSave }) {
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    const fileExtension = file.name.split(".").pop()?.toLowerCase();
+    const hasSupportedType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+    const hasSupportedExtension = ["jpg", "jpeg", "png", "webp"].includes(fileExtension);
+    if (!hasSupportedType && !hasSupportedExtension) {
       setValidationError("Choose a JPG, PNG, or WebP image.");
       event.target.value = "";
       return;
@@ -162,7 +165,7 @@ function AddGallery({ gallery, categories, saving, onClose, onSave }) {
                 </span>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   onChange={handleImageChange}
                   className="sr-only"
                 />
