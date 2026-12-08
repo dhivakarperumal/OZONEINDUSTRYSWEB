@@ -178,7 +178,7 @@ export default function Gallery() {
                       style={{
                         objectPosition:
                           item.category === "Blinds"
-                            ? "20% center"
+                            ? "10% center"
                             : item.category === "UPVC Systems"
                               ? "center top"
                               : "center",
