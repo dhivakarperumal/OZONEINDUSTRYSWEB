@@ -278,32 +278,6 @@ export default function QuotationsList() {
     return amounts;
   }, [searchAndPeriodQuotations]);
 
-  const todayQuotations = useMemo(
-    () =>
-      quotations.filter(
-        (quotation) =>
-          String(quotation.issueDate || "").startsWith(todayDateKey) &&
-          (!search.trim() ||
-            [
-              quotation.quoteNumber,
-              quotation.customerName,
-              quotation.customerMobile,
-              quotation.customerEmail,
-            ].some((value) =>
-              String(value || "").toLowerCase().includes(search.trim().toLowerCase()),
-            )),
-      ),
-    [quotations, search, todayDateKey],
-  );
-  const todayAmount = useMemo(
-    () =>
-      todayQuotations.reduce(
-        (sum, quotation) => sum + (Number(quotation.totalAmount) || 0),
-        0,
-      ),
-    [todayQuotations],
-  );
-
   const hasFilters = Boolean(
     search.trim() || periodFilter !== "All" || statusFilter !== "All",
   );
@@ -480,22 +454,6 @@ export default function QuotationsList() {
       dotClass: "bg-[#38B6FF]",
     },
     {
-      status: "Today",
-      label: "Today",
-      badge: "Today",
-      icon: CalendarDays,
-      cardBg: "from-[#312E81] via-[#4F46E5] to-[#818CF8] border-indigo-300/30 shadow-indigo-950/20",
-      glowClass: "bg-indigo-200/30",
-      dotClass: "bg-indigo-200",
-      value: todayQuotations.length.toLocaleString("en-IN"),
-      subtitle: `${formatMoney(todayAmount)} total amount`,
-      onClick: () => {
-        setPeriodFilter("Today");
-        changeStatusFilter("All");
-      },
-      selected: periodFilter === "Today",
-    },
-    {
       status: "Pending",
       label: "Pending",
       badge: "Awaiting",
@@ -540,17 +498,13 @@ export default function QuotationsList() {
       glowClass: "bg-rose-200/30",
       dotClass: "bg-rose-200",
     },
-  ].map((card) =>
-    card.status === "Today"
-      ? card
-      : {
-          ...card,
-          value: statusCounts[card.status].toLocaleString("en-IN"),
-          subtitle: `${formatMoney(statusAmounts[card.status])} total amount`,
-          onClick: () => changeStatusFilter(card.status),
-          selected: statusFilter === card.status,
-        },
-  );
+  ].map((card) => ({
+    ...card,
+    value: statusCounts[card.status].toLocaleString("en-IN"),
+    subtitle: `${formatMoney(statusAmounts[card.status])} total amount`,
+    onClick: () => changeStatusFilter(card.status),
+    selected: statusFilter === card.status,
+  }));
   const visibleSummaryCards = statusFilter === "All" ? summaryCards : [];
 
   return (
