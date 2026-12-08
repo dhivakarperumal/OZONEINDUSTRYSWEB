@@ -5,6 +5,7 @@ import {
   listCustomers as findCustomers,
   updateCustomer as updateCustomerRecord,
 } from "../modules/customerModule.js";
+import { parseDateRangeQuery } from "../modules/dateRange.js";
 
 const allowedFields = new Set([
   "customerName",
@@ -107,7 +108,11 @@ function handleDuplicateMobile(error, response) {
 export async function listCustomersHandler(request, response) {
   const search = typeof request.query.search === "string" ? request.query.search.trim() : "";
   const status = request.query.status || "All";
+  const { dateRange, error } = parseDateRangeQuery(request.query);
 
+  if (error) {
+    return response.status(400).json({ message: error });
+  }
   if (search.length > 100) {
     return response.status(400).json({ message: "Search must be at most 100 characters." });
   }
@@ -115,7 +120,11 @@ export async function listCustomersHandler(request, response) {
     return response.status(400).json({ message: "Customer status filter is invalid." });
   }
 
-  const customers = await findCustomers(request.auth.userId, { search, status });
+  const customers = await findCustomers(request.auth.userId, {
+    search,
+    status,
+    dateRange,
+  });
   return response.json({ customers });
 }
 

@@ -1,4 +1,5 @@
 import { database } from "../config/database.js";
+import { getExclusiveEndDate } from "./dateRange.js";
 
 const productFields = `
   id,
@@ -68,10 +69,23 @@ async function findProduct(userId, rowId, connection = database) {
   return normalizeProduct(rows[0]);
 }
 
-export async function listProducts(userId, { search, category, status, badge }) {
+export async function listProducts(
+  userId,
+  { search, category, status, badge, dateRange = null },
+) {
   const conditions = ["user_id = ?"];
   const values = [userId];
 
+  if (dateRange) {
+    conditions.push(
+      "created_at >= CONVERT_TZ(?, '+05:30', @@session.time_zone)",
+      "created_at < CONVERT_TZ(?, '+05:30', @@session.time_zone)",
+    );
+    values.push(
+      `${dateRange.startDate} 00:00:00`,
+      `${getExclusiveEndDate(dateRange.endDate)} 00:00:00`,
+    );
+  }
   if (category !== "All") {
     conditions.push("category = ?");
     values.push(category);

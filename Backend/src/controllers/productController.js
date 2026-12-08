@@ -10,6 +10,7 @@ import {
   removeTemporaryProductImage,
   verifyProductImage,
 } from "../middleware/productUpload.js";
+import { parseDateRangeQuery } from "../modules/dateRange.js";
 
 const allowedFields = new Set([
   "slug",
@@ -290,6 +291,11 @@ export async function listProducts(request, response) {
   const category = request.query.category || "All";
   const status = request.query.status || "All";
   const badge = request.query.badge || "All";
+  const { dateRange, error } = parseDateRangeQuery(request.query);
+
+  if (error) {
+    return response.status(400).json({ message: error });
+  }
   if (search.length > 100) {
     return response.status(400).json({ message: "Search must be at most 100 characters." });
   }
@@ -308,6 +314,7 @@ export async function listProducts(request, response) {
     category,
     status,
     badge,
+    dateRange,
   });
   return response.json(result);
 }

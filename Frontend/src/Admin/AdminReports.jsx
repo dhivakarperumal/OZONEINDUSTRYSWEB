@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -27,6 +27,12 @@ import {
   X,
 } from "lucide-react";
 import api from "../api";
+import DateFilter from "./DateFilter/DateFilter.jsx";
+import {
+  createDateFilterValue,
+  DEFAULT_DATE_RANGE,
+  withDateRange,
+} from "./DateFilter/dateFilterUtils.js";
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -476,7 +482,8 @@ function ShareReportModal({
 
 export default function AdminReports() {
   const [report, setReport] = useState(emptyReport);
-  const [periodFilter, setPeriodFilter] = useState("All");
+  const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE);
+  const [dateFilterResetKey, setDateFilterResetKey] = useState(0);
   const [activeTab, setActiveTab] = useState("customers");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -484,8 +491,14 @@ export default function AdminReports() {
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const reportRequestId = useRef(0);
+  const reportDateRange = useMemo(
+    () => ({ startDate: dateRange.startDate, endDate: dateRange.endDate }),
+    [dateRange.endDate, dateRange.startDate],
+  );
 
   const loadReports = useCallback(async () => {
+    const requestId = ++reportRequestId.current;
     setLoading(true);
     setError("");
     try {
@@ -498,13 +511,13 @@ export default function AdminReports() {
         customerResponse,
         quotationResponse,
       ] = await Promise.all([
-        api.get("/api/admin/products?status=All"),
+        api.get(withDateRange("/api/admin/products?status=All", reportDateRange)),
         api.get("/api/admin/categories?status=All"),
         api.get("/api/admin/gallery?status=All"),
         api.get("/api/admin/services?status=All"),
         api.get("/api/admin/reviews?active=All"),
-        api.get("/api/admin/customers"),
-        api.get("/api/admin/saved-quotations"),
+        api.get(withDateRange("/api/admin/customers", reportDateRange)),
+        api.get(withDateRange("/api/admin/saved-quotations", reportDateRange)),
       ]);
 
       const products = productResponse.data?.products;
@@ -515,6 +528,7 @@ export default function AdminReports() {
       const customers = customerResponse.data?.customers;
       const quotations = quotationResponse.data?.quotations;
 
+      if (requestId !== reportRequestId.current) return;
       if (
         !Array.isArray(products) ||
         !Array.isArray(categories) ||
@@ -530,44 +544,27 @@ export default function AdminReports() {
       setReport({ products, categories, gallery, services, customers, quotations, reviews });
       setUpdatedAt(new Date());
     } catch (requestError) {
-      setError(requestError.message || "Could not load reports.");
+      if (requestId === reportRequestId.current) {
+        setError(requestError.message || "Could not load reports.");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === reportRequestId.current) setLoading(false);
     }
-  }, []);
+  }, [reportDateRange]);
 
   useEffect(() => {
     void Promise.resolve().then(loadReports);
+    return () => {
+      reportRequestId.current += 1;
+    };
   }, [loadReports]);
-
-  const currentMonthPrefix = useMemo(() => new Date().toISOString().slice(0, 7), []);
 
   const completedQuotations = useMemo(
     () => report.quotations.filter((quotation) => quotation.status === "Completed"),
     [report.quotations],
   );
 
-  const scopedQuotations = useMemo(() => {
-    if (periodFilter === "ThisMonth") {
-      return completedQuotations.filter(
-        (quotation) =>
-          typeof quotation.issueDate === "string" &&
-          quotation.issueDate.startsWith(currentMonthPrefix),
-      );
-    }
-    if (periodFilter === "Last6Months") {
-      const cutoffDate = new Date();
-      cutoffDate.setMonth(cutoffDate.getMonth() - 5);
-      cutoffDate.setDate(1);
-      const cutoffKey = cutoffDate.toISOString().slice(0, 7);
-      return completedQuotations.filter(
-        (quotation) =>
-          typeof quotation.issueDate === "string" &&
-          quotation.issueDate.slice(0, 7) >= cutoffKey,
-      );
-    }
-    return completedQuotations;
-  }, [completedQuotations, currentMonthPrefix, periodFilter]);
+  const scopedQuotations = completedQuotations;
 
   const filteredCustomers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -648,12 +645,7 @@ export default function AdminReports() {
     [scopedQuotations],
   );
 
-  const periodLabel =
-    periodFilter === "ThisMonth"
-      ? "This Month"
-      : periodFilter === "Last6Months"
-        ? "Last 6 Months"
-        : "All Time";
+  const periodLabel = dateRange.label;
 
   const handleTabSwitch = (nextTab) => {
     setActiveTab(nextTab);
@@ -663,16 +655,22 @@ export default function AdminReports() {
 
   const hasFilters = Boolean(
     search.trim() ||
-      (activeTab === "quotations" ? periodFilter !== "All" : statusFilter !== "All"),
+      dateRange.filter !== "allDates" ||
+      (activeTab !== "quotations" && statusFilter !== "All"),
   );
 
   const resetFilters = () => {
     setSearch("");
-    if (activeTab === "quotations") {
-      setPeriodFilter("All");
-    } else {
-      setStatusFilter("All");
-    }
+    setStatusFilter("All");
+    setDateRange(DEFAULT_DATE_RANGE);
+    setDateFilterResetKey((current) => current + 1);
+  };
+
+  const selectDatePreset = (filter) => {
+    setDateRange(
+      filter === "allDates" ? DEFAULT_DATE_RANGE : createDateFilterValue(filter),
+    );
+    setDateFilterResetKey((current) => current + 1);
   };
 
   const reportTabs = [
@@ -768,8 +766,8 @@ export default function AdminReports() {
         cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
         glowClass: "bg-[#38B6FF]/35",
         dotClass: "bg-[#38B6FF]",
-        onClick: () => setPeriodFilter("All"),
-        selected: periodFilter === "All",
+        onClick: () => selectDatePreset("allDates"),
+        selected: dateRange.filter === "allDates",
       },
       {
         label: "Completed Amount",
@@ -780,7 +778,7 @@ export default function AdminReports() {
         cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
         glowClass: "bg-emerald-200/30",
         dotClass: "bg-[#6EE7B7]",
-        onClick: () => setPeriodFilter("All"),
+        onClick: () => selectDatePreset("allDates"),
         selected: false,
       },
       {
@@ -792,18 +790,15 @@ export default function AdminReports() {
         cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
         glowClass: "bg-amber-200/30",
         dotClass: "bg-amber-200",
-        onClick: () => setPeriodFilter("ThisMonth"),
-        selected: periodFilter === "ThisMonth",
+        onClick: () => selectDatePreset("thisMonth"),
+        selected: dateRange.filter === "thisMonth",
       },
     ],
   };
 
-  const fileSuffix =
-    periodFilter === "ThisMonth"
-      ? "this-month"
-      : periodFilter === "Last6Months"
-        ? "last-6-months"
-        : "all-time";
+  const fileSuffix = dateRange.filter === "allDates"
+    ? "all-dates"
+    : dateRange.filter;
 
   const overviewRows = [
     {
@@ -1248,22 +1243,12 @@ export default function AdminReports() {
                 </button>
               )}
 
-              {activeTab === "quotations" ? (
-                <label className="relative block">
-                  <span className="sr-only">Quotation report period</span>
-                  <select
-                    value={periodFilter}
-                    onChange={(event) => setPeriodFilter(event.target.value)}
-                    aria-label="Quotation report period"
-                    className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                  >
-                    <option value="All">All Completed Quotations</option>
-                    <option value="Last6Months">Last 6 Months</option>
-                    <option value="ThisMonth">This Month</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                </label>
-              ) : (
+              <DateFilter
+                key={dateFilterResetKey}
+                value={dateRange}
+                onChange={setDateRange}
+              />
+              {activeTab !== "quotations" && (
                 <label className="relative block">
                   <span className="sr-only">Filter by status</span>
                   <select

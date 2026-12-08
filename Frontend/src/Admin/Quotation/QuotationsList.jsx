@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
   ArrowRightLeft,
   CheckCircle2,
-  ChevronDown,
   Eye,
   FileText,
   LayoutGrid,
@@ -23,6 +22,11 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../api";
+import DateFilter from "../DateFilter/DateFilter.jsx";
+import {
+  DEFAULT_DATE_RANGE,
+  withDateRange,
+} from "../DateFilter/dateFilterUtils.js";
 import QuotationPrint from "./QuotationPrint";
 
 const quotationStatuses = ["Pending", "Follow-up", "Converted", "Completed", "Cancelled"];
@@ -145,7 +149,9 @@ export default function QuotationsList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [periodFilter, setPeriodFilter] = useState("All");
+  const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE);
+  const [dateFilterResetKey, setDateFilterResetKey] = useState(0);
+  const quotationRequestId = useRef(0);
   const requestedStatus = searchParams.get("status");
   const statusFilter = quotationStatusFilters.includes(requestedStatus)
     ? requestedStatus
@@ -160,6 +166,10 @@ export default function QuotationsList() {
   const [followUpTarget, setFollowUpTarget] = useState(null);
   const [followUpEntries, setFollowUpEntries] = useState([]);
   const [followUpError, setFollowUpError] = useState("");
+  const quotationDateRange = useMemo(
+    () => ({ startDate: dateRange.startDate, endDate: dateRange.endDate }),
+    [dateRange.endDate, dateRange.startDate],
+  );
 
   const changeStatusFilter = useCallback((status) => {
     setSearchParams((current) => {
@@ -181,20 +191,27 @@ export default function QuotationsList() {
   }, [printQuotation]);
 
   const loadQuotations = useCallback(async () => {
+    const requestId = ++quotationRequestId.current;
     setLoading(true);
     setError("");
     try {
-      const { data } = await api.get("/api/admin/saved-quotations");
+      const { data } = await api.get(
+        withDateRange("/api/admin/saved-quotations", quotationDateRange),
+      );
       if (!Array.isArray(data?.quotations)) {
         throw new Error("The quotations response was invalid.");
       }
-      setQuotations(data.quotations);
+      if (requestId === quotationRequestId.current) {
+        setQuotations(data.quotations);
+      }
     } catch (requestError) {
-      setError(requestError.message || "Could not load quotations.");
+      if (requestId === quotationRequestId.current) {
+        setError(requestError.message || "Could not load quotations.");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === quotationRequestId.current) setLoading(false);
     }
-  }, []);
+  }, [quotationDateRange]);
 
   const handlePrint = async (quotation) => {
     try {
@@ -216,75 +233,69 @@ export default function QuotationsList() {
   };
 
   useEffect(() => {
-    void Promise.resolve().then(loadQuotations);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadQuotations();
+    });
+    return () => {
+      active = false;
+      quotationRequestId.current += 1;
+    };
   }, [loadQuotations]);
 
-  const currentMonthPrefix = useMemo(() => new Date().toISOString().slice(0, 7), []);
-  const todayDateKey = useMemo(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  }, []);
-
-  const searchAndPeriodQuotations = useMemo(() => {
+  const searchFilteredQuotations = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return quotations.filter((quotation) => {
-      const matchesPeriod =
-        periodFilter === "All" ||
-        (periodFilter === "ThisMonth" &&
-          String(quotation.issueDate || "").startsWith(currentMonthPrefix)) ||
-        (periodFilter === "Today" &&
-          String(quotation.issueDate || "").startsWith(todayDateKey));
-      const matchesQuery =
-        !query ||
-        [
-          quotation.quoteNumber,
-          quotation.customerName,
-          quotation.customerMobile,
-          quotation.customerEmail,
-        ].some((value) => String(value || "").toLowerCase().includes(query));
-      return matchesPeriod && matchesQuery;
-    });
-  }, [currentMonthPrefix, periodFilter, quotations, search, todayDateKey]);
+    if (!query) return quotations;
+    return quotations.filter((quotation) =>
+      [
+        quotation.quoteNumber,
+        quotation.customerName,
+        quotation.customerMobile,
+        quotation.customerEmail,
+      ].some((value) => String(value || "").toLowerCase().includes(query)),
+    );
+  }, [quotations, search]);
 
   const filteredQuotations = useMemo(
     () =>
-      searchAndPeriodQuotations.filter(
+      searchFilteredQuotations.filter(
         (quotation) =>
           statusFilter === "All" || (quotation.status || "Pending") === statusFilter,
       ),
-    [searchAndPeriodQuotations, statusFilter],
+    [searchFilteredQuotations, statusFilter],
   );
 
   const statusCounts = useMemo(() => {
     const counts = Object.fromEntries(quotationStatusFilters.map((status) => [status, 0]));
-    counts.All = searchAndPeriodQuotations.length;
-    for (const quotation of searchAndPeriodQuotations) {
+    counts.All = searchFilteredQuotations.length;
+    for (const quotation of searchFilteredQuotations) {
       const status = quotation.status || "Pending";
       if (Object.hasOwn(counts, status)) counts[status] += 1;
     }
     return counts;
-  }, [searchAndPeriodQuotations]);
+  }, [searchFilteredQuotations]);
 
   const statusAmounts = useMemo(() => {
     const amounts = Object.fromEntries(
       quotationStatusFilters.map((status) => [status, 0]),
     );
-    for (const quotation of searchAndPeriodQuotations) {
+    for (const quotation of searchFilteredQuotations) {
       const status = quotation.status || "Pending";
       const amount = Number(quotation.totalAmount) || 0;
       amounts.All += amount;
       if (Object.hasOwn(amounts, status)) amounts[status] += amount;
     }
     return amounts;
-  }, [searchAndPeriodQuotations]);
+  }, [searchFilteredQuotations]);
 
   const hasFilters = Boolean(
-    search.trim() || periodFilter !== "All" || statusFilter !== "All",
+    search.trim() || dateRange.filter !== "allDates" || statusFilter !== "All",
   );
 
   const resetFilters = () => {
     setSearch("");
-    setPeriodFilter("All");
+    setDateRange(DEFAULT_DATE_RANGE);
+    setDateFilterResetKey((current) => current + 1);
     changeStatusFilter("All");
   };
 
@@ -685,20 +696,11 @@ export default function QuotationsList() {
               </button>
             )}
 
-            <label className="relative block">
-              <span className="sr-only">Filter by period</span>
-              <select
-                value={periodFilter}
-                onChange={(event) => setPeriodFilter(event.target.value)}
-                aria-label="Filter by period"
-                className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-              >
-                <option value="All">All Time</option>
-                <option value="Today">Today</option>
-                <option value="ThisMonth">This Month</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            </label>
+            <DateFilter
+              key={dateFilterResetKey}
+              value={dateRange}
+              onChange={setDateRange}
+            />
 
             <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
               <button

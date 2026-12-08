@@ -28,6 +28,8 @@ import {
 import toast from "react-hot-toast";
 import { useAuth } from "../PrivateRouter/authContext";
 import api, { getBackendAssetUrl } from "../api";
+import DateFilter from "./DateFilter/DateFilter.jsx";
+import { DEFAULT_DATE_RANGE, withDateRange } from "./DateFilter/dateFilterUtils.js";
 import {
   formatCurrency,
   getMonthlyQuotationData,
@@ -139,6 +141,44 @@ const quickActions = [
   },
 ];
 
+function getQuotationMonthlyDataInRange(quotations, startDate, endDate) {
+  const [startYear, startMonth] = startDate.slice(0, 7).split("-").map(Number);
+  const endMonth = endDate.slice(0, 7);
+  const months = [];
+  let year = startYear;
+  let month = startMonth;
+
+  while (`${year}-${String(month).padStart(2, "0")}` <= endMonth) {
+    const key = `${year}-${String(month).padStart(2, "0")}`;
+    months.push({
+      key,
+      label: new Intl.DateTimeFormat("en-IN", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${key}-01T00:00:00.000Z`)),
+      quotationCount: 0,
+      amount: 0,
+    });
+    month += 1;
+    if (month > 12) {
+      year += 1;
+      month = 1;
+    }
+  }
+
+  const monthMap = new Map(months.map((item) => [item.key, item]));
+  for (const quotation of quotations) {
+    const key =
+      typeof quotation.issueDate === "string" ? quotation.issueDate.slice(0, 7) : "";
+    const monthData = monthMap.get(key);
+    if (!monthData) continue;
+    monthData.quotationCount += 1;
+    monthData.amount += getQuotationAmount(quotation);
+  }
+  return months;
+}
+
 function AdminHome() {
   const { profileName, email, role } = useAuth();
   const navigate = useNavigate();
@@ -175,8 +215,18 @@ function AdminHome() {
     error: "",
   });
   const [quotationRetry, setQuotationRetry] = useState(0);
+  const [performanceDateRange, setPerformanceDateRange] = useState(DEFAULT_DATE_RANGE);
+  const [performanceRetry, setPerformanceRetry] = useState(0);
+  const [performanceData, setPerformanceData] = useState({
+    rangeKey: "",
+    quotations: [],
+    loading: false,
+    error: "",
+  });
   const [viewingQuotation, setViewingQuotation] = useState(null);
   const [printQuotation, setPrintQuotation] = useState(null);
+  const performanceStartDate = performanceDateRange.startDate;
+  const performanceEndDate = performanceDateRange.endDate;
 
   useEffect(() => {
     let active = true;
@@ -350,6 +400,59 @@ function AdminHome() {
   }, [quotationRetry]);
 
   useEffect(() => {
+    if (!performanceStartDate || !performanceEndDate) return undefined;
+
+    let active = true;
+    const rangeKey = `${performanceStartDate}:${performanceEndDate}`;
+
+    async function loadPerformanceQuotations() {
+      setPerformanceData({
+        rangeKey,
+        quotations: [],
+        loading: true,
+        error: "",
+      });
+      try {
+        const { data } = await api.get(
+          withDateRange("/api/admin/saved-quotations", {
+            startDate: performanceStartDate,
+            endDate: performanceEndDate,
+          }),
+        );
+        if (!Array.isArray(data?.quotations)) {
+          throw new Error("The quotations response was invalid.");
+        }
+        if (active) {
+          setPerformanceData({
+            rangeKey,
+            quotations: data.quotations,
+            loading: false,
+            error: "",
+          });
+        }
+      } catch (requestError) {
+        if (active) {
+          setPerformanceData({
+            rangeKey,
+            quotations: [],
+            loading: false,
+            error: requestError.message || "Could not load quotation performance.",
+          });
+        }
+      }
+    }
+
+    void Promise.resolve().then(loadPerformanceQuotations);
+    return () => {
+      active = false;
+    };
+  }, [
+    performanceEndDate,
+    performanceStartDate,
+    performanceRetry,
+  ]);
+
+  useEffect(() => {
     if (!printQuotation) return undefined;
     const timer = window.setTimeout(() => window.print(), 150);
     const finishPrint = () => setPrintQuotation(null);
@@ -441,19 +544,35 @@ function AdminHome() {
     return sorted.slice(0, 6);
   }, [activeGallery]);
 
-  const monthlyQuotationData = useMemo(
-    () => getMonthlyQuotationData(quotationData.quotations),
-    [quotationData.quotations],
-  );
+  const performanceRangeKey =
+    `${performanceDateRange.startDate}:${performanceDateRange.endDate}`;
+  const hasPerformanceDateRange =
+    Boolean(performanceDateRange.startDate && performanceDateRange.endDate);
+  const isPerformanceRangeLoaded =
+    hasPerformanceDateRange && performanceData.rangeKey === performanceRangeKey;
+  const dashboardQuotations = useMemo(() => {
+    if (!hasPerformanceDateRange) return quotationData.quotations;
+    return isPerformanceRangeLoaded ? performanceData.quotations : [];
+  }, [
+    hasPerformanceDateRange,
+    isPerformanceRangeLoaded,
+    performanceData.quotations,
+    quotationData.quotations,
+  ]);
+  const performanceLoading =
+    hasPerformanceDateRange &&
+    (!isPerformanceRangeLoaded || performanceData.loading);
+  const performanceError =
+    hasPerformanceDateRange && isPerformanceRangeLoaded ? performanceData.error : "";
   const totalQuotationAmount = useMemo(
     () =>
-      quotationData.quotations.reduce(
+      dashboardQuotations.reduce(
         (sum, quotation) => sum + getQuotationAmount(quotation),
         0,
       ),
-    [quotationData.quotations],
+    [dashboardQuotations],
   );
-  const pendingQuotationCount = quotationData.quotations.filter(
+  const pendingQuotationCount = dashboardQuotations.filter(
     (quotation) => (quotation.status || "Pending") === "Pending",
   ).length;
   const handlePrintQuotation = async (quotation) => {
@@ -493,12 +612,27 @@ function AdminHome() {
     [todayQuotations],
   );
   const completedQuotations = useMemo(
-    () => quotationData.quotations.filter((quotation) => quotation.status === "Completed"),
-    [quotationData.quotations],
+    () => dashboardQuotations.filter((quotation) => quotation.status === "Completed"),
+    [dashboardQuotations],
   );
   const completedQuotationAmount = useMemo(
     () => completedQuotations.reduce((sum, quotation) => sum + getQuotationAmount(quotation), 0),
     [completedQuotations],
+  );
+  const monthlyQuotationData = useMemo(
+    () => hasPerformanceDateRange
+      ? getQuotationMonthlyDataInRange(
+        dashboardQuotations,
+        performanceDateRange.startDate,
+        performanceDateRange.endDate,
+      )
+      : getMonthlyQuotationData(dashboardQuotations),
+    [
+      dashboardQuotations,
+      hasPerformanceDateRange,
+      performanceDateRange.endDate,
+      performanceDateRange.startDate,
+    ],
   );
 
   const kpiCards = [
@@ -804,7 +938,17 @@ function AdminHome() {
       </section>
 
       <section aria-label="Quotation performance" className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {quotationData.loading ? (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center xl:col-span-12">
+          <h3 className="px-1 text-sm font-extrabold text-[#081A59]">
+            Quotation Performance
+          </h3>
+          <DateFilter
+            value={performanceDateRange}
+            onChange={setPerformanceDateRange}
+          />
+        </div>
+
+        {quotationData.loading || performanceLoading ? (
           <div
             role="status"
             className="flex min-h-64 items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white text-sm font-medium text-slate-500 xl:col-span-12"
@@ -812,15 +956,23 @@ function AdminHome() {
             <LoaderCircle className="h-5 w-5 animate-spin text-[#059669]" />
             Loading quotation chart...
           </div>
-        ) : quotationData.error ? (
+        ) : quotationData.error || performanceError ? (
           <div
             role="alert"
             className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center xl:col-span-12"
           >
-            <p className="text-sm font-semibold text-rose-800">{quotationData.error}</p>
+            <p className="text-sm font-semibold text-rose-800">
+              {performanceError || quotationData.error}
+            </p>
             <button
               type="button"
-              onClick={() => setQuotationRetry((current) => current + 1)}
+              onClick={() => {
+                if (performanceError) {
+                  setPerformanceRetry((current) => current + 1);
+                } else {
+                  setQuotationRetry((current) => current + 1);
+                }
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#102E7A]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -830,7 +982,12 @@ function AdminHome() {
         ) : (
           <>
             <div className="xl:col-span-8">
-              <MonthlyQuotationChart months={monthlyQuotationData} />
+              <MonthlyQuotationChart
+                months={monthlyQuotationData}
+                rangeLabel={
+                  hasPerformanceDateRange ? performanceDateRange.label : ""
+                }
+              />
             </div>
             <article className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)] xl:col-span-4">
               <div>
@@ -849,7 +1006,7 @@ function AdminHome() {
                     </div>
                   </div>
                   <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                    {quotationData.quotations.length} Saved
+                    {dashboardQuotations.length} Saved
                   </span>
                 </div>
 
@@ -885,7 +1042,7 @@ function AdminHome() {
                         <ArrowUpRight className="h-3.5 w-3.5 text-sky-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </div>
                       <p className="mt-3 text-xl font-black text-[#081A59] tabular-nums">
-                        {quotationData.quotations.length.toLocaleString("en-IN")}
+                        {dashboardQuotations.length.toLocaleString("en-IN")}
                       </p>
                       <p className="mt-0.5 text-[11px] font-bold text-slate-600">
                         Total Quotations

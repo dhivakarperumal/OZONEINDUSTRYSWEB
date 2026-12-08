@@ -22,6 +22,7 @@ import {
   removeTemporaryMarketingUpload,
   verifyMarketingImage,
 } from "../middleware/marketingUpload.js";
+import { parseDateRangeQuery } from "../modules/dateRange.js";
 
 const quotationFields = new Set([
   "issueDate",
@@ -278,7 +279,9 @@ export async function deleteQuotationHandler(request, response) {
 }
 
 export async function listSavedQuotationsHandler(request, response) {
-  const quotations = await findSavedQuotations(request.auth.userId);
+  const { dateRange, error } = parseDateRangeQuery(request.query);
+  if (error) return response.status(400).json({ message: error });
+  const quotations = await findSavedQuotations(request.auth.userId, dateRange);
   return response.json({ quotations });
 }
 

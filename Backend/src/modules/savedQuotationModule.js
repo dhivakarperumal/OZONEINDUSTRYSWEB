@@ -1,6 +1,7 @@
 import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
 import { upsertCustomerFromQuotationWithinTransaction } from "./customerModule.js";
+import { getExclusiveEndDate } from "./dateRange.js";
 
 function mapQuotation(row) {
   const quotationData = parseJsonValue(
@@ -68,7 +69,13 @@ async function attachFollowUps(userId, rows) {
   });
 }
 
-export async function listSavedQuotations(userId) {
+export async function listSavedQuotations(userId, dateRange = null) {
+  const conditions = ["user_id = ?"];
+  const values = [userId];
+  if (dateRange) {
+    conditions.push("issue_date BETWEEN ? AND ?");
+    values.push(dateRange.startDate, dateRange.endDate);
+  }
   const [rows] = await database.execute(
     `SELECT id, quote_number AS quoteNumber,
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
@@ -79,9 +86,9 @@ export async function listSavedQuotations(userId) {
             follow_up_note AS followUpNote,
             quotation_data AS quotationData, created_at AS createdAt
      FROM saved_quotations
-     WHERE user_id = ?
+     WHERE ${conditions.join(" AND ")}
      ORDER BY issue_date DESC, id DESC`,
-    [userId],
+    values,
   );
   return attachFollowUps(userId, rows);
 }
