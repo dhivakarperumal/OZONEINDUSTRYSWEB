@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { NavLink, Link } from "react-router-dom";
 import { ChevronDown, X, Phone, Mail, ArrowUpRight } from "lucide-react";
 import { FaInstagram, FaFacebookF, FaYoutube } from "react-icons/fa";
-import logo from "../../public/logo.png";
 import PageContainer from "./PageContainer";
 
 // ── Custom 3-stripe swoosh hamburger icon ───────────────────────────────────
@@ -73,7 +72,7 @@ const Navbar = () => {
             {/* Logo */}
             <div className="flex-1 lg:flex-none z-10">
               <Link to="/" className="flex items-center" onClick={closeMobile}>
-                <img src={logo} alt="Ozone Enterprises" className="h-10 md:h-12 object-contain" />
+                <img src="/logo.png" alt="Ozone Enterprises" className="h-10 md:h-12 object-contain" />
               </Link>
             </div>
 
@@ -152,7 +151,7 @@ const Navbar = () => {
         {/* Header inside drawer */}
         <div className="relative flex items-center justify-between px-6 pt-6 pb-5 border-b border-white/10">
           <Link to="/" onClick={closeMobile}>
-            <img src={logo} alt="Ozone" className="h-9 object-contain brightness-0 invert" />
+            <img src="/logo.png" alt="Ozone" className="h-9 object-contain brightness-0 invert" />
           </Link>
           <button
             onClick={closeMobile}

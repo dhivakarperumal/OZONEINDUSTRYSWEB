@@ -13,7 +13,6 @@ import {
   HeadphonesIcon
 } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa";
-import logo from "../../public/logo.png";
 import PageContainer from "./PageContainer";
 import CatalogueDownload from "./CatalogueDownload";
 
@@ -106,7 +105,7 @@ const Footer = () => {
           {/* Logo & Social */}
           <div className="lg:col-span-1 flex flex-col items-start">
             <Link to="/" className="inline-block mb-6">
-              <img src={logo} alt="Ozone Enterprises" className="h-10 object-contain bg-white rounded p-1" />
+              <img src="/logo.png" alt="Ozone Enterprises" className="h-10 object-contain bg-white rounded p-1" />
             </Link>
             <div className="flex gap-3">
               <motion.a whileHover={{ y: -3, scale: 1.08 }} href="#" className="w-7 h-7 rounded-full bg-white text-[#021333] flex items-center justify-center hover:bg-gray-200 transition">
