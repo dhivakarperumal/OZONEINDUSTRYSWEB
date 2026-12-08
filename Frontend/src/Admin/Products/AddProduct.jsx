@@ -114,7 +114,14 @@ function CategorySelector({ value, onChange, categories }) {
   );
 }
 
-function TextListEditor({ label, values, onChange, placeholder, maxItems = 50 }) {
+function TextListEditor({
+  label,
+  values,
+  onChange,
+  placeholder,
+  maxItems = 50,
+  maxLength = 250,
+}) {
   const updateValue = (index, value) => {
     onChange(values.map((item, current) => (current === index ? value : item)));
   };
@@ -142,7 +149,7 @@ function TextListEditor({ label, values, onChange, placeholder, maxItems = 50 })
               {index + 1}
             </span>
             <input
-              maxLength={250}
+              maxLength={maxLength}
               value={value}
               onChange={(event) => updateValue(index, event.target.value)}
               placeholder={`${placeholder} ${index + 1}`}
@@ -185,6 +192,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   );
   const [applications, setApplications] = useState(product?.applications || [""]);
   const [advantages, setAdvantages] = useState(product?.advantages || [""]);
+  const [tags, setTags] = useState(product?.tags || []);
   const [availableColors, setAvailableColors] = useState(product?.availableColors || []);
   const [customColor, setCustomColor] = useState("");
   const [sizes, setSizes] = useState(product?.sizes || "");
@@ -330,6 +338,7 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
       specification,
       applications: applications.map((item) => item.trim()).filter(Boolean),
       advantages: advantages.map((item) => item.trim()).filter(Boolean),
+      tags: tags.map((tag) => tag.trim().replace(/^#+\s*/, "")).filter(Boolean),
       availableColors,
       sizes: sizes.trim(),
       warranty: warranty.trim(),
@@ -382,7 +391,11 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
   );
   const detailsComplete = features.some((f) => f.trim()) || specifications.length > 0;
   const usesComplete =
-    applications.some((a) => a.trim()) || availableColors.length > 0 || Boolean(warranty.trim());
+    applications.some((a) => a.trim()) ||
+    advantages.some((a) => a.trim()) ||
+    tags.some((tag) => tag.trim()) ||
+    availableColors.length > 0 ||
+    Boolean(warranty.trim());
   const imagesComplete = Boolean(coverPreview);
   const existingImageEntries = retainedExistingImages.map((image, index) => ({
     key: `${image.url}-${index}`,
@@ -763,15 +776,15 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
               </div>
             )}
 
-            {/* TAB 3: Applications, Advantages, Colors, Sizes & Warranty */}
+            {/* TAB 3: Applications, Advantages, Tags, Colors, Sizes & Warranty */}
             {activeTab === "uses" && (
               <div className="space-y-6">
                 <div className="border-b border-slate-100 pb-4">
                   <h2 className="text-lg font-extrabold text-[#081A59]">
-                    Applications, Colors &amp; Warranty
+                    Applications, Advantages, Tags &amp; Colors
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-slate-500">
-                    Specify where the product fits, its benefits, color finishes, sizes, and warranty.
+                    Specify product uses, benefits, searchable tags, color finishes, sizes, and warranty.
                   </p>
                 </div>
 
@@ -789,6 +802,14 @@ function AddProduct({ product, categories, saving, onClose, onSave }) {
                     placeholder="Advantage"
                   />
                 </div>
+
+                <TextListEditor
+                  label="Product Tags"
+                  values={tags}
+                  onChange={setTags}
+                  placeholder="Tag"
+                  maxLength={80}
+                />
 
                 <div className="border-t border-slate-100 pt-5">
                   <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">

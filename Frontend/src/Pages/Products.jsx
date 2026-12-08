@@ -87,6 +87,7 @@ export default function Products() {
                   : {},
               applications: Array.isArray(product.applications) ? product.applications : [],
               advantages: Array.isArray(product.advantages) ? product.advantages : [],
+              tags: Array.isArray(product.tags) ? product.tags : [],
               badgeColor: product.badgeColor || "bg-slate-700",
             };
           }));
@@ -718,9 +719,8 @@ export default function Products() {
 
                   </div>
 
-                  {/* SEO Keywords */}
-
-                  {selectedProduct.seo?.keywords && (
+                  {/* Product Tags */}
+                  {selectedProduct.tags.length > 0 && (
 
                     <div className="mb-10">
 
@@ -730,13 +730,13 @@ export default function Products() {
 
                       <div className="flex flex-wrap gap-3">
 
-                        {selectedProduct.seo.keywords.map((keyword, index) => (
+                        {selectedProduct.tags.map((tag, index) => (
 
                           <span
                             key={index}
                             className="px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-gray-100 text-gray-700 text-xs md:text-sm font-medium"
                           >
-                            #{keyword}
+                            #{tag.replace(/^#+\s*/, "")}
                           </span>
 
                         ))}

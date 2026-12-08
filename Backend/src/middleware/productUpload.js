@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { readFile, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { readFile, rename, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import multer from "multer";
 
@@ -68,27 +68,48 @@ export function productUpload(request, response, next) {
 
 export async function verifyProductImage(file) {
   const bytes = await readFile(file.path);
-  const isJpeg =
-    file.mimetype === "image/jpeg" &&
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff;
-  const isPng =
-    file.mimetype === "image/png" &&
-    bytes.length >= 8 &&
-    bytes.subarray(0, 8).equals(
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    );
-  const isWebp =
-    file.mimetype === "image/webp" &&
-    bytes.length >= 12 &&
-    bytes.toString("ascii", 0, 4) === "RIFF" &&
-    bytes.toString("ascii", 8, 12) === "WEBP";
+  const imageFormat = [
+    {
+      mimeType: "image/jpeg",
+      extension: ".jpg",
+      matches:
+        bytes.length >= 3 &&
+        bytes[0] === 0xff &&
+        bytes[1] === 0xd8 &&
+        bytes[2] === 0xff,
+    },
+    {
+      mimeType: "image/png",
+      extension: ".png",
+      matches:
+        bytes.length >= 8 &&
+        bytes.subarray(0, 8).equals(
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        ),
+    },
+    {
+      mimeType: "image/webp",
+      extension: ".webp",
+      matches:
+        bytes.length >= 12 &&
+        bytes.toString("ascii", 0, 4) === "RIFF" &&
+        bytes.toString("ascii", 8, 12) === "WEBP",
+    },
+  ].find((format) => format.matches);
 
-  if (!isJpeg && !isPng && !isWebp) {
+  if (!imageFormat) {
     throw new Error("An uploaded file is not a valid JPG, PNG, or WebP image.");
   }
+
+  const extensionIndex = file.filename.lastIndexOf(".");
+  const filename = `${file.filename.slice(0, extensionIndex)}${imageFormat.extension}`;
+  if (filename !== file.filename) {
+    const path = join(dirname(file.path), filename);
+    await rename(file.path, path);
+    file.filename = filename;
+    file.path = path;
+  }
+  file.mimetype = imageFormat.mimeType;
 }
 
 async function removeFile(path) {

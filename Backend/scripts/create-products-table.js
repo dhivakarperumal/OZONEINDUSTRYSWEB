@@ -8,11 +8,27 @@ const migrationUrl = new URL(
   import.meta.url,
 );
 const migration = await readFile(migrationUrl, "utf8");
+const productTagsMigrationUrl = new URL(
+  "../database/migrations/015_add_product_tags.sql",
+  import.meta.url,
+);
+const productTagsMigration = await readFile(productTagsMigrationUrl, "utf8");
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
   await database.query(migration);
-  const [columns] = await database.query("SHOW COLUMNS FROM products");
+  let [columns] = await database.query("SHOW COLUMNS FROM products");
+  if (!columns.some(({ Field }) => Field === "tags")) {
+    const statements = productTagsMigration
+      .split(";")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const statement of statements) {
+      await database.query(statement);
+    }
+    [columns] = await database.query("SHOW COLUMNS FROM products");
+  }
+
   const expectedColumns = [
     "id",
     "product_id",
@@ -26,6 +42,7 @@ try {
     "specification",
     "applications",
     "advantages",
+    "tags",
     "available_colors",
     "sizes",
     "warranty",

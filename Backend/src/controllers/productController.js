@@ -23,6 +23,7 @@ const allowedFields = new Set([
   "specification",
   "applications",
   "advantages",
+  "tags",
   "availableColors",
   "sizes",
   "warranty",
@@ -157,6 +158,7 @@ function validateProductFields(body) {
     ["specification", {}],
     ["applications", []],
     ["advantages", []],
+    ["tags", []],
     ["availableColors", []],
   ]) {
     const parsed = parseJsonField(body, field, fallback);
@@ -170,6 +172,11 @@ function validateProductFields(body) {
   if (applications.error) return applications;
   const advantages = validateStringArray(jsonFields.advantages, "advantages");
   if (advantages.error) return advantages;
+  const tags = validateStringArray(jsonFields.tags, "product tags", {
+    maxItems: 50,
+    maxLength: 80,
+  });
+  if (tags.error) return tags;
   const availableColors = validateStringArray(jsonFields.availableColors, "availableColors", {
     maxItems: 30,
     maxLength: 80,
@@ -218,6 +225,7 @@ function validateProductFields(body) {
       specification: specification.value,
       applications: applications.value,
       advantages: advantages.value,
+      tags: tags.value,
       availableColors: availableColors.value,
       sizes: sizes.value,
       warranty: warranty.value,

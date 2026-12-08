@@ -1,15 +1,13 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay, Pagination, EffectCoverflow } from "swiper/modules";
+import { Navigation, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 import "swiper/css/effect-coverflow";
-import productsData from "../data/products.json";
-
-const categories = ["All", ...new Set(productsData.map((p) => p.category))];
+import api, { getBackendAssetUrl } from "../api";
 
 const FadeIn = ({ children, delay = 0, className = "" }) => {
   const ref = useRef(null);
@@ -51,7 +49,7 @@ const ProductCard = ({ product, onQuickView }) => {
       {/* Image */}
       <div className="relative h-62 overflow-hidden bg-gray-100">
         <img
-          src={Array.isArray(product.image) ? product.image[0] : product.image}
+          src={getBackendAssetUrl(product.image?.[0])}
           alt={product.name}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
           onError={(e) => {
@@ -63,9 +61,11 @@ const ProductCard = ({ product, onQuickView }) => {
         <div className="absolute inset-0 rounded-2xl ring-1 ring-transparent transition-all duration-500 group-hover:ring-[#0c5940]/10" />
 
         {/* Badge */}
-        <div className={`absolute top-3 left-3 ${product.badgeColor} text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md`}>
-          {product.badge}
-        </div>
+        {product.badge && (
+          <div className={`absolute top-3 left-3 ${product.badgeColor} text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-md`}>
+            {product.badge}
+          </div>
+        )}
 
         {/* Category tag */}
         <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm text-gray-700 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
@@ -110,20 +110,70 @@ const ProductCard = ({ product, onQuickView }) => {
 };
 
 const HomeProducts = () => {
+  const [productsData, setProductsData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
+  const [reloadProducts, setReloadProducts] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const prevRef = useRef(null);
-  const nextRef = useRef(null);
   const [selectedImage, setSelectedImage] = useState(0);
 
   useEffect(() => {
-    setSelectedImage(0);
-  }, [selectedProduct]);
+    let active = true;
 
+    api.get("/api/products", { auth: false })
+      .then(({ data }) => {
+        if (!Array.isArray(data?.products)) {
+          throw new Error("The products response is invalid.");
+        }
+
+        if (active) {
+          setProductsData(data.products.map((product) => {
+            const images = [
+              product.coverImage,
+              ...(Array.isArray(product.gallery) ? product.gallery : []),
+              ...(Array.isArray(product.additionalImages) ? product.additionalImages : []),
+            ].filter((image) => typeof image === "string" && image);
+
+            return {
+              ...product,
+              image: images,
+              features: Array.isArray(product.features) ? product.features : [],
+              specification:
+                product.specification && typeof product.specification === "object"
+                  ? product.specification
+                  : {},
+              applications: Array.isArray(product.applications) ? product.applications : [],
+              advantages: Array.isArray(product.advantages) ? product.advantages : [],
+              tags: Array.isArray(product.tags) ? product.tags : [],
+              badgeColor: product.badgeColor || "bg-slate-700",
+            };
+          }));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setProductsError(error.message || "Unable to load products.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadProducts]);
+
+  const categories = ["All", ...new Set(productsData.map((product) => product.category))];
   const filtered =
     activeCategory === "All"
       ? productsData
       : productsData.filter((p) => p.category === activeCategory);
+  const openProduct = (product) => {
+    setSelectedImage(0);
+    setSelectedProduct(product);
+  };
 
   return (
     <section className="py-20 bg-[var(--background)] overflow-hidden">
@@ -175,37 +225,60 @@ const HomeProducts = () => {
           </div>
         </FadeIn>
 
-        {/* Category Filter */}
-        <FadeIn delay={100}>
-          <div className="flex flex-wrap justify-center gap-3 mb-10">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full text-sm font-semibold border transition-all duration-300 ${activeCategory === cat
-                  ? "bg-[#0c5940] text-white border-[#0c5940] shadow-lg shadow-[#0c5940]/20"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-[#0c5940] hover:text-[#0c5940]"
-                  }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </FadeIn>
+        {!loading && !productsError && productsData.length > 0 && (
+          <FadeIn delay={100}>
+            <div className="flex flex-wrap justify-center gap-3 mb-10">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-5 py-2 rounded-full text-sm font-semibold border transition-all duration-300 ${activeCategory === cat
+                    ? "bg-[#0c5940] text-white border-[#0c5940] shadow-lg shadow-[#0c5940]/20"
+                    : "bg-white text-gray-600 border-gray-200 hover:border-[#0c5940] hover:text-[#0c5940]"
+                    }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </FadeIn>
+        )}
 
-        {/* Swiper Carousel */}
-        <FadeIn delay={150}>
-          <div className="relative">
+        {loading ? (
+          <div className="py-16 text-center text-sm font-medium text-gray-500" role="status">
+            Loading products...
+          </div>
+        ) : productsError ? (
+          <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white px-6 py-10 text-center shadow-sm">
+            <h3 className="text-xl font-bold text-gray-900">Products could not be loaded</h3>
+            <p role="alert" className="mt-2 text-sm text-gray-500">{productsError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setProductsError("");
+                setReloadProducts((attempt) => attempt + 1);
+              }}
+              className="mt-5 rounded-full bg-[#0c5940] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-[#09422f]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 text-center text-sm text-gray-500">
+            {productsData.length ? "No products in this category yet." : "No products available yet."}
+          </div>
+        ) : (
+          <FadeIn delay={150}>
+            <div className="relative">
             {/* Custom Navigation Buttons */}
             <button
-              ref={prevRef}
-              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
+              className="home-products-prev absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
             >
               <ChevronLeft size={22} />
             </button>
             <button
-              ref={nextRef}
-              className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
+              className="home-products-next absolute right-0 top-1/2 -translate-y-1/2 translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
             >
               <ChevronRight size={22} />
             </button>
@@ -219,20 +292,8 @@ const HomeProducts = () => {
               loop={filtered.length > 3}
               autoplay={{ delay: 3500, disableOnInteraction: false, pauseOnMouseEnter: true }}
               navigation={{
-                prevEl: prevRef.current,
-                nextEl: nextRef.current,
-              }}
-              onSwiper={(swiper) => {
-                // Re-init navigation after mount so refs are attached
-                setTimeout(() => {
-                  if (swiper.params?.navigation) {
-                    swiper.params.navigation.prevEl = prevRef.current;
-                    swiper.params.navigation.nextEl = nextRef.current;
-                    swiper.navigation.destroy();
-                    swiper.navigation.init();
-                    swiper.navigation.update();
-                  }
-                }, 0);
+                prevEl: ".home-products-prev",
+                nextEl: ".home-products-next",
               }}
               breakpoints={{
                 480: { slidesPerView: 1.3, centeredSlides: true },
@@ -243,12 +304,13 @@ const HomeProducts = () => {
             >
               {filtered.map((product) => (
                 <SwiperSlide key={product.id} className="h-auto">
-                  <ProductCard product={product} onQuickView={setSelectedProduct} />
+                  <ProductCard product={product} onQuickView={openProduct} />
                 </SwiperSlide>
               ))}
             </Swiper>
-          </div>
-        </FadeIn>
+            </div>
+          </FadeIn>
+        )}
 
         {/* CTA */}
         <FadeIn delay={200}>
@@ -320,11 +382,11 @@ const HomeProducts = () => {
                       <div className="absolute w-[240px] h-[240px] md:w-[380px] md:h-[380px] rounded-full bg-[#0c5940]/5 blur-3xl"></div>
 
                       <img
-                        src={
+                        src={getBackendAssetUrl(
                           Array.isArray(selectedProduct.image)
                             ? selectedProduct.image[selectedImage]
                             : selectedProduct.image
-                        }
+                        )}
                         alt={selectedProduct.name}
                         className="relative max-h-[260px] md:max-h-[430px] object-contain transition duration-500 hover:scale-105"
                       />
@@ -352,7 +414,7 @@ const HomeProducts = () => {
   `}
                             >
                               <img
-                                src={img}
+                                src={getBackendAssetUrl(img)}
                                 alt={`${selectedProduct.name} thumbnail ${index + 1}`}
                                 className="w-full h-full object-cover"
                               />
@@ -551,9 +613,8 @@ const HomeProducts = () => {
 
                   </div>
 
-                  {/* SEO Keywords */}
-
-                  {selectedProduct.seo?.keywords && (
+                  {/* Product Tags */}
+                  {selectedProduct.tags.length > 0 && (
 
                     <div className="mb-10">
 
@@ -563,13 +624,13 @@ const HomeProducts = () => {
 
                       <div className="flex flex-wrap gap-3">
 
-                        {selectedProduct.seo.keywords.map((keyword, index) => (
+                        {selectedProduct.tags.map((tag, index) => (
 
                           <span
                             key={index}
                             className="px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-gray-100 text-gray-700 text-xs md:text-sm font-medium"
                           >
-                            #{keyword}
+                            #{tag.replace(/^#+\s*/, "")}
                           </span>
 
                         ))}
