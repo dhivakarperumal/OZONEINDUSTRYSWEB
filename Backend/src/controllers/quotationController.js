@@ -16,6 +16,7 @@ import {
   deleteSavedQuotation as removeSavedQuotation,
   getSavedQuotation as findSavedQuotation,
   listSavedQuotations as findSavedQuotations,
+  updateSavedQuotationStatus as changeSavedQuotationStatus,
 } from "../modules/savedQuotationModule.js";
 import {
   removeTemporaryMarketingUpload,
@@ -45,6 +46,12 @@ const itemFields = new Set([
   "remark",
 ]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const savedQuotationStatuses = new Set([
+  "Pending",
+  "Converted",
+  "Completed",
+  "Cancelled",
+]);
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -265,6 +272,26 @@ export async function deleteQuotationHandler(request, response) {
 export async function listSavedQuotationsHandler(request, response) {
   const quotations = await findSavedQuotations(request.auth.userId);
   return response.json({ quotations });
+}
+
+export async function updateSavedQuotationStatusHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+  if (
+    !isObject(request.body) ||
+    Object.keys(request.body).length !== 1 ||
+    !savedQuotationStatuses.has(request.body.status)
+  ) {
+    return response.status(400).json({ message: "Quotation status is invalid." });
+  }
+
+  const quotation = await changeSavedQuotationStatus(
+    request.auth.userId,
+    id,
+    request.body.status,
+  );
+  if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ quotation });
 }
 
 export async function getSavedQuotationHandler(request, response) {

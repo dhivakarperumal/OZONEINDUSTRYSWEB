@@ -19,8 +19,18 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import api from "../../api";
 import QuotationPrint from "./QuotationPrint";
+
+const quotationStatuses = ["Pending", "Converted", "Completed", "Cancelled"];
+const quotationStatusFilters = ["All", ...quotationStatuses];
+const quotationStatusTones = {
+  Pending: "border-amber-200 bg-amber-50 text-amber-800 focus:border-amber-400",
+  Converted: "border-sky-200 bg-sky-50 text-sky-800 focus:border-sky-400",
+  Completed: "border-emerald-200 bg-emerald-50 text-emerald-800 focus:border-emerald-400",
+  Cancelled: "border-rose-200 bg-rose-50 text-rose-800 focus:border-rose-400",
+};
 
 function formatMoney(value) {
   return new Intl.NumberFormat("en-IN", {
@@ -39,6 +49,25 @@ function formatDate(value) {
     : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
 }
 
+function StatusControl({ quotation, onChange, disabled = false }) {
+  const status = quotation.status || "Pending";
+  return (
+    <select
+      value={status}
+      onChange={(event) => onChange(quotation, event.target.value)}
+      disabled={disabled}
+      aria-label={`Set status for ${quotation.quoteNumber}`}
+      className={`min-w-[132px] rounded-lg border px-2.5 py-1.5 text-xs font-bold outline-none transition disabled:cursor-wait disabled:opacity-60 ${
+        quotationStatusTones[status] || quotationStatusTones.Pending
+      }`}
+    >
+      {quotationStatuses.map((option) => (
+        <option key={option} value={option}>{option}</option>
+      ))}
+    </select>
+  );
+}
+
 function validUntilDate(quotation) {
   if (!quotation.issueDate || !quotation.validDays) return "—";
   const date = new Date(`${quotation.issueDate}T00:00:00`);
@@ -49,14 +78,28 @@ function validUntilDate(quotation) {
 }
 
 export default function QuotationsList() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [periodFilter, setPeriodFilter] = useState("All");
+  const requestedStatus = searchParams.get("status");
+  const statusFilter = quotationStatusFilters.includes(requestedStatus)
+    ? requestedStatus
+    : "All";
   const [viewMode, setViewMode] = useState("table");
   const [viewingQuotation, setViewingQuotation] = useState(null);
   const [printQuotation, setPrintQuotation] = useState(null);
+  const [updatingStatusIds, setUpdatingStatusIds] = useState(() => new Set());
+
+  const changeStatusFilter = useCallback((status) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set("status", status);
+      return next;
+    });
+  }, [setSearchParams]);
 
   useEffect(() => {
     if (!printQuotation) return undefined;
@@ -117,6 +160,8 @@ export default function QuotationsList() {
         periodFilter === "All" ||
         (periodFilter === "ThisMonth" &&
           String(quotation.issueDate || "").startsWith(currentMonthPrefix));
+      const matchesStatus =
+        statusFilter === "All" || (quotation.status || "Pending") === statusFilter;
       const matchesQuery =
         !query ||
         [
@@ -125,9 +170,19 @@ export default function QuotationsList() {
           quotation.customerMobile,
           quotation.customerEmail,
         ].some((value) => String(value || "").toLowerCase().includes(query));
-      return matchesPeriod && matchesQuery;
+      return matchesPeriod && matchesStatus && matchesQuery;
     });
-  }, [currentMonthPrefix, periodFilter, quotations, search]);
+  }, [currentMonthPrefix, periodFilter, quotations, search, statusFilter]);
+
+  const statusCounts = useMemo(() => {
+    const counts = Object.fromEntries(quotationStatusFilters.map((status) => [status, 0]));
+    counts.All = quotations.length;
+    for (const quotation of quotations) {
+      const status = quotation.status || "Pending";
+      if (Object.hasOwn(counts, status)) counts[status] += 1;
+    }
+    return counts;
+  }, [quotations]);
 
   const totalValue = useMemo(
     () =>
@@ -146,11 +201,14 @@ export default function QuotationsList() {
     [currentMonthPrefix, quotations],
   );
 
-  const hasFilters = Boolean(search.trim() || periodFilter !== "All");
+  const hasFilters = Boolean(
+    search.trim() || periodFilter !== "All" || statusFilter !== "All",
+  );
 
   const resetFilters = () => {
     setSearch("");
     setPeriodFilter("All");
+    changeStatusFilter("All");
   };
 
   const handleDelete = async (quotation) => {
@@ -169,6 +227,39 @@ export default function QuotationsList() {
     }
   };
 
+  const handleStatusChange = async (quotation, status) => {
+    if (!quotationStatuses.includes(status) || status === (quotation.status || "Pending")) {
+      return;
+    }
+
+    setUpdatingStatusIds((current) => new Set(current).add(quotation.id));
+    try {
+      const { data } = await api.patch(
+        `/api/admin/saved-quotations/${quotation.id}/status`,
+        { status },
+      );
+      if (data?.quotation?.id !== quotation.id || data.quotation.status !== status) {
+        throw new Error("The updated quotation status response was invalid.");
+      }
+
+      setQuotations((current) =>
+        current.map((item) => item.id === quotation.id ? data.quotation : item),
+      );
+      setViewingQuotation((current) =>
+        current?.id === quotation.id ? data.quotation : current,
+      );
+      toast.success(`${quotation.quoteNumber} marked ${status.toLowerCase()}.`);
+    } catch (requestError) {
+      toast.error(requestError.message || "Could not update quotation status.");
+    } finally {
+      setUpdatingStatusIds((current) => {
+        const next = new Set(current);
+        next.delete(quotation.id);
+        return next;
+      });
+    }
+  };
+
   const summaryCards = [
     {
       label: "Total Quotations",
@@ -179,8 +270,11 @@ export default function QuotationsList() {
       cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
       glowClass: "bg-[#38B6FF]/35",
       dotClass: "bg-[#38B6FF]",
-      onClick: () => setPeriodFilter("All"),
-      selected: periodFilter === "All",
+      onClick: () => {
+        setPeriodFilter("All");
+        changeStatusFilter("All");
+      },
+      selected: periodFilter === "All" && statusFilter === "All",
     },
     {
       label: "Combined Value",
@@ -191,7 +285,10 @@ export default function QuotationsList() {
       cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
       glowClass: "bg-emerald-200/30",
       dotClass: "bg-[#6EE7B7]",
-      onClick: () => setPeriodFilter("All"),
+      onClick: () => {
+        setPeriodFilter("All");
+        changeStatusFilter("All");
+      },
       selected: false,
     },
     {
@@ -203,7 +300,10 @@ export default function QuotationsList() {
       cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
       glowClass: "bg-amber-200/30",
       dotClass: "bg-amber-200",
-      onClick: () => setPeriodFilter("ThisMonth"),
+      onClick: () => {
+        setPeriodFilter("ThisMonth");
+        changeStatusFilter("All");
+      },
       selected: periodFilter === "ThisMonth",
     },
   ];
@@ -265,6 +365,34 @@ export default function QuotationsList() {
             </div>
           </div>
         </section>
+
+        <nav
+          aria-label="Filter quotations by status"
+          className="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
+        >
+          {quotationStatusFilters.map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => changeStatusFilter(status)}
+              aria-current={statusFilter === status ? "page" : undefined}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                statusFilter === status
+                  ? "bg-[#081A59] text-white shadow-sm"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#081A59]"
+              }`}
+            >
+              {status === "All" ? "All Quotations" : status}
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                  statusFilter === status ? "bg-white/15 text-white" : "bg-white text-slate-500"
+                }`}
+              >
+                {statusCounts[status]}
+              </span>
+            </button>
+          ))}
+        </nav>
 
         {/* Rich Gradient Summary Cards */}
         <section
@@ -439,7 +567,7 @@ export default function QuotationsList() {
             </h2>
             <p className="mt-1 max-w-sm text-sm text-slate-500">
               {hasFilters
-                ? "Try adjusting your search or resetting the period filter."
+                ? "Try another status, search term, or period filter."
                 : "Create your first quotation to view details and generate printable PDF copies."}
             </p>
             {hasFilters ? (
@@ -499,6 +627,14 @@ export default function QuotationsList() {
                         {itemCount} line item{itemCount === 1 ? "" : "s"}
                       </span>
                     </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <span className="text-xs font-semibold text-slate-500">Status</span>
+                      <StatusControl
+                        quotation={quotation}
+                        onChange={handleStatusChange}
+                        disabled={updatingStatusIds.has(quotation.id)}
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
@@ -536,7 +672,7 @@ export default function QuotationsList() {
         ) : (
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-left">
+              <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
                     <th scope="col" className="w-16 px-4 py-4 text-center text-white">
@@ -556,6 +692,9 @@ export default function QuotationsList() {
                     </th>
                     <th scope="col" className="px-4 py-4 text-right">
                       Amount
+                    </th>
+                    <th scope="col" className="px-4 py-4">
+                      Status
                     </th>
                     <th scope="col" className="px-5 py-4 text-right text-white">
                       Actions
@@ -594,6 +733,13 @@ export default function QuotationsList() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-right font-extrabold text-[#081A59] tabular-nums">
                         {formatMoney(quotation.totalAmount)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <StatusControl
+                          quotation={quotation}
+                          onChange={handleStatusChange}
+                          disabled={updatingStatusIds.has(quotation.id)}
+                        />
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -693,6 +839,16 @@ export default function QuotationsList() {
                   <p className="mt-1 font-medium text-slate-800">
                     {validUntilDate(viewingQuotation)}
                   </p>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Status
+                  </p>
+                  <StatusControl
+                    quotation={viewingQuotation}
+                    onChange={handleStatusChange}
+                    disabled={updatingStatusIds.has(viewingQuotation.id)}
+                  />
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">

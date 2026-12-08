@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS saved_quotations (
   quote_number VARCHAR(40) NULL,
   issue_date DATE NOT NULL,
   customer_name VARCHAR(150) NOT NULL,
+  status ENUM('Pending', 'Converted', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Pending',
   quotation_data JSON NOT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),

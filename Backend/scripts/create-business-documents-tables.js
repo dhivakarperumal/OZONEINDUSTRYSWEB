@@ -11,6 +11,10 @@ const sourceMigrationUrl = new URL(
   "../database/migrations/012_add_saved_quotation_source.sql",
   import.meta.url,
 );
+const quotationStatusMigrationUrl = new URL(
+  "../database/migrations/014_add_saved_quotation_status.sql",
+  import.meta.url,
+);
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
@@ -35,6 +39,12 @@ try {
   );
   if (sourceIndex.length === 0) {
     await database.query(sourceMigration[1]);
+  }
+  const [quotationStatusColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'status'",
+  );
+  if (quotationStatusColumn.length === 0) {
+    await database.query(await readFile(quotationStatusMigrationUrl, "utf8"));
   }
   console.log("Business document and saved quotation tables are ready.");
 } finally {

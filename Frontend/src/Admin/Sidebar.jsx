@@ -75,7 +75,11 @@ const navSections = [
         label: "Sales & Quotes",
         icon: ShoppingCart,
         children: [
-          { path: "/admin/quotations", label: "Quotations List All", icon: FileText },
+          { path: "/admin/quotations?status=All", label: "Quotation List · All", icon: FileText },
+          { path: "/admin/quotations?status=Pending", label: "Pending Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Converted", label: "Converted Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Completed", label: "Completed Quotations", icon: FileText },
+          { path: "/admin/quotations?status=Cancelled", label: "Cancelled Quotations", icon: FileText },
           { path: "/admin/quote", label: "New Quotation", icon: FileText },
           // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
@@ -98,6 +102,12 @@ const Sidebar = ({ isOpen, onClose, collapsed, onToggleCollapse }) => {
     const targetPathname = normalizePath(rawPathname);
 
     if (query) {
+      if (targetPathname === "/admin/quotations" && query === "status=All") {
+        return (
+          currentPathname === targetPathname &&
+          (!location.search || location.search === `?${query}`)
+        );
+      }
       return currentPathname === targetPathname && location.search === `?${query}`;
     }
     if (targetPathname.startsWith("/admin/")) {

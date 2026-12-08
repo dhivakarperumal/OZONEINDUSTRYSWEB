@@ -20,6 +20,7 @@ function mapQuotation(row) {
         ? quotationData.issueDate
         : String(row.issueDate).slice(0, 10),
     customerName: row.customerName,
+    status: row.status || "Pending",
     createdAt: row.createdAt,
   };
 }
@@ -29,6 +30,7 @@ export async function listSavedQuotations(userId) {
     `SELECT id, quote_number AS quoteNumber,
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
+            status,
             quotation_data AS quotationData, created_at AS createdAt
      FROM saved_quotations
      WHERE user_id = ?
@@ -43,6 +45,7 @@ export async function getSavedQuotation(userId, id) {
     `SELECT id, quote_number AS quoteNumber,
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
+            status,
             quotation_data AS quotationData, created_at AS createdAt
      FROM saved_quotations
      WHERE id = ? AND user_id = ?
@@ -66,8 +69,8 @@ export async function createSavedQuotation(
     transactionStarted = true;
     const [result] = await connection.execute(
       `INSERT INTO saved_quotations
-        (user_id, quote_number, issue_date, customer_name, quotation_data)
-       VALUES (?, NULL, ?, ?, ?)`,
+        (user_id, quote_number, issue_date, customer_name, status, quotation_data)
+       VALUES (?, NULL, ?, ?, 'Pending', ?)`,
       [
         userId,
         fields.issueDate,
@@ -100,6 +103,7 @@ export async function createSavedQuotation(
       `SELECT id, quote_number AS quoteNumber,
               DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
               customer_name AS customerName,
+              status,
               quotation_data AS quotationData, created_at AS createdAt
        FROM saved_quotations
        WHERE id = ? AND user_id = ?
@@ -184,4 +188,12 @@ export async function deleteSavedQuotation(userId, id) {
     [id, userId],
   );
   return result.affectedRows > 0;
+}
+
+export async function updateSavedQuotationStatus(userId, id, status) {
+  await database.execute(
+    "UPDATE saved_quotations SET status = ? WHERE id = ? AND user_id = ?",
+    [status, id, userId],
+  );
+  return getSavedQuotation(userId, id);
 }
