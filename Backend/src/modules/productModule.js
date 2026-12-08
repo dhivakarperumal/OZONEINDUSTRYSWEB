@@ -13,6 +13,7 @@ const productFields = `
   specification,
   applications,
   advantages,
+  tags,
   available_colors AS availableColors,
   sizes,
   warranty,
@@ -41,6 +42,7 @@ const publicProductFields = `
   specification,
   applications,
   advantages,
+  tags,
   available_colors AS availableColors,
   sizes,
   warranty,
@@ -80,6 +82,7 @@ function normalizeProduct(row) {
     specification: parseJson(row.specification, {}),
     applications: parseJson(row.applications, []),
     advantages: parseJson(row.advantages, []),
+    tags: parseJson(row.tags, []),
     availableColors: parseJson(row.availableColors, []),
   };
 }
@@ -151,7 +154,7 @@ export async function getProduct(userId, rowId) {
 
 function serializeField(field, value) {
   if (
-    ["features", "specification", "applications", "advantages", "availableColors",
+    ["features", "specification", "applications", "advantages", "tags", "availableColors",
       "galleryImageFilenames", "additionalImageFilenames"].includes(field)
   ) {
     return JSON.stringify(value);
@@ -169,10 +172,10 @@ export async function createProduct(userId, fields) {
     const [result] = await connection.execute(
       `INSERT INTO products (
         product_id, user_id, slug, name, category, short_description, description,
-        features, specification, applications, advantages, available_colors, sizes,
+        features, specification, applications, advantages, tags, available_colors, sizes,
         warranty, cover_image_filename, gallery_images, additional_images, badge,
         badge_color, is_active, created_by
-      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         fields.slug,
@@ -184,6 +187,7 @@ export async function createProduct(userId, fields) {
         JSON.stringify(fields.specification),
         JSON.stringify(fields.applications),
         JSON.stringify(fields.advantages),
+        JSON.stringify(fields.tags),
         JSON.stringify(fields.availableColors),
         fields.sizes,
         fields.warranty,
@@ -227,6 +231,7 @@ const columnByField = {
   specification: "specification",
   applications: "applications",
   advantages: "advantages",
+  tags: "tags",
   availableColors: "available_colors",
   sizes: "sizes",
   warranty: "warranty",

@@ -155,6 +155,24 @@ function ProductPreview({ product, onClose, onEdit, fullPage = false }) {
               ))}
             </div>
 
+            {Array.isArray(product.tags) && product.tags.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Product Tags
+                </h4>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {product.tags.map((tag, index) => (
+                    <span
+                      key={`${tag}-${index}`}
+                      className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700"
+                    >
+                      #{tag.replace(/^#+\s*/, "")}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-2 text-xs">
               {product.availableColors.map((color) => (
                 <span key={color} className="rounded-full border border-slate-200 px-2.5 py-1 font-semibold text-slate-600">

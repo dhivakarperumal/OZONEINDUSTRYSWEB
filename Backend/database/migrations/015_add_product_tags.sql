@@ -1,0 +1,9 @@
+ALTER TABLE products
+  ADD COLUMN tags JSON NULL AFTER advantages;
+
+UPDATE products
+SET tags = JSON_ARRAY()
+WHERE tags IS NULL;
+
+ALTER TABLE products
+  MODIFY COLUMN tags JSON NOT NULL;
