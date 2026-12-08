@@ -357,7 +357,7 @@ export default function HomeReviews() {
           <div className="mb-10">
             <h3 className="mb-4 text-lg font-extrabold text-white">Featured reviews</h3>
             <Swiper
-              modules={[Autoplay, Pagination]}
+              modules={[Autoplay]}
               spaceBetween={30}
               loop={featuredReviews.length >= 4}
               autoplay={featuredReviews.length > 1 ? {
@@ -365,7 +365,6 @@ export default function HomeReviews() {
                 disableOnInteraction: false,
                 pauseOnMouseEnter: true,
               } : false}
-              pagination={{ clickable: true, dynamicBullets: true }}
               breakpoints={{
                 0: { slidesPerView: 1 },
                 640: { slidesPerView: 1.2 },
