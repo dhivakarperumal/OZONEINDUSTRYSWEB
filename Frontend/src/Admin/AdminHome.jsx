@@ -8,28 +8,32 @@ import {
   CircleDollarSign,
   FileText,
   Film,
+  Eye,
   Images,
   Layers,
   LoaderCircle,
   Package,
+  Printer,
   RefreshCw,
   Search,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
   Wrench,
+  X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { useAuth } from "../PrivateRouter/authContext";
-import productsData from "../data/products.json";
 import { galleryItems } from "../data/gallery";
 import reelsData from "../data/reels.json";
-import api from "../api";
+import api, { getBackendAssetUrl } from "../api";
 import {
   formatCurrency,
   getMonthlyQuotationData,
   getQuotationAmount,
 } from "./Quotation/QuotationChartUtils.js";
 import { MonthlyQuotationChart } from "./Quotation/QuotationCharts.jsx";
+import QuotationPrint from "./Quotation/QuotationPrint.jsx";
 
 const categoryMeta = {
   "Mosquito Nets": {
@@ -105,12 +109,63 @@ function AdminHome() {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogData, setCatalogData] = useState({
+    products: [],
+    categories: [],
+    loading: true,
+    error: "",
+  });
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [quotationData, setQuotationData] = useState({
     quotations: [],
     loading: true,
     error: "",
   });
   const [quotationRetry, setQuotationRetry] = useState(0);
+  const [viewingQuotation, setViewingQuotation] = useState(null);
+  const [printQuotation, setPrintQuotation] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCatalog() {
+      setCatalogData((current) => ({ ...current, loading: true, error: "" }));
+      try {
+        const [productResponse, categoryResponse] = await Promise.all([
+          api.get("/api/admin/products?status=All"),
+          api.get("/api/admin/categories?status=All"),
+        ]);
+        const products = productResponse.data?.products;
+        const categories = categoryResponse.data?.categories;
+
+        if (!Array.isArray(products) || !Array.isArray(categories)) {
+          throw new Error("The product catalog response was invalid.");
+        }
+
+        if (active) {
+          setCatalogData({
+            products,
+            categories: [...new Set(categories.map((category) => category.name).filter(Boolean))],
+            loading: false,
+            error: "",
+          });
+        }
+      } catch (requestError) {
+        if (active) {
+          setCatalogData((current) => ({
+            ...current,
+            loading: false,
+            error: requestError.message || "Could not load the product catalog.",
+          }));
+        }
+      }
+    }
+
+    void loadCatalog();
+    return () => {
+      active = false;
+    };
+  }, [catalogRetry]);
 
   useEffect(() => {
     let active = true;
@@ -142,6 +197,17 @@ function AdminHome() {
     };
   }, [quotationRetry]);
 
+  useEffect(() => {
+    if (!printQuotation) return undefined;
+    const timer = window.setTimeout(() => window.print(), 150);
+    const finishPrint = () => setPrintQuotation(null);
+    window.addEventListener("afterprint", finishPrint);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", finishPrint);
+    };
+  }, [printQuotation]);
+
   const name = profileName || "Admin";
   const formattedRole = role
     ? role.charAt(0).toUpperCase() + role.slice(1)
@@ -159,45 +225,56 @@ function AdminHome() {
   );
 
   const categoryBreakdown = useMemo(() => {
-    const counts = productsData.reduce((acc, product) => {
-      acc[product.category] = (acc[product.category] || 0) + 1;
+    const counts = catalogData.products.reduce((acc, product) => {
+      if (product.category) {
+        acc[product.category] = (acc[product.category] || 0) + 1;
+      }
       return acc;
     }, {});
+    const categories = [...new Set([
+      ...catalogData.categories,
+      ...Object.keys(counts),
+    ])];
 
-    return Object.entries(counts)
-      .map(([category, count]) => ({
-        category,
-        count,
-        pct: Math.round((count / productsData.length) * 100),
-        meta: categoryMeta[category] || {
-          color: "bg-slate-500",
-          softBg: "bg-slate-100 text-slate-700 ring-slate-200",
-          barColor: "#64748B",
-        },
-      }))
+    return categories
+      .map((category) => {
+        const count = counts[category] || 0;
+        return {
+          category,
+          count,
+          pct: catalogData.products.length
+            ? Math.round((count / catalogData.products.length) * 100)
+            : 0,
+          meta: categoryMeta[category] || {
+            color: "bg-slate-500",
+            softBg: "bg-slate-100 text-slate-700 ring-slate-200",
+            barColor: "#64748B",
+          },
+        };
+      })
       .sort((a, b) => b.count - a.count);
-  }, []);
+  }, [catalogData.categories, catalogData.products]);
 
   const featuredProducts = useMemo(
-    () => productsData.filter((product) => Boolean(product.badge)).slice(0, 4),
-    []
+    () => catalogData.products.filter((product) => Boolean(product.badge)).slice(0, 4),
+    [catalogData.products]
   );
 
   const filteredProducts = useMemo(() => {
     const query = catalogSearch.trim().toLowerCase();
-    return productsData
+    return catalogData.products
       .filter((product) => {
         const matchesCategory =
           selectedCategory === "All" || product.category === selectedCategory;
         const matchesQuery =
           !query ||
-          product.name.toLowerCase().includes(query) ||
-          product.category.toLowerCase().includes(query) ||
+          String(product.name || "").toLowerCase().includes(query) ||
+          String(product.category || "").toLowerCase().includes(query) ||
           product.shortDescription?.toLowerCase().includes(query);
         return matchesCategory && matchesQuery;
       })
       .slice(0, 6);
-  }, [selectedCategory, catalogSearch]);
+  }, [catalogData.products, selectedCategory, catalogSearch]);
 
   const galleryPreview = useMemo(() => {
     const sorted = [...galleryItems].sort(
@@ -221,11 +298,43 @@ function AdminHome() {
   const pendingQuotationCount = quotationData.quotations.filter(
     (quotation) => (quotation.status || "Pending") === "Pending",
   ).length;
+  const handlePrintQuotation = async (quotation) => {
+    try {
+      const { data } = await api.get("/api/admin/document-profile");
+      if (!data?.profile || typeof data.profile !== "object") {
+        throw new Error("The business document profile response was invalid.");
+      }
+
+      setPrintQuotation({
+        ...quotation,
+        profileSnapshot: {
+          ...quotation.profileSnapshot,
+          logoUrl: data.profile.logoUrl || "",
+        },
+      });
+    } catch (requestError) {
+      toast.error(requestError.message || "Could not load the business logo.");
+    }
+  };
+  const todayQuotations = useMemo(() => {
+    const today = new Date();
+    return quotationData.quotations
+      .filter((quotation) => {
+        const createdAt = new Date(quotation.createdAt);
+        return (
+          Number.isFinite(createdAt.getTime()) &&
+          createdAt.getFullYear() === today.getFullYear() &&
+          createdAt.getMonth() === today.getMonth() &&
+          createdAt.getDate() === today.getDate()
+        );
+      })
+      .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
+  }, [quotationData.quotations]);
 
   const kpiCards = [
     {
       label: "Catalog Products",
-      value: productsData.length,
+      value: catalogData.products.length,
       detail: `Across ${categoryBreakdown.length} product lines`,
       badge: "Active Catalog",
       icon: Package,
@@ -237,7 +346,7 @@ function AdminHome() {
     },
     {
       label: "Featured Solutions",
-      value: productsData.filter((p) => Boolean(p.badge)).length,
+      value: catalogData.products.filter((product) => Boolean(product.badge)).length,
       detail: "Best sellers & popular models",
       badge: "Top Picks",
       icon: Award,
@@ -274,7 +383,8 @@ function AdminHome() {
   ];
 
   return (
-    <div className="space-y-6 pb-4">
+    <>
+    <div className="space-y-6 pb-4 print:hidden">
       {/* Hero Overview Banner */}
       <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-6 text-white shadow-[0_20px_50px_rgba(8,26,89,0.18)] sm:p-8">
         <img
@@ -526,6 +636,137 @@ function AdminHome() {
         )}
       </section>
 
+      <section
+        aria-labelledby="today-quotations-heading"
+        className="space-y-3"
+      >
+        <div className="flex flex-col justify-between gap-3 px-1 sm:flex-row sm:items-center">
+          <div>
+            <h3 id="today-quotations-heading" className="text-base font-extrabold text-[#081A59]">
+              Today&apos;s Added Quotations
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Quotations created today · {todayLabel}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {!quotationData.loading && !quotationData.error && (
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#081A59]">
+                {todayQuotations.length} total
+              </span>
+            )}
+            <Link
+              to="/admin/quotations?status=All"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] hover:underline"
+            >
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] table-fixed text-left">
+            <colgroup>
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "24%" }} />
+            </colgroup>
+            <thead className="bg-[#081A59] text-[11px] font-bold uppercase tracking-wide text-white">
+              <tr>
+                <th scope="col" className="px-3 py-3">Quotation</th>
+                <th scope="col" className="px-3 py-3">Customer</th>
+                <th scope="col" className="px-3 py-3">Contact</th>
+                <th scope="col" className="px-3 py-3 text-right">Amount</th>
+                <th scope="col" className="px-3 py-3">Status</th>
+                <th scope="col" className="px-3 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+              {quotationData.loading ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                    Loading today&apos;s quotations...
+                  </td>
+                </tr>
+              ) : quotationData.error ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center">
+                    <p role="alert" className="text-sm font-medium text-rose-700">
+                      {quotationData.error}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setQuotationRetry((current) => current + 1)}
+                      className="mt-2 text-xs font-bold text-[#081A59] hover:underline"
+                    >
+                      Retry
+                    </button>
+                  </td>
+                </tr>
+              ) : todayQuotations.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                    No quotations were added today.
+                  </td>
+                </tr>
+              ) : (
+                todayQuotations.map((quotation) => (
+                  <tr key={quotation.id} className="transition hover:bg-slate-50/80">
+                    <td className="whitespace-nowrap px-3 py-3.5">
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
+                        {quotation.quoteNumber || "—"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3.5 font-semibold text-[#081A59]">
+                      {quotation.customerName || "Unnamed customer"}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-xs text-slate-500">
+                      {quotation.customerMobile || quotation.customerEmail || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-bold tabular-nums text-[#081A59]">
+                      {formatCurrency(quotation.totalAmount)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5">
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                        {quotation.status || "Pending"}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingQuotation(quotation)}
+                          aria-label={`View ${quotation.quoteNumber}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handlePrintQuotation(quotation)}
+                          aria-label={`Print ${quotation.quoteNumber}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-emerald-300 hover:bg-emerald-50"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                          Print
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </section>
+
       {/* Main Bento Section: Portfolio Explorer + Quick Actions */}
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left: Product Portfolio & Explorer */}
@@ -552,10 +793,35 @@ function AdminHome() {
             </div>
           </div>
 
+          {catalogData.loading ? (
+            <div
+              role="status"
+              className="flex min-h-56 items-center justify-center gap-2 text-sm font-medium text-slate-500"
+            >
+              <LoaderCircle className="h-5 w-5 animate-spin text-[#059669]" />
+              Loading live product catalog...
+            </div>
+          ) : catalogData.error ? (
+            <div
+              role="alert"
+              className="mt-5 flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center"
+            >
+              <p className="text-sm font-semibold text-rose-800">{catalogData.error}</p>
+              <button
+                type="button"
+                onClick={() => setCatalogRetry((current) => current + 1)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#102E7A]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry catalog
+              </button>
+            </div>
+          ) : (
+            <>
           {/* Segmented Portfolio Distribution Bar */}
           <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
             <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-600">
-              <span>Category Share ({productsData.length} Total)</span>
+              <span>Category Share ({catalogData.products.length} Total)</span>
               <span className="text-slate-400">Click category to filter</span>
             </div>
 
@@ -668,7 +934,7 @@ function AdminHome() {
               </div>
             ) : (
               filteredProducts.map((product) => {
-                const thumb = product.image?.[0] || "/logo1.jpeg";
+                const thumb = product.coverImage || product.image?.[0];
                 const meta = categoryMeta[product.category];
                 const warranty = product.warranty || product.specification?.Warranty || "Standard";
                 const material =
@@ -687,7 +953,7 @@ function AdminHome() {
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <img
-                        src={thumb}
+                        src={thumb ? getBackendAssetUrl(thumb) : "/logo1.jpeg"}
                         alt={product.name}
                         className="h-11 w-11 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50 object-cover"
                         onError={(e) => {
@@ -732,6 +998,8 @@ function AdminHome() {
               })
             )}
           </div>
+            </>
+          )}
         </article>
 
         {/* Right Column: Quick Actions + Session Card */}
@@ -857,7 +1125,19 @@ function AdminHome() {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {featuredProducts.map((product) => (
+            {catalogData.loading ? (
+              <p role="status" className="col-span-full py-8 text-center text-sm text-slate-500">
+                Loading featured products...
+              </p>
+            ) : catalogData.error ? (
+              <p role="alert" className="col-span-full py-8 text-center text-sm text-rose-700">
+                Featured products are unavailable because the catalog could not be loaded.
+              </p>
+            ) : featuredProducts.length === 0 ? (
+              <p className="col-span-full py-8 text-center text-sm text-slate-500">
+                No featured products are marked in the catalog.
+              </p>
+            ) : featuredProducts.map((product) => (
               <div
                 key={product.id}
                 onClick={() =>
@@ -866,7 +1146,11 @@ function AdminHome() {
                 className="group flex cursor-pointer gap-3.5 rounded-2xl border border-slate-200/75 bg-slate-50/40 p-3.5 transition hover:border-slate-300 hover:bg-white hover:shadow-md"
               >
                 <img
-                  src={product.image?.[0] || "/logo1.jpeg"}
+                  src={
+                    product.coverImage || product.image?.[0]
+                      ? getBackendAssetUrl(product.coverImage || product.image?.[0])
+                      : "/logo1.jpeg"
+                  }
                   alt={product.name}
                   className="h-20 w-20 shrink-0 rounded-xl border border-slate-200/80 bg-white object-cover"
                   onError={(e) => {
@@ -967,6 +1251,68 @@ function AdminHome() {
         </article>
       </section>
     </div>
+    {viewingQuotation && (
+      <div
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6 print:hidden"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setViewingQuotation(null);
+        }}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="today-quotation-preview-title"
+          className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        >
+          <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div>
+              <h2
+                id="today-quotation-preview-title"
+                className="text-lg font-extrabold text-[#081A59]"
+              >
+                Quotation Preview
+              </h2>
+              <p className="mt-1 font-mono text-xs font-bold text-slate-500">
+                {viewingQuotation.quoteNumber}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewingQuotation(null)}
+              aria-label="Close quotation preview"
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </header>
+          <div className="overflow-auto bg-slate-100 p-3 sm:p-6">
+            <QuotationPrint quotation={viewingQuotation} preview />
+          </div>
+          <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+            <button
+              type="button"
+              onClick={() => setViewingQuotation(null)}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void handlePrintQuotation(viewingQuotation);
+                setViewingQuotation(null);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#081A59] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#102E7A]"
+            >
+              <Printer className="h-4 w-4" />
+              Print
+            </button>
+          </footer>
+        </section>
+      </div>
+    )}
+    {printQuotation && <QuotationPrint quotation={printQuotation} />}
+    </>
   );
 }
 
