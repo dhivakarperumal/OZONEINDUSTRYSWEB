@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import {
+  Archive,
   BarChart3,
   CalendarDays,
   Check,
@@ -19,6 +20,7 @@ import {
   MessageCircle,
   Package,
   RefreshCw,
+  Search,
   Share2,
   ShieldAlert,
   Sparkles,
@@ -125,65 +127,182 @@ function getTopQuotedItems(quotations) {
     }));
 }
 
-function ReportTable({ title, columns, rows, emptyMessage }) {
+function StatusBadge({ value }) {
+  const normalized = String(value || "").trim();
+  const isPositive = normalized === "Active" || normalized === "Completed";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+        isPositive
+          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+          : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          isPositive ? "bg-emerald-500" : "bg-slate-400"
+        }`}
+      />
+      {normalized || "Unknown"}
+    </span>
+  );
+}
+
+function ReportTable({ title, subtitle, columns, rows, emptyMessage, emptyIcon: EmptyIcon = FileText }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-      <div className="overflow-x-auto">
-        <table aria-label={title} className="w-full min-w-[760px] border-collapse text-left">
-          <thead>
-            <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
-              <th scope="col" className="w-16 px-4 py-3.5 text-center">
-                S No
-              </th>
-              {columns.map((column) => (
-                <th key={column.key} scope="col" className="whitespace-nowrap px-4 py-3.5">
-                  {column.label}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-base font-extrabold tracking-tight text-[#081A59] sm:text-lg">
+            {title}
+          </h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+            {rows.length}
+          </span>
+        </div>
+        <p className="text-xs font-medium text-slate-500">{subtitle}</p>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="flex flex-col items-center px-6 py-16 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+            <EmptyIcon className="h-7 w-7" />
+          </span>
+          <h3 className="mt-4 text-base font-bold text-[#081A59]">No records found</h3>
+          <p className="mt-1 max-w-sm text-sm text-slate-500">{emptyMessage}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table aria-label={title} className="w-full min-w-[760px] border-collapse text-left">
+            <thead>
+              <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                <th scope="col" className="w-16 px-4 py-4 text-center text-white">
+                  S No
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.length > 0 ? (
-              rows.map((row, index) => (
+                {columns.map((column) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    className={`whitespace-nowrap px-4 py-4 ${
+                      column.align === "right" ? "text-right" : ""
+                    }`}
+                  >
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((row, index) => (
                 <tr key={row.id} className="text-sm text-slate-700 transition hover:bg-slate-50/80">
-                  <td className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-bold text-slate-500 tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-bold text-slate-500 tabular-nums">
                     {index + 1}
                   </td>
-                  {columns.map((column) => (
-                    <td key={column.key} className="whitespace-nowrap px-4 py-3.5">
-                      {row[column.key] ?? "—"}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const value = row[column.key];
+                    if (column.type === "code") {
+                      return (
+                        <td key={column.key} className="whitespace-nowrap px-4 py-4">
+                          <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
+                            {value || "—"}
+                          </span>
+                        </td>
+                      );
+                    }
+                    if (column.type === "primary") {
+                      return (
+                        <td key={column.key} className="whitespace-nowrap px-4 py-4 font-bold text-[#081A59]">
+                          {value || "—"}
+                        </td>
+                      );
+                    }
+                    if (column.type === "status") {
+                      return (
+                        <td key={column.key} className="whitespace-nowrap px-4 py-4">
+                          <StatusBadge value={value} />
+                        </td>
+                      );
+                    }
+                    if (column.type === "amount") {
+                      return (
+                        <td key={column.key} className="whitespace-nowrap px-4 py-4 text-right font-extrabold text-[#081A59] tabular-nums">
+                          {value || "—"}
+                        </td>
+                      );
+                    }
+                    if (column.type === "pill") {
+                      return (
+                        <td key={column.key} className="whitespace-nowrap px-4 py-4 text-xs">
+                          {value && value !== "—" ? (
+                            <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200/80">
+                              {value}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                      );
+                    }
+                    return (
+                      <td
+                        key={column.key}
+                        className={`whitespace-nowrap px-4 py-4 text-xs font-medium text-slate-600 ${
+                          column.align === "right" ? "text-right" : ""
+                        }`}
+                      >
+                        {value ?? "—"}
+                      </td>
+                    );
+                  })}
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={columns.length + 1} className="px-4 py-12 text-center text-sm text-slate-500">
-                  {emptyMessage}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
 
-function SummaryCard({ label, value, note, icon: Icon, tone }) {
+function GradientSummaryCard({ card }) {
+  const Icon = card.icon;
   return (
-    <article className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-2xl font-black tracking-tight text-[#081A59] tabular-nums">
-          {value}
-        </p>
-        <p className="truncate text-xs font-medium text-slate-500">{note}</p>
+    <button
+      type="button"
+      onClick={card.onClick}
+      className={`group relative isolate flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br ${card.cardBg} p-5 text-left text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+        card.selected ? "ring-2 ring-white/70 ring-offset-2 ring-offset-[#F4F7FB]" : ""
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-8 -top-8 -z-10 h-28 w-28 rounded-full blur-2xl ${card.glowClass}`}
+      />
+      <Icon
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-3 right-3 -z-10 h-20 w-20 text-white/[0.08] transition-transform duration-300 group-hover:scale-110"
+      />
+
+      <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md">
+          <Icon className="h-5 w-5" />
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+          <span className={`h-1.5 w-1.5 rounded-full ${card.dotClass}`} />
+          {card.badge}
+        </span>
       </div>
-    </article>
+
+      <div className="mt-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
+          {card.label}
+        </p>
+        <p className="mt-1 text-3xl font-black tracking-tight text-white tabular-nums">
+          {card.value}
+        </p>
+        <p className="mt-1 truncate text-xs font-medium text-white/75">{card.note}</p>
+      </div>
+    </button>
   );
 }
 
@@ -367,6 +486,8 @@ export default function AdminReports() {
   const [report, setReport] = useState(emptyReport);
   const [periodFilter, setPeriodFilter] = useState("All");
   const [activeTab, setActiveTab] = useState("customers");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
@@ -456,6 +577,58 @@ export default function AdminReports() {
     return completedQuotations;
   }, [completedQuotations, currentMonthPrefix, periodFilter]);
 
+  const filteredCustomers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return report.customers.filter((customer) => {
+      const status = customer.status || "Unknown";
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "Active" && status === "Active") ||
+        (statusFilter === "Inactive" && status !== "Active");
+      const matchesQuery =
+        !query ||
+        [
+          customer.customerId,
+          customer.customerName,
+          customer.mobileNumber,
+          customer.email,
+          customer.city,
+          customer.district,
+        ].some((value) => String(value || "").toLowerCase().includes(query));
+      return matchesStatus && matchesQuery;
+    });
+  }, [report.customers, search, statusFilter]);
+
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return report.products.filter((product) => {
+      const status = product.status || (product.isActive ? "Active" : "Inactive");
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "Active" && status === "Active") ||
+        (statusFilter === "Inactive" && status !== "Active");
+      const matchesQuery =
+        !query ||
+        [product.productId, product.name, product.category, product.badge].some(
+          (value) => String(value || "").toLowerCase().includes(query),
+        );
+      return matchesStatus && matchesQuery;
+    });
+  }, [report.products, search, statusFilter]);
+
+  const filteredQuotations = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return scopedQuotations;
+    return scopedQuotations.filter((quotation) =>
+      [
+        quotation.quoteNumber,
+        quotation.customerName,
+        quotation.customerMobile,
+        quotation.customerEmail,
+      ].some((value) => String(value || "").toLowerCase().includes(query)),
+    );
+  }, [scopedQuotations, search]);
+
   const activeProducts = report.products.filter((item) => item.isActive).length;
   const inactiveProducts = report.products.length - activeProducts;
   const activeGallery = report.gallery.filter((item) => item.status === "Active").length;
@@ -463,6 +636,7 @@ export default function AdminReports() {
   const activeServices = report.services.filter((item) => item.status === "Active").length;
   const inactiveServices = report.services.length - activeServices;
   const activeCustomers = report.customers.filter((item) => item.status === "Active").length;
+  const inactiveCustomers = report.customers.length - activeCustomers;
   const totalQuotationAmount = scopedQuotations.reduce(
     (sum, quotation) => sum + getQuotationAmount(quotation),
     0,
@@ -489,10 +663,30 @@ export default function AdminReports() {
         ? "Last 6 Months"
         : "All Time";
 
+  const handleTabSwitch = (nextTab) => {
+    setActiveTab(nextTab);
+    setSearch("");
+    setStatusFilter("All");
+  };
+
+  const hasFilters = Boolean(
+    search.trim() ||
+      (activeTab === "quotations" ? periodFilter !== "All" : statusFilter !== "All"),
+  );
+
+  const resetFilters = () => {
+    setSearch("");
+    if (activeTab === "quotations") {
+      setPeriodFilter("All");
+    } else {
+      setStatusFilter("All");
+    }
+  };
+
   const reportTabs = [
-    { id: "customers", label: "Customers", icon: Users },
-    { id: "products", label: "Products", icon: Package },
-    { id: "quotations", label: "Quotations", icon: FileText },
+    { id: "customers", label: "Customers", count: report.customers.length, icon: Users },
+    { id: "products", label: "Products", count: report.products.length, icon: Package },
+    { id: "quotations", label: "Quotations", count: scopedQuotations.length, icon: FileText },
   ];
 
   const summaryCards = {
@@ -500,46 +694,76 @@ export default function AdminReports() {
       {
         label: "Total Customers",
         value: report.customers.length.toLocaleString("en-IN"),
-        note: "Customer records",
+        note: `${filteredCustomers.length} matching current view`,
+        badge: "Directory",
         icon: Users,
-        tone: "bg-sky-50 text-sky-600",
+        cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+        glowClass: "bg-[#38B6FF]/35",
+        dotClass: "bg-[#38B6FF]",
+        onClick: () => setStatusFilter("All"),
+        selected: statusFilter === "All",
       },
       {
         label: "Active Customers",
         value: activeCustomers.toLocaleString("en-IN"),
-        note: `${report.customers.length - activeCustomers} other records`,
+        note: "Verified & active accounts",
+        badge: "Active",
         icon: CheckCircle2,
-        tone: "bg-emerald-50 text-emerald-600",
+        cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+        glowClass: "bg-emerald-200/30",
+        dotClass: "bg-[#6EE7B7]",
+        onClick: () => setStatusFilter("Active"),
+        selected: statusFilter === "Active",
       },
       {
         label: "Inactive Customers",
-        value: (report.customers.length - activeCustomers).toLocaleString("en-IN"),
+        value: inactiveCustomers.toLocaleString("en-IN"),
         note: "Not currently active",
-        icon: Users,
-        tone: "bg-slate-100 text-slate-600",
+        badge: "Inactive",
+        icon: Archive,
+        cardBg: "from-[#1E293B] via-[#334155] to-[#475569] border-slate-300/25 shadow-slate-950/20",
+        glowClass: "bg-slate-300/20",
+        dotClass: "bg-slate-300",
+        onClick: () => setStatusFilter("Inactive"),
+        selected: statusFilter === "Inactive",
       },
     ],
     products: [
       {
         label: "Total Products",
         value: report.products.length.toLocaleString("en-IN"),
-        note: "Catalog products",
+        note: `${filteredProducts.length} matching current view`,
+        badge: "Catalog",
         icon: Package,
-        tone: "bg-sky-50 text-sky-600",
+        cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+        glowClass: "bg-[#38B6FF]/35",
+        dotClass: "bg-[#38B6FF]",
+        onClick: () => setStatusFilter("All"),
+        selected: statusFilter === "All",
       },
       {
         label: "Active Products",
         value: activeProducts.toLocaleString("en-IN"),
-        note: "Currently active",
+        note: "Live on storefront",
+        badge: "Live",
         icon: CheckCircle2,
-        tone: "bg-emerald-50 text-emerald-600",
+        cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+        glowClass: "bg-emerald-200/30",
+        dotClass: "bg-[#6EE7B7]",
+        onClick: () => setStatusFilter("Active"),
+        selected: statusFilter === "Active",
       },
       {
         label: "Inactive Products",
         value: inactiveProducts.toLocaleString("en-IN"),
-        note: "Currently inactive",
-        icon: Package,
-        tone: "bg-slate-100 text-slate-600",
+        note: "Currently archived",
+        badge: "Archived",
+        icon: Archive,
+        cardBg: "from-[#1E293B] via-[#334155] to-[#475569] border-slate-300/25 shadow-slate-950/20",
+        glowClass: "bg-slate-300/20",
+        dotClass: "bg-slate-300",
+        onClick: () => setStatusFilter("Inactive"),
+        selected: statusFilter === "Inactive",
       },
     ],
     quotations: [
@@ -547,22 +771,37 @@ export default function AdminReports() {
         label: "Completed Quotations",
         value: scopedQuotations.length.toLocaleString("en-IN"),
         note: `${periodLabel} scope`,
+        badge: "Sales",
         icon: FileText,
-        tone: "bg-indigo-50 text-[#081A59]",
+        cardBg: "from-[#081A59] via-[#102E7A] to-[#1D4ED8] border-[#38B6FF]/30 shadow-blue-950/20",
+        glowClass: "bg-[#38B6FF]/35",
+        dotClass: "bg-[#38B6FF]",
+        onClick: () => setPeriodFilter("All"),
+        selected: periodFilter === "All",
       },
       {
         label: "Completed Amount",
         value: formatCompactCurrency(totalQuotationAmount),
         note: `${formatCurrency(totalQuotationAmount)} total value`,
+        badge: "Revenue",
         icon: CircleDollarSign,
-        tone: "bg-emerald-50 text-emerald-600",
+        cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20",
+        glowClass: "bg-emerald-200/30",
+        dotClass: "bg-[#6EE7B7]",
+        onClick: () => setPeriodFilter("All"),
+        selected: false,
       },
       {
         label: "Average Quote",
         value: formatCompactCurrency(averageQuotationAmount),
         note: `${formatCurrency(averageQuotationAmount)} per completed quote`,
+        badge: "Average",
         icon: BarChart3,
-        tone: "bg-violet-50 text-violet-600",
+        cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
+        glowClass: "bg-amber-200/30",
+        dotClass: "bg-amber-200",
+        onClick: () => setPeriodFilter("ThisMonth"),
+        selected: periodFilter === "ThisMonth",
       },
     ],
   };
@@ -576,19 +815,19 @@ export default function AdminReports() {
 
   const overviewRows = [
     {
-      Metric: "Saved Quotations",
+      Metric: "Completed Quotations",
       Value: scopedQuotations.length,
       Details: `${periodLabel} scope`,
     },
     {
-      Metric: "Quoted Amount",
+      Metric: "Completed Quoted Amount",
       Value: formatCurrency(totalQuotationAmount),
       Details: `Avg ${formatCurrency(averageQuotationAmount)} per quote`,
     },
     {
       Metric: "Customer Records",
       Value: report.customers.length,
-      Details: `${activeCustomers} active`,
+      Details: `${activeCustomers} active, ${inactiveCustomers} inactive`,
     },
     {
       Metric: "Products",
@@ -620,6 +859,38 @@ export default function AdminReports() {
   const exportExcel = () => {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(overviewRows), "Overview");
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        filteredCustomers.map((customer, index) => ({
+          "S No": index + 1,
+          "Customer ID": customer.customerId || "",
+          Customer: customer.customerName || "",
+          Mobile: customer.mobileNumber || "",
+          Email: customer.email || "",
+          Location:
+            [customer.city, customer.district].filter(Boolean).join(", ") ||
+            customer.fullAddress ||
+            "",
+          Status: customer.status || "Unknown",
+        })),
+      ),
+      "Customers",
+    );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        filteredProducts.map((product, index) => ({
+          "S No": index + 1,
+          "Product ID": product.productId || "",
+          Product: product.name || "",
+          Category: product.category || "",
+          Badge: product.badge || "",
+          Status: product.status || (product.isActive ? "Active" : "Inactive"),
+        })),
+      ),
+      "Products",
+    );
     XLSX.utils.book_append_sheet(
       workbook,
       XLSX.utils.json_to_sheet(
@@ -659,7 +930,7 @@ export default function AdminReports() {
     XLSX.utils.book_append_sheet(
       workbook,
       XLSX.utils.json_to_sheet(
-        scopedQuotations.map((quotation, index) => ({
+        filteredQuotations.map((quotation, index) => ({
           "S No": index + 1,
           "Quote No.": quotation.quoteNumber || "",
           "Issue Date": quotation.issueDate || "",
@@ -678,23 +949,38 @@ export default function AdminReports() {
 
   const exportCsv = () => {
     const lines = [
-      ["Ozone Enterprises - Analytics Report", `Scope: ${periodLabel}`, `Generated: ${new Date().toLocaleString("en-IN")}`],
+      ["Ozone Enterprises - Analytics Report", `Tab: ${activeTab}`, `Scope: ${periodLabel}`, `Generated: ${new Date().toLocaleString("en-IN")}`],
       [],
       ["SECTION: OVERVIEW"],
       ["Metric", "Value", "Details"],
       ...overviewRows.map((row) => [row.Metric, row.Value, row.Details]),
       [],
-      ["SECTION: MONTHLY QUOTATION TREND"],
-      ["Month", "Quotations", "Total Amount (INR)"],
-      ...monthlyQuotationData.map((month) => [month.label, month.quotationCount, month.amount]),
+      ["SECTION: CUSTOMERS"],
+      ["S No", "Customer ID", "Customer", "Mobile", "Email", "Location", "Status"],
+      ...filteredCustomers.map((customer, index) => [
+        index + 1,
+        customer.customerId || "",
+        customer.customerName || "",
+        customer.mobileNumber || "",
+        customer.email || "",
+        [customer.city, customer.district].filter(Boolean).join(", ") || customer.fullAddress || "",
+        customer.status || "Unknown",
+      ]),
       [],
-      ["SECTION: TOP CUSTOMERS"],
-      ["Rank", "Customer", "Detail", "Quoted Amount (INR)"],
-      ...topCustomers.map((customer, index) => [index + 1, customer.label, customer.detail, customer.amount]),
+      ["SECTION: PRODUCTS"],
+      ["S No", "Product ID", "Product", "Category", "Badge", "Status"],
+      ...filteredProducts.map((product, index) => [
+        index + 1,
+        product.productId || "",
+        product.name || "",
+        product.category || "",
+        product.badge || "",
+        product.status || (product.isActive ? "Active" : "Inactive"),
+      ]),
       [],
-      ["SECTION: QUOTATIONS"],
+      ["SECTION: COMPLETED QUOTATIONS"],
       ["S No", "Quote No.", "Issue Date", "Customer", "Mobile", "Items", "Total Amount (INR)"],
-      ...scopedQuotations.map((quotation, index) => [
+      ...filteredQuotations.map((quotation, index) => [
         index + 1,
         quotation.quoteNumber || "",
         quotation.issueDate || "",
@@ -730,7 +1016,7 @@ export default function AdminReports() {
     doc.setFontSize(9);
     doc.setTextColor(190, 235, 225);
     doc.text(
-      `Period: ${periodLabel}  |  Generated: ${new Date().toLocaleString("en-IN")}`,
+      `View: ${activeTab.toUpperCase()}  |  Period: ${periodLabel}  |  Generated: ${new Date().toLocaleString("en-IN")}`,
       14,
       21,
     );
@@ -739,9 +1025,9 @@ export default function AdminReports() {
       startY: 34,
       head: [["Summary Metric", "Value", "Details"]],
       body: [
-        ["Saved Quotations", String(scopedQuotations.length), periodLabel],
-        ["Quoted Revenue", formatPdfCurrency(totalQuotationAmount), `Avg ${formatPdfCurrency(averageQuotationAmount)} / quote`],
-        ["Customer Directory", String(report.customers.length), `${activeCustomers} active`],
+        ["Completed Quotations", String(scopedQuotations.length), periodLabel],
+        ["Completed Quoted Revenue", formatPdfCurrency(totalQuotationAmount), `Avg ${formatPdfCurrency(averageQuotationAmount)} / quote`],
+        ["Customer Directory", String(report.customers.length), `${activeCustomers} active / ${inactiveCustomers} inactive`],
         ["Products", String(report.products.length), `${activeProducts} active / ${inactiveProducts} inactive`],
         ["Categories", String(report.categories.length), "Catalog categories"],
         ["Services", String(report.services.length), `${activeServices} active / ${inactiveServices} inactive`],
@@ -756,26 +1042,41 @@ export default function AdminReports() {
       headStyles: { fillColor: [8, 26, 89] },
     });
 
-    if (topCustomers.length > 0) {
+    if (activeTab === "customers" && filteredCustomers.length > 0) {
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY + 8,
-        head: [["#", "Top Customer", "Quotations", "Quoted Amount"]],
-        body: topCustomers.map((customer, index) => [
+        head: [["S No", "Customer ID", "Customer", "Mobile", "Location", "Status"]],
+        body: filteredCustomers.map((customer, index) => [
           String(index + 1),
-          customer.label,
-          customer.detail,
-          formatPdfCurrency(customer.amount),
+          customer.customerId || "—",
+          customer.customerName || "—",
+          customer.mobileNumber || "—",
+          [customer.city, customer.district].filter(Boolean).join(", ") || customer.fullAddress || "—",
+          customer.status || "Unknown",
         ]),
-        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        styles: { fontSize: 8, cellPadding: 2.2 },
         headStyles: { fillColor: [10, 82, 83] },
       });
-    }
-
-    if (scopedQuotations.length > 0) {
+    } else if (activeTab === "products" && filteredProducts.length > 0) {
+      autoTable(doc, {
+        startY: doc.lastAutoTable.finalY + 8,
+        head: [["S No", "Product ID", "Product", "Category", "Badge", "Status"]],
+        body: filteredProducts.map((product, index) => [
+          String(index + 1),
+          product.productId || "—",
+          product.name || "—",
+          product.category || "—",
+          product.badge || "—",
+          product.status || (product.isActive ? "Active" : "Inactive"),
+        ]),
+        styles: { fontSize: 8, cellPadding: 2.2 },
+        headStyles: { fillColor: [10, 82, 83] },
+      });
+    } else if (filteredQuotations.length > 0) {
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY + 8,
         head: [["S No", "Quote No.", "Issue Date", "Customer", "Items", "Total Amount"]],
-        body: scopedQuotations.map((quotation, index) => [
+        body: filteredQuotations.map((quotation, index) => [
           String(index + 1),
           quotation.quoteNumber || "—",
           formatDate(quotation.issueDate),
@@ -784,11 +1085,11 @@ export default function AdminReports() {
           formatPdfCurrency(getQuotationAmount(quotation)),
         ]),
         styles: { fontSize: 8, cellPadding: 2.2 },
-        headStyles: { fillColor: [8, 26, 89] },
+        headStyles: { fillColor: [10, 82, 83] },
       });
     }
 
-    doc.save(`ozone-reports-${fileSuffix}.pdf`);
+    doc.save(`ozone-reports-${activeTab}-${fileSuffix}.pdf`);
     toast.success("PDF report downloaded.");
   };
 
@@ -796,9 +1097,9 @@ export default function AdminReports() {
     `Ozone Enterprises — Business Report (${periodLabel})`,
     `Generated: ${new Date().toLocaleString("en-IN")}`,
     "",
-    `• Saved Quotations: ${scopedQuotations.length.toLocaleString("en-IN")}`,
-    `• Quoted Amount: ${formatCurrency(totalQuotationAmount)} (Avg: ${formatCurrency(averageQuotationAmount)})`,
-    `• Customers: ${report.customers.length} (${activeCustomers} active)`,
+    `• Completed Quotations: ${scopedQuotations.length.toLocaleString("en-IN")}`,
+    `• Completed Amount: ${formatCurrency(totalQuotationAmount)} (Avg: ${formatCurrency(averageQuotationAmount)})`,
+    `• Customers: ${report.customers.length} (${activeCustomers} active, ${inactiveCustomers} inactive)`,
     `• Products: ${report.products.length} (${activeProducts} active, ${inactiveProducts} inactive)`,
     `• Categories: ${report.categories.length} | Services: ${report.services.length} (${activeServices} active)`,
     `• Gallery: ${report.gallery.length} (${activeGallery} active, ${featuredGallery} featured)`,
@@ -829,13 +1130,13 @@ export default function AdminReports() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
               <Sparkles className="h-3.5 w-3.5" />
-              Analytics & Insights
+              Analytics &amp; Insights
             </span>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               Reports Overview
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
-            Review customer records, product status, and completed quotation performance across Ozone Enterprises.
+              Review customer records, product status, and completed quotation performance across Ozone Enterprises.
             </p>
           </div>
 
@@ -918,91 +1219,146 @@ export default function AdminReports() {
         </div>
       ) : (
         <>
-          {/* Scope Control Strip */}
+          {/* Report Category Tabs */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center">
+            <nav
+              role="tablist"
+              aria-label="Report categories"
+              className="flex flex-wrap gap-1.5"
+            >
+              {reportTabs.map(({ id, label, count, icon: Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    id={`reports-tab-${id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls="reports-panel"
+                    onClick={() => handleTabSwitch(id)}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                      isActive
+                        ? "bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-white shadow-sm"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-[#081A59]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
+                        isActive
+                          ? "bg-white/20 text-emerald-200"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {updatedAt && (
+              <span className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 sm:self-auto">
+                <CalendarDays className="h-3.5 w-3.5 text-[#059669]" />
+                Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            )}
+          </div>
+
+          {/* Rich Gradient Summary Cards */}
           <section
-            aria-label="Report filters"
+            aria-label={`${activeTab} summary`}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+          >
+            {summaryCards[activeTab].map((card) => (
+              <GradientSummaryCard key={card.label} card={card} />
+            ))}
+          </section>
+
+          {/* Standalone Filter & Search Bar */}
+          <section
+            aria-label="Search and filter report records"
             className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#081A59]/5 text-[#081A59]">
-                <BarChart3 className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-extrabold text-[#081A59]">Business Performance</p>
-                <p className="text-[11px] text-slate-500">
-                  Filter completed quotation metrics &amp; customer rankings by period
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-2.5">
-              {updatedAt && (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
-                  <CalendarDays className="h-3.5 w-3.5 text-[#059669]" />
-                  Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </span>
-              )}
-              {periodFilter !== "All" && (
+            {/* Left: Search */}
+            <label className="relative block w-full sm:w-80">
+              <span className="sr-only">Search {activeTab} report</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={
+                  activeTab === "customers"
+                    ? "Search customer name, ID, mobile, city..."
+                    : activeTab === "products"
+                      ? "Search product name, ID, category..."
+                      : "Search quote no., customer, mobile..."
+                }
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-8 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              />
+              {search && (
                 <button
                   type="button"
-                  onClick={() => setPeriodFilter("All")}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                 >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </label>
+
+            {/* Right: Filter Select + Reset */}
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="h-3.5 w-3.5" />
                   Reset
                 </button>
               )}
-              <label className="relative block">
-                <span className="sr-only">Quotation report period</span>
-                <select
-                  value={periodFilter}
-                  onChange={(event) => setPeriodFilter(event.target.value)}
-                  aria-label="Quotation report period"
-                  className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
-                >
-                  <option value="All">All Completed Quotations</option>
-                  <option value="Last6Months">Last 6 Months</option>
-                  <option value="ThisMonth">This Month</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              </label>
+
+              {activeTab === "quotations" ? (
+                <label className="relative block">
+                  <span className="sr-only">Quotation report period</span>
+                  <select
+                    value={periodFilter}
+                    onChange={(event) => setPeriodFilter(event.target.value)}
+                    aria-label="Quotation report period"
+                    className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                  >
+                    <option value="All">All Completed Quotations</option>
+                    <option value="Last6Months">Last 6 Months</option>
+                    <option value="ThisMonth">This Month</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                </label>
+              ) : (
+                <label className="relative block">
+                  <span className="sr-only">Filter by status</span>
+                  <select
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value)}
+                    aria-label="Filter by status"
+                    className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                  >
+                    <option value="All">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                </label>
+              )}
             </div>
           </section>
 
-          <nav
-            role="tablist"
-            aria-label="Report categories"
-            className="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
-          >
-            {reportTabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                id={`reports-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                aria-controls="reports-panel"
-                onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-                  activeTab === id
-                    ? "bg-[#081A59] text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-[#081A59]"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          <section
-            aria-label={`${activeTab} summary`}
-            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3"
-          >
-            {summaryCards[activeTab].map((card) => (
-              <SummaryCard key={card.label} {...card} />
-            ))}
-          </section>
-
+          {/* Report Data Table */}
           <section
             id="reports-panel"
             role="tabpanel"
@@ -1012,16 +1368,18 @@ export default function AdminReports() {
           >
             {activeTab === "customers" && (
               <ReportTable
-                title="Customers"
+                title="Customers Report"
+                subtitle="Directory of registered Ozone Enterprises customer accounts."
+                emptyIcon={Users}
                 columns={[
-                  { key: "customerId", label: "Customer ID" },
-                  { key: "name", label: "Customer" },
+                  { key: "customerId", label: "Customer ID", type: "code" },
+                  { key: "name", label: "Customer", type: "primary" },
                   { key: "mobile", label: "Mobile" },
                   { key: "email", label: "Email" },
                   { key: "location", label: "Location" },
-                  { key: "status", label: "Status" },
+                  { key: "status", label: "Status", type: "status" },
                 ]}
-                rows={report.customers.map((customer) => ({
+                rows={filteredCustomers.map((customer) => ({
                   id: customer.customerId,
                   customerId: customer.customerId || "—",
                   name: customer.customerName || "—",
@@ -1033,21 +1391,27 @@ export default function AdminReports() {
                     "—",
                   status: customer.status || "Unknown",
                 }))}
-                emptyMessage="No customer records found."
+                emptyMessage={
+                  hasFilters
+                    ? "Try adjusting your search or status filter."
+                    : "No customer records found."
+                }
               />
             )}
 
             {activeTab === "products" && (
               <ReportTable
-                title="Products"
+                title="Products Report"
+                subtitle="Catalog inventory, categories, badges, and publication status."
+                emptyIcon={Package}
                 columns={[
-                  { key: "productId", label: "Product ID" },
-                  { key: "name", label: "Product" },
-                  { key: "category", label: "Category" },
+                  { key: "productId", label: "Product ID", type: "code" },
+                  { key: "name", label: "Product", type: "primary" },
+                  { key: "category", label: "Category", type: "pill" },
                   { key: "badge", label: "Badge" },
-                  { key: "status", label: "Status" },
+                  { key: "status", label: "Status", type: "status" },
                 ]}
-                rows={report.products.map((product) => ({
+                rows={filteredProducts.map((product) => ({
                   id: product.id,
                   productId: product.productId || "—",
                   name: product.name || "—",
@@ -1055,23 +1419,29 @@ export default function AdminReports() {
                   badge: product.badge || "—",
                   status: product.status || (product.isActive ? "Active" : "Inactive"),
                 }))}
-                emptyMessage="No product records found."
+                emptyMessage={
+                  hasFilters
+                    ? "Try adjusting your search or status filter."
+                    : "No product records found."
+                }
               />
             )}
 
             {activeTab === "quotations" && (
               <ReportTable
-                title="Completed Quotations"
+                title="Completed Quotations Report"
+                subtitle={`Completed customer quotations (${periodLabel}).`}
+                emptyIcon={FileText}
                 columns={[
-                  { key: "quoteNumber", label: "Quotation No." },
+                  { key: "quoteNumber", label: "Quotation No.", type: "code" },
                   { key: "date", label: "Date" },
-                  { key: "customer", label: "Customer" },
+                  { key: "customer", label: "Customer", type: "primary" },
                   { key: "contact", label: "Contact" },
                   { key: "items", label: "Items" },
-                  { key: "amount", label: "Amount" },
-                  { key: "status", label: "Status" },
+                  { key: "amount", label: "Amount", type: "amount", align: "right" },
+                  { key: "status", label: "Status", type: "status" },
                 ]}
-                rows={scopedQuotations.map((quotation) => ({
+                rows={filteredQuotations.map((quotation) => ({
                   id: quotation.id,
                   quoteNumber: quotation.quoteNumber || "—",
                   date: formatDate(quotation.issueDate),
@@ -1081,7 +1451,11 @@ export default function AdminReports() {
                   amount: formatCurrency(getQuotationAmount(quotation)),
                   status: "Completed",
                 }))}
-                emptyMessage="No completed quotations found for this period."
+                emptyMessage={
+                  hasFilters
+                    ? "Try adjusting your search or period filter."
+                    : "No completed quotations found for this period."
+                }
               />
             )}
           </section>

@@ -19,6 +19,14 @@ const cancellationReasonMigrationUrl = new URL(
   "../database/migrations/015_add_saved_quotation_cancellation_reason.sql",
   import.meta.url,
 );
+const followUpMigrationUrl = new URL(
+  "../database/migrations/016_add_saved_quotation_follow_up.sql",
+  import.meta.url,
+);
+const followUpsMigrationUrl = new URL(
+  "../database/migrations/017_add_saved_quotation_follow_ups.sql",
+  import.meta.url,
+);
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
@@ -56,6 +64,39 @@ try {
   if (cancellationReasonColumn.length === 0) {
     await database.query(await readFile(cancellationReasonMigrationUrl, "utf8"));
   }
+  const followUpMigrationStatements = (await readFile(followUpMigrationUrl, "utf8"))
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+  const [followUpStatusColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'status'",
+  );
+  if (!followUpStatusColumn[0]?.Type.includes("'Follow-up'")) {
+    await database.query(followUpMigrationStatements[0]);
+  }
+  const [nextFollowUpColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'next_follow_up'",
+  );
+  if (nextFollowUpColumn.length === 0) {
+    await database.query(followUpMigrationStatements[1]);
+  }
+  const [followUpNoteColumn] = await database.query(
+    "SHOW COLUMNS FROM saved_quotations LIKE 'follow_up_note'",
+  );
+  if (followUpNoteColumn.length === 0) {
+    await database.query(followUpMigrationStatements[2]);
+  }
+  const followUpsMigrationStatements = (await readFile(followUpsMigrationUrl, "utf8"))
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+  const [followUpsTable] = await database.query(
+    "SHOW TABLES LIKE 'saved_quotation_follow_ups'",
+  );
+  if (followUpsTable.length === 0) {
+    await database.query(followUpsMigrationStatements[0]);
+  }
+  await database.query(followUpsMigrationStatements[1]);
   console.log("Business document and saved quotation tables are ready.");
 } finally {
   await database.end();

@@ -51,6 +51,7 @@ const savedQuotationStatuses = new Set([
   "Converted",
   "Completed",
   "Cancelled",
+  "Follow-up",
 ]);
 
 function isObject(value) {
@@ -77,6 +78,14 @@ function isValidDate(value) {
   const parsedDate = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsedDate.getTime()) &&
     parsedDate.toISOString().slice(0, 10) === value;
+}
+
+function isValidFollowUp(value) {
+  return isObject(value) &&
+    Object.keys(value).every((field) => field === "date" || field === "note") &&
+    isValidDate(value.date) &&
+    typeof value.note === "string" &&
+    value.note.length <= 1000;
 }
 
 function validateQuotation(body, profile) {
@@ -277,7 +286,11 @@ export async function updateSavedQuotationStatusHandler(request, response) {
   const id = parseId(request.params.id);
   if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
   const body = request.body;
-  const allowedFields = new Set(["status", "cancellationReason"]);
+  const allowedFields = new Set([
+    "status",
+    "cancellationReason",
+    "followUps",
+  ]);
   if (
     !isObject(body) ||
     Object.keys(body).some((field) => !allowedFields.has(field)) ||
@@ -286,7 +299,12 @@ export async function updateSavedQuotationStatusHandler(request, response) {
       (typeof body.cancellationReason !== "string" ||
         body.cancellationReason.length > 1000)) ||
     (body.status === "Cancelled" &&
-      !body.cancellationReason?.trim())
+      !body.cancellationReason?.trim()) ||
+    (body.status === "Follow-up" &&
+      (!Array.isArray(body.followUps) ||
+        body.followUps.length === 0 ||
+        !body.followUps.every(isValidFollowUp))) ||
+    (body.status !== "Follow-up" && body.followUps !== undefined)
   ) {
     return response.status(400).json({ message: "Quotation status is invalid." });
   }
@@ -296,6 +314,10 @@ export async function updateSavedQuotationStatusHandler(request, response) {
     id,
     body.status,
     body.cancellationReason?.trim() || "",
+    (body.followUps || []).map((followUp) => ({
+      date: followUp.date,
+      note: followUp.note.trim(),
+    })),
   );
   if (!quotation) return response.status(404).json({ message: "Quotation not found." });
   return response.json({ quotation });

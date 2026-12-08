@@ -25,10 +25,11 @@ import { useSearchParams } from "react-router-dom";
 import api from "../../api";
 import QuotationPrint from "./QuotationPrint";
 
-const quotationStatuses = ["Pending", "Converted", "Completed", "Cancelled"];
+const quotationStatuses = ["Pending", "Follow-up", "Converted", "Completed", "Cancelled"];
 const quotationStatusFilters = ["All", ...quotationStatuses];
 const quotationStatusTones = {
   Pending: "border-amber-200 bg-amber-50 text-amber-800 focus:border-amber-400",
+  "Follow-up": "border-violet-200 bg-violet-50 text-violet-800 focus:border-violet-400",
   Converted: "border-sky-200 bg-sky-50 text-sky-800 focus:border-sky-400",
   Completed: "border-emerald-200 bg-emerald-50 text-emerald-800 focus:border-emerald-400",
   Cancelled: "border-rose-200 bg-rose-50 text-rose-800 focus:border-rose-400",
@@ -53,6 +54,10 @@ function formatDate(value) {
 
 function StatusControl({ quotation, onChange, disabled = false }) {
   const status = quotation.status || "Pending";
+  const statuses =
+    status === "Follow-up"
+      ? quotationStatuses.filter((option) => option !== "Pending")
+      : quotationStatuses;
   return (
     <select
       value={status}
@@ -63,10 +68,67 @@ function StatusControl({ quotation, onChange, disabled = false }) {
         quotationStatusTones[status] || quotationStatusTones.Pending
       }`}
     >
-      {quotationStatuses.map((option) => (
+      {statuses.map((option) => (
         <option key={option} value={option}>{option}</option>
       ))}
     </select>
+  );
+}
+
+function FollowUpManagerButton({ onClick, className = "" }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 text-xs font-bold text-violet-700 hover:text-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-4 w-4 items-center justify-center rounded-full border-2 border-violet-600"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-violet-600" />
+      </span>
+      Manage follow-ups
+    </button>
+  );
+}
+
+function createFollowUpDraft(followUp = {}) {
+  const draftId = followUp.id
+    ? `existing-${followUp.id}`
+    : `new-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return {
+    draftId,
+    date: followUp.date || "",
+    note: followUp.note || "",
+  };
+}
+
+function FollowUpDetails({ quotation }) {
+  const followUps = Array.isArray(quotation.followUps) ? quotation.followUps : [];
+  if (followUps.length === 0) return null;
+  return (
+    <section className="rounded-xl border border-violet-100 bg-violet-50/60 p-3">
+      <h3 className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
+        Follow-up history
+      </h3>
+      <ol className="mt-2 space-y-2">
+        {followUps.map((followUp, index) => (
+          <li
+            key={followUp.id || `${followUp.date}-${index}`}
+            className="flex items-start gap-2 text-sm text-slate-700"
+          >
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[10px] font-bold text-violet-700">
+              {index + 1}
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-violet-800">{formatDate(followUp.date)}</p>
+              {followUp.note && <p className="mt-0.5 whitespace-pre-wrap text-xs">{followUp.note}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -97,6 +159,9 @@ export default function QuotationsList() {
   const [cancellationTarget, setCancellationTarget] = useState(null);
   const [cancellationReason, setCancellationReason] = useState("");
   const [cancellationError, setCancellationError] = useState("");
+  const [followUpTarget, setFollowUpTarget] = useState(null);
+  const [followUpEntries, setFollowUpEntries] = useState([]);
+  const [followUpError, setFollowUpError] = useState("");
 
   const changeStatusFilter = useCallback((status) => {
     setSearchParams((current) => {
@@ -267,8 +332,33 @@ export default function QuotationsList() {
     }
   };
 
-  const updateQuotationStatus = async (quotation, status, reason = "") => {
-    if (!quotationStatuses.includes(status) || status === (quotation.status || "Pending")) {
+  const openFollowUpDialog = (quotation) => {
+    const savedFollowUps = Array.isArray(quotation.followUps) ? quotation.followUps : [];
+    setFollowUpTarget(quotation);
+    setFollowUpEntries(
+      savedFollowUps.length > 0
+        ? savedFollowUps.map(createFollowUpDraft)
+        : [createFollowUpDraft()],
+    );
+    setFollowUpError("");
+  };
+
+  const closeFollowUpDialog = () => {
+    setFollowUpTarget(null);
+    setFollowUpEntries([]);
+    setFollowUpError("");
+  };
+
+  const updateQuotationStatus = async (
+    quotation,
+    status,
+    reason = "",
+    followUps = [],
+  ) => {
+    if (
+      !quotationStatuses.includes(status) ||
+      (status === (quotation.status || "Pending") && status !== "Follow-up")
+    ) {
       return false;
     }
 
@@ -276,13 +366,25 @@ export default function QuotationsList() {
     try {
       const { data } = await api.patch(
         `/api/admin/saved-quotations/${quotation.id}/status`,
-        { status, cancellationReason: reason },
+        status === "Follow-up"
+          ? {
+              status,
+              followUps: followUps.map(({ date, note }) => ({ date, note })),
+            }
+          : { status, cancellationReason: reason },
       );
+      const returnedFollowUps = data?.quotation?.followUps;
       if (
         data?.quotation?.id !== quotation.id ||
         data.quotation.status !== status ||
         (status === "Cancelled" &&
-          data.quotation.cancellationReason !== reason)
+          data.quotation.cancellationReason !== reason) ||
+        (status === "Follow-up" &&
+          (!Array.isArray(returnedFollowUps) ||
+            returnedFollowUps.length !== followUps.length ||
+            returnedFollowUps.some((followUp, index) =>
+              followUp.date !== followUps[index].date ||
+              followUp.note !== followUps[index].note)))
       ) {
         throw new Error("The updated quotation status response was invalid.");
       }
@@ -293,7 +395,11 @@ export default function QuotationsList() {
       setViewingQuotation((current) =>
         current?.id === quotation.id ? data.quotation : current,
       );
-      toast.success(`${quotation.quoteNumber} marked ${status.toLowerCase()}.`);
+      toast.success(
+        status === "Follow-up"
+          ? `Follow-ups saved for ${quotation.quoteNumber}.`
+          : `${quotation.quoteNumber} marked ${status.toLowerCase()}.`,
+      );
       return true;
     } catch (requestError) {
       toast.error(requestError.message || "Could not update quotation status.");
@@ -312,6 +418,10 @@ export default function QuotationsList() {
       setCancellationTarget(quotation);
       setCancellationReason(quotation.cancellationReason || "");
       setCancellationError("");
+      return;
+    }
+    if (status === "Follow-up") {
+      openFollowUpDialog(quotation);
       return;
     }
     void updateQuotationStatus(quotation, status);
@@ -335,6 +445,29 @@ export default function QuotationsList() {
       setCancellationTarget(null);
       setCancellationReason("");
       setCancellationError("");
+    }
+  };
+
+  const confirmFollowUp = async (event) => {
+    event.preventDefault();
+    if (!followUpTarget) return;
+
+    const followUps = followUpEntries.map(({ date, note }) => ({
+      date: date.trim(),
+      note: note.trim(),
+    }));
+    if (followUps.length === 0 || followUps.some((followUp) => !followUp.date)) {
+      setFollowUpError("Choose a date for each follow-up.");
+      return;
+    }
+    const updated = await updateQuotationStatus(
+      followUpTarget,
+      "Follow-up",
+      "",
+      followUps,
+    );
+    if (updated) {
+      closeFollowUpDialog();
     }
   };
 
@@ -372,6 +505,15 @@ export default function QuotationsList() {
       cardBg: "from-[#78350F] via-[#B45309] to-[#F59E0B] border-amber-300/30 shadow-amber-950/20",
       glowClass: "bg-amber-200/30",
       dotClass: "bg-amber-200",
+    },
+    {
+      status: "Follow-up",
+      label: "Follow-up",
+      badge: "Scheduled",
+      icon: CalendarDays,
+      cardBg: "from-[#4C1D95] via-[#6D28D9] to-[#A78BFA] border-violet-300/30 shadow-violet-950/20",
+      glowClass: "bg-violet-200/30",
+      dotClass: "bg-violet-200",
     },
     {
       status: "Converted",
@@ -735,19 +877,22 @@ export default function QuotationsList() {
                         {itemCount} line item{itemCount === 1 ? "" : "s"}
                       </span>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-500">Status</span>
-                      <StatusControl
-                        quotation={quotation}
-                        onChange={handleStatusChange}
-                        disabled={updatingStatusIds.has(quotation.id)}
-                      />
+                      <div className="flex items-center gap-2">
+                        <StatusControl
+                          quotation={quotation}
+                          onChange={handleStatusChange}
+                          disabled={updatingStatusIds.has(quotation.id)}
+                        />
+                        {quotation.status === "Follow-up" && (
+                          <FollowUpManagerButton
+                            onClick={() => handleStatusChange(quotation, "Follow-up")}
+                            className="shrink-0 whitespace-nowrap"
+                          />
+                        )}
+                      </div>
                     </div>
-                    {quotation.status === "Cancelled" && quotation.cancellationReason && (
-                      <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                        <span className="font-bold">Reason:</span> {quotation.cancellationReason}
-                      </p>
-                    )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
@@ -848,17 +993,17 @@ export default function QuotationsList() {
                         {formatMoney(quotation.totalAmount)}
                       </td>
                       <td className="px-4 py-4">
-                        <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
                           <StatusControl
                             quotation={quotation}
                             onChange={handleStatusChange}
                             disabled={updatingStatusIds.has(quotation.id)}
                           />
-                          {quotation.status === "Cancelled" && quotation.cancellationReason && (
-                            <p className="max-w-56 whitespace-normal text-xs text-rose-700">
-                              <span className="font-bold">Reason:</span>{" "}
-                              {quotation.cancellationReason}
-                            </p>
+                          {quotation.status === "Follow-up" && (
+                            <FollowUpManagerButton
+                              onClick={() => handleStatusChange(quotation, "Follow-up")}
+                              className="shrink-0 whitespace-nowrap text-left"
+                            />
                           )}
                         </div>
                       </td>
@@ -965,11 +1110,20 @@ export default function QuotationsList() {
                   <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Status
                   </p>
-                  <StatusControl
-                    quotation={viewingQuotation}
-                    onChange={handleStatusChange}
-                    disabled={updatingStatusIds.has(viewingQuotation.id)}
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusControl
+                      quotation={viewingQuotation}
+                      onChange={handleStatusChange}
+                      disabled={updatingStatusIds.has(viewingQuotation.id)}
+                    />
+                    {viewingQuotation.status === "Follow-up" && (
+                      <FollowUpManagerButton
+                        onClick={() => handleStatusChange(viewingQuotation, "Follow-up")}
+                        className="whitespace-nowrap"
+                      />
+                    )}
+                  </div>
+                  <FollowUpDetails quotation={viewingQuotation} />
                   {viewingQuotation.status === "Cancelled" && viewingQuotation.cancellationReason && (
                     <p className="mt-2 text-xs text-rose-700">
                       <span className="font-bold">Cancellation reason:</span>{" "}
@@ -1193,6 +1347,144 @@ export default function QuotationsList() {
                     <LoaderCircle className="h-4 w-4 animate-spin" />
                   )}
                   Confirm cancellation
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {followUpTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm print:hidden"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeFollowUpDialog();
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="follow-up-dialog-title"
+            className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header className="flex items-center gap-3 bg-gradient-to-r from-[#4C1D95] via-[#6D28D9] to-[#8B5CF6] px-5 py-4 text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+                <CalendarDays className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 id="follow-up-dialog-title" className="font-extrabold">
+                  Schedule quotation follow-up
+                </h2>
+                <p className="mt-0.5 text-xs text-violet-100">
+                  {followUpTarget.quoteNumber}
+                </p>
+              </div>
+            </header>
+            <form onSubmit={confirmFollowUp} className="flex min-h-0 flex-col">
+              <div className="space-y-3 overflow-y-auto p-5">
+                {followUpEntries.map((entry, index) => (
+                  <section
+                    key={entry.draftId}
+                    className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/40 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-sm font-bold text-violet-900">
+                        Follow-up {index + 1}
+                      </h3>
+                      {followUpEntries.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFollowUpEntries((current) =>
+                              current.filter((item) => item.draftId !== entry.draftId),
+                            );
+                            setFollowUpError("");
+                          }}
+                          aria-label={`Remove follow-up ${index + 1}`}
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-700">
+                        Date <span className="text-rose-600">*</span>
+                      </span>
+                      <input
+                        autoFocus={index === 0}
+                        type="date"
+                        value={entry.date}
+                        onChange={(event) => {
+                          const date = event.target.value;
+                          setFollowUpEntries((current) =>
+                            current.map((item) =>
+                              item.draftId === entry.draftId ? { ...item, date } : item,
+                            ),
+                          );
+                          setFollowUpError("");
+                        }}
+                        required
+                        aria-invalid={Boolean(followUpError) && !entry.date}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-slate-700">
+                        Note <span className="font-medium text-slate-400">(optional)</span>
+                      </span>
+                      <textarea
+                        value={entry.note}
+                        onChange={(event) => {
+                          const note = event.target.value;
+                          setFollowUpEntries((current) =>
+                            current.map((item) =>
+                              item.draftId === entry.draftId ? { ...item, note } : item,
+                            ),
+                          );
+                        }}
+                        maxLength={1000}
+                        rows={2}
+                        placeholder="Add a note for this follow-up..."
+                        className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                      />
+                    </label>
+                  </section>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFollowUpEntries((current) => [...current, createFollowUpDraft()]);
+                    setFollowUpError("");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add another follow-up
+                </button>
+                {followUpError && (
+                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                    {followUpError}
+                  </p>
+                )}
+              </div>
+              <footer className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+                <button
+                  type="button"
+                  onClick={closeFollowUpDialog}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingStatusIds.has(followUpTarget.id)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {updatingStatusIds.has(followUpTarget.id) && (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                  )}
+                  Save follow-ups
                 </button>
               </footer>
             </form>
