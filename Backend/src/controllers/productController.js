@@ -2,6 +2,7 @@ import {
   createProduct as insertProduct,
   deleteProduct as deleteProductRecord,
   getProduct as findProduct,
+  listPublicProducts as findPublicProducts,
   listProducts as findProducts,
   updateProduct as updateProductRecord,
 } from "../modules/productModule.js";
@@ -310,6 +311,10 @@ export async function listProducts(request, response) {
     badge,
   });
   return response.json(result);
+}
+
+export async function listPublicProducts(_request, response) {
+  return response.json(await findPublicProducts());
 }
 
 export async function getProduct(request, response) {
