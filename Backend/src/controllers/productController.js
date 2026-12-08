@@ -280,7 +280,10 @@ function uploadedCover(request) {
 
 function validateKeptImages(requestFields, existing, collection) {
   const retained = requestFields[collection];
-  const existingImages = existing[collection === "keepGalleryImages" ? "gallery" : "additionalImages"];
+  const existingImages =
+    collection === "keepGalleryImages"
+      ? [...existing.gallery, ...existing.additionalImages]
+      : existing.additionalImages;
   if (retained.some((url) => !existingImages.includes(url))) {
     return { error: "The request contains an image that does not belong to this product." };
   }
