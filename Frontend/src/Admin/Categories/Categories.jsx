@@ -599,10 +599,11 @@ function Categories() {
                 <button
                   type="button"
                   onClick={() => setViewCategory(category)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#081A59] transition hover:text-[#059669]"
+                  aria-label={`View ${category.name}`}
+                  title={`View ${category.name}`}
+                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
                 >
-                  <Eye className="h-3.5 w-3.5" />
-                  Details
+                  <Eye className="h-4 w-4" />
                 </button>
                 <div className="flex items-center gap-1.5">
                   <button

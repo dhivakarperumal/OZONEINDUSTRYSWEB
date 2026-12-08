@@ -464,18 +464,20 @@ function AllServices() {
                       <button
                         type="button"
                         onClick={() => setViewService(service)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                        aria-label={`View ${service.title}`}
+                        title={`View ${service.title}`}
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                       >
-                        <Eye className="h-3.5 w-3.5" />
-                        View
+                        <Eye className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditForm(service)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                        aria-label={`Edit ${service.title}`}
+                        title={`Edit ${service.title}`}
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Edit
+                        <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -584,19 +586,19 @@ function AllServices() {
                             type="button"
                             onClick={() => setViewService(service)}
                             aria-label={`View ${service.title}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                            title={`View ${service.title}`}
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                           >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>View</span>
+                            <Eye className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditForm(service)}
                             aria-label={`Edit ${service.title}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            title={`Edit ${service.title}`}
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
-                            <span>Edit</span>
+                            <Edit3 className="h-4 w-4" />
                           </button>
                           <button
                             type="button"

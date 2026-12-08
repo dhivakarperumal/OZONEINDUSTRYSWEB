@@ -683,10 +683,11 @@ function Products() {
                 <button
                   type="button"
                   onClick={() => openProductDetails(product)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+                  aria-label={`View ${product.name}`}
+                  title={`View ${product.name}`}
+                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-sky-300 hover:bg-sky-50 hover:text-[#081A59]"
                 >
-                  <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
-                  View
+                  <Eye className="h-4 w-4 text-[#38B6FF]" />
                 </button>
                 <div className="flex items-center gap-1.5">
                   <button
