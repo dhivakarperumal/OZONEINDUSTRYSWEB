@@ -12,7 +12,18 @@ const database = mysql.createPool(getDatabaseConfig());
 
 try {
   await database.query(migration);
-  const [columns] = await database.query("SHOW COLUMNS FROM reviews");
+  let [columns] = await database.query("SHOW COLUMNS FROM reviews");
+  if (!columns.some(({ Field }) => Field === "show_contact_details")) {
+    const contactConsentMigration = await readFile(
+      new URL(
+        "../database/migrations/007_add_review_contact_display_consent.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await database.query(contactConsentMigration);
+    [columns] = await database.query("SHOW COLUMNS FROM reviews");
+  }
   const expectedColumns = [
     "id",
     "review_id",
@@ -21,6 +32,7 @@ try {
     "customer_name",
     "customer_email",
     "customer_phone",
+    "show_contact_details",
     "location",
     "rating",
     "title",

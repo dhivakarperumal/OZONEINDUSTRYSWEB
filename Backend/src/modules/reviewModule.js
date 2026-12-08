@@ -10,6 +10,7 @@ const reviewFields = `
   r.customer_name AS customerName,
   r.customer_email AS customerEmail,
   r.customer_phone AS customerPhone,
+  r.show_contact_details AS showContactDetailsValue,
   r.location,
   r.rating,
   r.title,
@@ -42,6 +43,7 @@ function normalizeReview(row) {
     rating: Number(row.rating),
     isVerifiedPurchase: Boolean(row.isVerifiedPurchaseValue),
     isFeatured: Boolean(row.isFeaturedValue),
+    showContactDetails: Boolean(row.showContactDetailsValue),
     isActive: Boolean(row.isActiveValue),
     images: storedImages.map((filename) => `/uploads/reviews/${filename}`),
   };
@@ -196,6 +198,7 @@ export async function listPublicReviews() {
        r.customer_name AS customerName,
        r.customer_email AS customerEmail,
        r.customer_phone AS customerPhone,
+       r.show_contact_details AS showContactDetailsValue,
        r.location,
        r.rating,
        r.title,
@@ -216,12 +219,18 @@ export async function listPublicReviews() {
       customerEmail,
       customerPhone,
       imageFilenames,
+      showContactDetailsValue,
       ...review
     } = row;
+    const contactDisplayAllowed = Boolean(showContactDetailsValue);
     return {
       ...review,
-      maskedEmail: maskPublicEmail(customerEmail),
-      maskedPhone: maskPublicPhone(customerPhone),
+      customerEmail: contactDisplayAllowed
+        ? customerEmail
+        : maskPublicEmail(customerEmail),
+      customerPhone: contactDisplayAllowed
+        ? customerPhone
+        : maskPublicPhone(customerPhone),
       rating: Number(row.rating),
       isVerifiedPurchase: Boolean(row.isVerifiedPurchaseValue),
       isFeatured: Boolean(row.isFeaturedValue),
@@ -253,15 +262,16 @@ export async function createReview(userId, fields) {
     const [result] = await connection.execute(
       `INSERT INTO reviews (
         review_id, user_id, product_row_id, customer_name, customer_email,
-        customer_phone, location, rating, title, description, image_filenames,
+        customer_phone, show_contact_details, location, rating, title, description, image_filenames,
         is_verified_purchase, is_featured, status, admin_reply, is_active, created_by
-      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1, ?)`,
+      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1, ?)`,
       [
         userId,
         fields.productRowId,
         fields.customerName,
         fields.customerEmail,
         fields.customerPhone,
+        fields.showContactDetails ? 1 : 0,
         fields.location,
         fields.rating,
         fields.title,
@@ -299,6 +309,7 @@ const columnByField = {
   customerName: "customer_name",
   customerEmail: "customer_email",
   customerPhone: "customer_phone",
+  showContactDetails: "show_contact_details",
   location: "location",
   rating: "rating",
   title: "title",
@@ -311,7 +322,7 @@ const columnByField = {
 
 function serializeField(field, value) {
   if (field === "imageFilenames") return JSON.stringify(value);
-  if (field === "isFeatured") return value ? 1 : 0;
+  if (field === "isFeatured" || field === "showContactDetails") return value ? 1 : 0;
   return value;
 }
 

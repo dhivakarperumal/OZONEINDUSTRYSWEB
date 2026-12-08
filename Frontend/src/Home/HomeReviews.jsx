@@ -24,6 +24,7 @@ const emptyForm = {
   customerName: "",
   customerEmail: "",
   customerPhone: "",
+  showContactDetails: false,
   location: "",
   productId: "",
   rating: 5,
@@ -112,18 +113,18 @@ function ReviewCard({ review, featured = false }) {
               <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
             </div>
           </div>
-          {(review.maskedPhone || review.maskedEmail) && (
+          {(review.customerPhone || review.customerEmail) && (
             <div className="flex min-w-0 flex-col gap-1 text-[10px] text-white/55 sm:items-end">
-              {review.maskedPhone && (
+              {review.customerPhone && (
                 <span className="inline-flex items-center gap-1.5">
                   <Phone className="h-3 w-3 shrink-0" />
-                  {review.maskedPhone}
+                  {review.customerPhone}
                 </span>
               )}
-              {review.maskedEmail && (
+              {review.customerEmail && (
                 <span className="inline-flex max-w-full items-center gap-1.5">
                   <Mail className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{review.maskedEmail}</span>
+                  <span className="truncate">{review.customerEmail}</span>
                 </span>
               )}
             </div>
@@ -233,6 +234,19 @@ function CustomerReviewForm({ products, onClose, onSubmitted }) {
                   </label>
                   <label className="text-xs font-bold text-slate-600">Phone
                     <input type="tel" name="customerPhone" maxLength={32} value={values.customerPhone} onChange={update} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-emerald-500" />
+                  </label>
+                  <label className="flex items-start gap-2 text-xs font-medium leading-5 text-slate-600 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      name="showContactDetails"
+                      checked={values.showContactDetails}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        showContactDetails: event.target.checked,
+                      }))}
+                      className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
+                    />
+                    <span>I agree to display my full email address and phone number with my public review.</span>
                   </label>
                   <label className="text-xs font-bold text-slate-600">Location
                     <input name="location" maxLength={150} value={values.location} onChange={update} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-emerald-500" />
