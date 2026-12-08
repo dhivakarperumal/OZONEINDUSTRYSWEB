@@ -18,11 +18,23 @@ const HomeGallery = () => {
   const [lightbox, setLightbox] = useState(null);
   const { gallery, loading, error } = usePublicGallery();
   const categories = [...new Set(gallery.map((item) => item.category))];
-  const categoryCards = categories.map(
-    (category) =>
-      gallery.find((item) => item.category === category && item.featured) ||
-      gallery.find((item) => item.category === category),
-  );
+  const preferredSpanByCategory = { Blinds: "tall", "UPVC Systems": "wide" };
+  const categoryCards = categories
+    .map((category) => {
+      const preferredSpan = preferredSpanByCategory[category];
+      return (
+        (preferredSpan &&
+          gallery.find(
+            (item) => item.category === category && item.span === preferredSpan,
+          )) ||
+        gallery.find((item) => item.category === category && item.featured) ||
+        gallery.find((item) => item.category === category)
+      );
+    })
+    .sort((first, second) => {
+      const spanOrder = { tall: 0, large: 0, wide: 1 };
+      return (spanOrder[first.span] ?? 2) - (spanOrder[second.span] ?? 2);
+    });
 
   // Close on Escape key
   useEffect(() => {
@@ -75,20 +87,36 @@ const HomeGallery = () => {
             Unable to load gallery: {error}
           </p>
         ) : categoryCards.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {categoryCards.map((item, index) => (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:auto-rows-[300px] lg:grid-cols-3">
+            {categoryCards.map((item) => (
               <button
                 key={item.category}
                 type="button"
                 onClick={() => setLightbox(item)}
-                className={`relative h-[300px] overflow-hidden rounded-3xl text-left group ${
-                  index === 0 ? "lg:row-span-2 lg:h-full" : ""
+                className={`group relative h-[300px] overflow-hidden rounded-3xl text-left lg:h-full ${
+                  {
+                    wide: "lg:col-span-2",
+                    tall: "lg:row-span-2",
+                    large: "lg:col-span-2 lg:row-span-2",
+                  }[item.span] || ""
                 }`}
               >
                 <img
                   src={getBackendAssetUrl(item.image)}
                   alt={item.title}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                  className={`h-full w-full object-cover transition duration-700 group-hover:scale-110 ${
+                    item.category === "UPVC Systems"
+                      ? "lg:h-[calc(100%+48px)] lg:-translate-y-6"
+                      : ""
+                  }`}
+                  style={{
+                    objectPosition:
+                      item.category === "Blinds"
+                        ? "10% center"
+                        : item.category === "UPVC Systems"
+                          ? "center top"
+                          : "center",
+                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute bottom-6 left-6">
