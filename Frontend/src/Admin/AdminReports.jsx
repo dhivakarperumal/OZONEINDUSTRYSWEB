@@ -1,26 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 import {
   ArrowUpRight,
   Award,
   BarChart3,
   BriefcaseBusiness,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
   Clock3,
+  Copy,
+  Download,
+  FileSpreadsheet,
   FileText,
   Image,
   LoaderCircle,
+  Mail,
+  MessageCircle,
   Package,
   RefreshCw,
+  Share2,
   ShieldAlert,
   Sparkles,
   Star,
   Tags,
   TrendingUp,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import api from "../api";
@@ -49,6 +61,12 @@ function formatCurrency(value) {
   }).format(Number(value) || 0);
 }
 
+function formatPdfCurrency(value) {
+  return `INR ${new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0)}`;
+}
+
 function formatCompactCurrency(value) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -56,6 +74,14 @@ function formatCompactCurrency(value) {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(Number(value) || 0);
+}
+
+function escapeCsvCell(value) {
+  const stringValue = String(value ?? "");
+  if (/[",\r\n]/.test(stringValue)) {
+    return `"${stringValue.replace(/"/g, '""')}"`;
+  }
+  return stringValue;
 }
 
 function formatDate(value) {
@@ -431,26 +457,307 @@ function RankingChart({ title, description, entries, emptyMessage, colorClass, i
   );
 }
 
-function BreakdownRow({ label, value, total, color }) {
-  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+function StatusDonutCard({
+  title,
+  subtitle,
+  icon: Icon,
+  iconTone,
+  linkTo,
+  linkLabel,
+  total,
+  centerValue,
+  centerLabel,
+  segments,
+  extraRows = [],
+  footerNote = null,
+}) {
+  const radius = 45;
+  const circumference = 2 * Math.PI * radius;
+  const arcs = [];
+  let runningOffset = 0;
+
+  if (total > 0) {
+    for (const segment of segments) {
+      if (segment.value <= 0) continue;
+      const length = (segment.value / total) * circumference;
+      arcs.push({
+        ...segment,
+        length,
+        offset: runningOffset,
+      });
+      runningOffset += length;
+    }
+  }
+
+  const legendRows = [
+    ...segments.map((segment) => ({
+      ...segment,
+      rowTotal: total,
+    })),
+    ...extraRows.map((row) => ({
+      ...row,
+      rowTotal: row.total ?? total,
+    })),
+  ];
+
   return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-        <span className="font-semibold text-slate-600">{label}</span>
-        <span className="font-bold tabular-nums text-[#081A59]">
-          {value} <span className="font-medium text-slate-400">({percentage}%)</span>
-        </span>
+    <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] sm:p-6">
+      <div>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconTone}`}>
+              <Icon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-[#081A59]">{title}</h2>
+              <p className="text-xs text-slate-500">{subtitle}</p>
+            </div>
+          </div>
+          <Link to={linkTo} className="text-xs font-bold text-[#059669] hover:underline">
+            {linkLabel}
+          </Link>
+        </div>
+
+        <div className="flex flex-col items-center gap-5 sm:flex-row">
+          <div
+            className="relative flex h-32 w-32 shrink-0 items-center justify-center"
+            role="img"
+            aria-label={`${title}: ${centerValue} ${centerLabel}`}
+          >
+            <svg viewBox="0 0 120 120" className="h-full w-full">
+              <circle
+                cx="60"
+                cy="60"
+                r={radius}
+                fill="none"
+                stroke="#F1F5F9"
+                strokeWidth="14"
+              />
+              {arcs.map((arc) => (
+                <circle
+                  key={arc.label}
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  fill="none"
+                  stroke={arc.colorHex}
+                  strokeWidth="14"
+                  strokeDasharray={`${arc.length} ${circumference}`}
+                  strokeDashoffset={-arc.offset}
+                  transform="rotate(-90 60 60)"
+                  className="transition-all duration-500"
+                />
+              ))}
+            </svg>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-xl font-black leading-none text-[#081A59] tabular-nums">
+                {centerValue}
+              </span>
+              <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {centerLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="w-full min-w-0 flex-1 space-y-2">
+            {legendRows.map((row) => {
+              const pct = row.rowTotal > 0 ? Math.round((row.value / row.rowTotal) * 100) : 0;
+              return (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs"
+                >
+                  <span className="inline-flex items-center gap-2 font-semibold text-slate-600">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.dotClass}`} />
+                    {row.label}
+                  </span>
+                  <span className="font-extrabold text-[#081A59] tabular-nums">
+                    {row.value} <span className="font-medium text-slate-400">({pct}%)</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
-      <div
-        className="h-2.5 overflow-hidden rounded-full bg-slate-100"
-        role="progressbar"
-        aria-label={`${label} share`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percentage}
+
+      {footerNote}
+    </article>
+  );
+}
+
+function ShareReportModal({
+  summaryText,
+  periodLabel,
+  onClose,
+  onDownloadPdf,
+  onDownloadExcel,
+  onDownloadCsv,
+}) {
+  const [copied, setCopied] = useState(false);
+  const canWebShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopied(true);
+      toast.success("Report summary copied to clipboard.");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy automatically. Select and copy the summary text.");
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!canWebShare) return;
+    try {
+      await navigator.share({
+        title: `Ozone Enterprises Report (${periodLabel})`,
+        text: summaryText,
+        url: window.location.href,
+      });
+    } catch (shareError) {
+      if (shareError?.name !== "AbortError") {
+        toast.error("Could not open device share sheet.");
+      }
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-report-title"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
       >
-        <div className={`h-full rounded-full transition-all duration-300 ${color}`} style={{ width: `${percentage}%` }} />
-      </div>
+        <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <Share2 className="h-3.5 w-3.5" />
+              Share &amp; Export Report
+            </p>
+            <h2 id="share-report-title" className="mt-0.5 truncate text-lg font-extrabold">
+              Ozone Enterprises · {periodLabel}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close share dialog"
+            className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+
+        <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#081A59]">
+                Shareable Executive Summary
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#081A59] transition hover:border-[#08C98B] hover:bg-emerald-50"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#059669]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-[#081A59]" />
+                    Copy Text
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 font-sans text-xs leading-relaxed text-slate-700">
+              {summaryText}
+            </pre>
+          </div>
+
+          <div>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Download File to Attach
+            </p>
+            <div className="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={onDownloadPdf}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-rose-300 hover:bg-rose-50"
+              >
+                <FileText className="h-4 w-4 text-rose-600" />
+                PDF
+              </button>
+              <button
+                type="button"
+                onClick={onDownloadExcel}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-emerald-300 hover:bg-emerald-50"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-[#059669]" />
+                Excel
+              </button>
+              <button
+                type="button"
+                onClick={onDownloadCsv}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+              >
+                <Download className="h-4 w-4 text-[#0284C7]" />
+                CSV
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+          >
+            Close
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(summaryText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </a>
+            <a
+              href={`mailto:?subject=${encodeURIComponent(`Ozone Enterprises Business Report (${periodLabel})`)}&body=${encodeURIComponent(summaryText)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50"
+            >
+              <Mail className="h-3.5 w-3.5 text-[#38B6FF]" />
+              Email
+            </a>
+            {canWebShare && (
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share Now
+              </button>
+            )}
+          </div>
+        </footer>
+      </section>
     </div>
   );
 }
@@ -461,6 +768,7 @@ export default function AdminReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -544,6 +852,7 @@ export default function AdminReports() {
   const activeProducts = report.products.filter((item) => item.isActive).length;
   const inactiveProducts = report.products.length - activeProducts;
   const activeGallery = report.gallery.filter((item) => item.status === "Active").length;
+  const inactiveGallery = report.gallery.length - activeGallery;
   const featuredGallery = report.gallery.filter((item) => item.featured).length;
   const activeServices = report.services.filter((item) => item.status === "Active").length;
   const inactiveServices = report.services.length - activeServices;
@@ -836,98 +1145,83 @@ export default function AdminReports() {
             />
           </section>
 
-          {/* Module Health Breakdowns */}
+          {/* Module Health Breakdowns (Single Rounded Charts) */}
           <section aria-label="Catalog and feedback breakdown" className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-200/70">
-                    <Package className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#081A59]">Product Status</h2>
-                    <p className="text-xs text-slate-500">{report.products.length} total products</p>
-                  </div>
-                </div>
-                <Link to="/admin/products" className="text-xs font-bold text-[#059669] hover:underline">
-                  Manage
-                </Link>
-              </div>
-              <div className="space-y-4">
-                <BreakdownRow label="Active" value={activeProducts} total={report.products.length} color="bg-[#08C98B]" />
-                <BreakdownRow label="Inactive" value={inactiveProducts} total={report.products.length} color="bg-slate-400" />
-              </div>
-            </article>
+            <StatusDonutCard
+              title="Product Status"
+              subtitle={`${report.products.length} total products`}
+              icon={Package}
+              iconTone="bg-blue-50 text-blue-600 ring-1 ring-blue-200/70"
+              linkTo="/admin/products"
+              linkLabel="Manage"
+              total={report.products.length}
+              centerValue={`${report.products.length > 0 ? Math.round((activeProducts / report.products.length) * 100) : 0}%`}
+              centerLabel="Active"
+              segments={[
+                { label: "Active", value: activeProducts, colorHex: "#08C98B", dotClass: "bg-[#08C98B]" },
+                { label: "Inactive", value: inactiveProducts, colorHex: "#94A3B8", dotClass: "bg-slate-400" },
+              ]}
+            />
 
-            <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
-                    <Star className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#081A59]">Review Moderation</h2>
-                    <p className="text-xs text-slate-500">{reviewStatusTotal} active reviews by status</p>
-                  </div>
-                </div>
-                <Link to="/admin/reviews" className="text-xs font-bold text-[#059669] hover:underline">
-                  Moderate
-                </Link>
-              </div>
-              <div className="space-y-4">
-                <BreakdownRow label="Approved" value={report.reviews.approvedReviews} total={reviewStatusTotal} color="bg-[#08C98B]" />
-                <BreakdownRow label="Pending" value={report.reviews.pendingReviews} total={reviewStatusTotal} color="bg-amber-500" />
-                <BreakdownRow label="Rejected" value={report.reviews.rejectedReviews} total={reviewStatusTotal} color="bg-rose-500" />
-              </div>
-            </article>
+            <StatusDonutCard
+              title="Review Moderation"
+              subtitle={`${reviewStatusTotal} active reviews by status`}
+              icon={Star}
+              iconTone="bg-amber-50 text-amber-600 ring-1 ring-amber-200/70"
+              linkTo="/admin/reviews"
+              linkLabel="Moderate"
+              total={reviewStatusTotal}
+              centerValue={`${reviewStatusTotal > 0 ? Math.round((report.reviews.approvedReviews / reviewStatusTotal) * 100) : 0}%`}
+              centerLabel="Approved"
+              segments={[
+                { label: "Approved", value: report.reviews.approvedReviews, colorHex: "#08C98B", dotClass: "bg-[#08C98B]" },
+                { label: "Pending", value: report.reviews.pendingReviews, colorHex: "#F59E0B", dotClass: "bg-amber-500" },
+                { label: "Rejected", value: report.reviews.rejectedReviews, colorHex: "#F43F5E", dotClass: "bg-rose-500" },
+              ]}
+              footerNote={
+                report.reviews.rejectedReviews > 0 ? (
+                  <p className="mt-4 inline-flex items-center gap-1.5 self-start rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+                    <XCircle className="h-3.5 w-3.5" />
+                    {report.reviews.rejectedReviews} reviews currently rejected
+                  </p>
+                ) : null
+              }
+            />
 
-            <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 ring-1 ring-cyan-200/70">
-                    <Image className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#081A59]">Gallery Activity</h2>
-                    <p className="text-xs text-slate-500">{report.gallery.length} total gallery entries</p>
-                  </div>
-                </div>
-                <Link to="/admin/gallery" className="text-xs font-bold text-[#059669] hover:underline">
-                  Open Gallery
-                </Link>
-              </div>
-              <div className="space-y-4">
-                <BreakdownRow label="Active" value={activeGallery} total={report.gallery.length} color="bg-[#38B6FF]" />
-                <BreakdownRow label="Featured" value={featuredGallery} total={report.gallery.length} color="bg-amber-500" />
-              </div>
-            </article>
+            <StatusDonutCard
+              title="Gallery Activity"
+              subtitle={`${report.gallery.length} total gallery entries`}
+              icon={Image}
+              iconTone="bg-cyan-50 text-cyan-600 ring-1 ring-cyan-200/70"
+              linkTo="/admin/gallery"
+              linkLabel="Open Gallery"
+              total={report.gallery.length}
+              centerValue={`${report.gallery.length > 0 ? Math.round((activeGallery / report.gallery.length) * 100) : 0}%`}
+              centerLabel="Active"
+              segments={[
+                { label: "Active", value: activeGallery, colorHex: "#38B6FF", dotClass: "bg-[#38B6FF]" },
+                { label: "Inactive", value: inactiveGallery, colorHex: "#CBD5E1", dotClass: "bg-slate-300" },
+              ]}
+              extraRows={[
+                { label: "Featured", value: featuredGallery, total: report.gallery.length, dotClass: "bg-amber-500" },
+              ]}
+            />
 
-            <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
-                    <CheckCircle2 className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-extrabold text-[#081A59]">Service Status</h2>
-                    <p className="text-xs text-slate-500">{report.services.length} total services</p>
-                  </div>
-                </div>
-                <Link to="/admin/services" className="text-xs font-bold text-[#059669] hover:underline">
-                  Manage
-                </Link>
-              </div>
-              <div className="space-y-4">
-                <BreakdownRow label="Active" value={activeServices} total={report.services.length} color="bg-[#08C98B]" />
-                <BreakdownRow label="Inactive" value={inactiveServices} total={report.services.length} color="bg-slate-400" />
-              </div>
-              {report.reviews.rejectedReviews > 0 && (
-                <p className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
-                  <XCircle className="h-3.5 w-3.5" />
-                  {report.reviews.rejectedReviews} reviews currently rejected
-                </p>
-              )}
-            </article>
+            <StatusDonutCard
+              title="Service Status"
+              subtitle={`${report.services.length} total services`}
+              icon={CheckCircle2}
+              iconTone="bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70"
+              linkTo="/admin/services"
+              linkLabel="Manage"
+              total={report.services.length}
+              centerValue={`${report.services.length > 0 ? Math.round((activeServices / report.services.length) * 100) : 0}%`}
+              centerLabel="Active"
+              segments={[
+                { label: "Active", value: activeServices, colorHex: "#08C98B", dotClass: "bg-[#08C98B]" },
+                { label: "Inactive", value: inactiveServices, colorHex: "#94A3B8", dotClass: "bg-slate-400" },
+              ]}
+            />
           </section>
         </>
       )}
