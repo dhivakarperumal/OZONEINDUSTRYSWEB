@@ -54,10 +54,8 @@ function formatDate(value) {
 
 function StatusControl({ quotation, onChange, disabled = false }) {
   const status = quotation.status || "Pending";
-  const statuses =
-    status === "Follow-up"
-      ? quotationStatuses.filter((option) => option !== "Pending")
-      : quotationStatuses;
+  const currentStatusIndex = quotationStatuses.indexOf(status);
+  const statuses = quotationStatuses.slice(currentStatusIndex >= 0 ? currentStatusIndex : 0);
   return (
     <select
       value={status}
