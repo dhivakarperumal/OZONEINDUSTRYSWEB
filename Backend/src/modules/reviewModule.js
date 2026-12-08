@@ -170,6 +170,23 @@ export async function getAdminReview(userId, rowId) {
   return findReview(userId, rowId);
 }
 
+function maskPublicEmail(email) {
+  const [localPart, domain, extra] = email.split("@");
+  if (!localPart || !domain || extra) return "";
+
+  const maskedLocalPart = `${localPart[0]}${"*".repeat(
+    Math.max(3, Math.min(localPart.length - 1, 6)),
+  )}`;
+  return `${maskedLocalPart}@${domain}`;
+}
+
+function maskPublicPhone(phone) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7) return "";
+
+  return `${"*".repeat(Math.max(3, digits.length - 4))}${digits.slice(-4)}`;
+}
+
 export async function listPublicReviews() {
   const [rows] = await database.execute(
     `SELECT
@@ -177,6 +194,8 @@ export async function listPublicReviews() {
        p.product_id AS productId,
        p.name AS productName,
        r.customer_name AS customerName,
+       r.customer_email AS customerEmail,
+       r.customer_phone AS customerPhone,
        r.location,
        r.rating,
        r.title,
@@ -193,9 +212,16 @@ export async function listPublicReviews() {
      LIMIT 100`,
   );
   const reviews = rows.map((row) => {
-    const { imageFilenames, ...review } = row;
+    const {
+      customerEmail,
+      customerPhone,
+      imageFilenames,
+      ...review
+    } = row;
     return {
       ...review,
+      maskedEmail: maskPublicEmail(customerEmail),
+      maskedPhone: maskPublicPhone(customerPhone),
       rating: Number(row.rating),
       isVerifiedPurchase: Boolean(row.isVerifiedPurchaseValue),
       isFeatured: Boolean(row.isFeaturedValue),

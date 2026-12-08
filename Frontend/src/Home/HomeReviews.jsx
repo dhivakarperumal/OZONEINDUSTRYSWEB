@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
+  Mail,
   MessageSquareText,
+  Phone,
   Quote,
   ShieldCheck,
   Star,
@@ -100,14 +102,32 @@ function ReviewCard({ review, featured = false }) {
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-white/70">{review.adminReply}</p>
           </div>
         )}
-        <div className="mt-3 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-blue-900 text-xs font-black text-white">
-            {initials}
-          </span>
-          <div>
-            <p className="text-sm font-bold text-white">{review.customerName}</p>
-            <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-blue-900 text-xs font-black text-white">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">{review.customerName}</p>
+              <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
+            </div>
           </div>
+          {(review.maskedPhone || review.maskedEmail) && (
+            <div className="flex min-w-0 flex-col gap-1 text-[10px] text-white/55 sm:items-end">
+              {review.maskedPhone && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="h-3 w-3 shrink-0" />
+                  {review.maskedPhone}
+                </span>
+              )}
+              {review.maskedEmail && (
+                <span className="inline-flex max-w-full items-center gap-1.5">
+                  <Mail className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{review.maskedEmail}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>
