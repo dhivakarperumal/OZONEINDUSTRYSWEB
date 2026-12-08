@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Archive,
@@ -24,6 +24,11 @@ import {
 import toast from "react-hot-toast";
 import api, { getBackendAssetUrl } from "../../api";
 import productsData from "../../data/products.json";
+import DateFilter from "../DateFilter/DateFilter.jsx";
+import {
+  DEFAULT_DATE_RANGE,
+  withDateRange,
+} from "../DateFilter/dateFilterUtils.js";
 
 const initialBadges = [...new Set(productsData.map((product) => product.badge).filter(Boolean))];
 
@@ -35,11 +40,14 @@ function Products() {
   const [category, setCategory] = useState("All");
   const [status, setStatus] = useState("All");
   const [badge, setBadge] = useState("All");
+  const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE);
   const [viewMode, setViewMode] = useState("table");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const productRequestId = useRef(0);
 
   const loadProducts = useCallback(async () => {
+    const requestId = ++productRequestId.current;
     setLoading(true);
     setError("");
     try {
@@ -50,7 +58,7 @@ function Products() {
         badge,
       });
       const [productResponse, categoryResponse] = await Promise.all([
-        api.get(`/api/admin/products?${params.toString()}`),
+        api.get(withDateRange(`/api/admin/products?${params.toString()}`, dateRange)),
         api.get("/api/admin/categories?status=All"),
       ]);
       if (!Array.isArray(productResponse.data?.products)) {
@@ -59,20 +67,27 @@ function Products() {
       if (!Array.isArray(categoryResponse.data?.categories)) {
         throw new Error("The categories response was invalid.");
       }
-      setProducts(productResponse.data.products);
-      setCategories([
-        ...new Set(categoryResponse.data.categories.map((item) => item.name)),
-      ]);
+      if (requestId === productRequestId.current) {
+        setProducts(productResponse.data.products);
+        setCategories([
+          ...new Set(categoryResponse.data.categories.map((item) => item.name)),
+        ]);
+      }
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === productRequestId.current) {
+        setError(requestError.message);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === productRequestId.current) setLoading(false);
     }
-  }, [search, category, status, badge]);
+  }, [search, category, status, badge, dateRange]);
 
   useEffect(() => {
     const timeout = window.setTimeout(loadProducts, 250);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(timeout);
+      productRequestId.current += 1;
+    };
   }, [loadProducts]);
 
   const badgeOptions = useMemo(
@@ -83,7 +98,11 @@ function Products() {
   const activeCount = products.filter((product) => product.isActive).length;
   const inactiveCount = products.filter((product) => !product.isActive).length;
   const hasFilters = Boolean(
-    search.trim() || category !== "All" || status !== "All" || badge !== "All",
+    search.trim() ||
+      category !== "All" ||
+      status !== "All" ||
+      badge !== "All" ||
+      dateRange.filter !== DEFAULT_DATE_RANGE.filter,
   );
 
   const resetFilters = () => {
@@ -91,6 +110,7 @@ function Products() {
     setCategory("All");
     setStatus("All");
     setBadge("All");
+    setDateRange(DEFAULT_DATE_RANGE);
   };
 
   const openCreateForm = () => {
@@ -250,6 +270,17 @@ function Products() {
             </button>
           );
         })}
+      </section>
+
+      <section
+        aria-label="Filter products by date"
+        className="mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
+      >
+        <DateFilter
+          key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
+          value={dateRange}
+          onChange={setDateRange}
+        />
       </section>
 
       {/* Standalone Filter & Search Bar */}

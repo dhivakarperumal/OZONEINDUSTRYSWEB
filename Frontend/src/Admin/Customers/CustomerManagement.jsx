@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   CalendarDays,
@@ -31,6 +31,11 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import api from "../../api";
+import DateFilter from "../DateFilter/DateFilter.jsx";
+import {
+  DEFAULT_DATE_RANGE,
+  withDateRange,
+} from "../DateFilter/dateFilterUtils.js";
 
 const initialForm = {
   customerId: "",
@@ -585,27 +590,45 @@ export default function CustomerManagement() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE);
+  const customerRequestId = useRef(0);
 
   const refreshCustomers = useCallback(async () => {
+    const requestId = ++customerRequestId.current;
     setLoading(true);
     setRefreshing(true);
     setLoadError(null);
     try {
-      const { data } = await api.get("/api/admin/customers");
+      const { data } = await api.get(
+        withDateRange("/api/admin/customers", dateRange),
+      );
       if (!Array.isArray(data?.customers)) {
         throw new Error("The customer list response was invalid.");
       }
-      setCustomers(data.customers);
+      if (requestId === customerRequestId.current) {
+        setCustomers(data.customers);
+      }
     } catch (error) {
-      setLoadError(error);
+      if (requestId === customerRequestId.current) {
+        setLoadError(error);
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestId === customerRequestId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, []);
+  }, [dateRange]);
 
   useEffect(() => {
-    void Promise.resolve().then(refreshCustomers);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void refreshCustomers();
+    });
+    return () => {
+      active = false;
+      customerRequestId.current += 1;
+    };
   }, [refreshCustomers]);
 
   const [search, setSearch] = useState("");
@@ -644,11 +667,16 @@ export default function CustomerManagement() {
   );
   const activeCount = customers.filter((customer) => customer.status === "Active").length;
   const inactiveCount = customers.length - activeCount;
-  const hasFilters = Boolean(search.trim() || statusFilter !== "All");
+  const hasFilters = Boolean(
+    search.trim() ||
+    statusFilter !== "All" ||
+    dateRange.filter !== DEFAULT_DATE_RANGE.filter,
+  );
 
   const resetFilters = () => {
     setSearch("");
     setStatusFilter("All");
+    setDateRange(DEFAULT_DATE_RANGE);
     setPage(1);
   };
 
@@ -1006,6 +1034,20 @@ export default function CustomerManagement() {
             </button>
           </div>
         </div>
+      </section>
+
+      <section
+        aria-label="Filter customers by date"
+        className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
+      >
+        <DateFilter
+          key={`${dateRange.filter}-${dateRange.startDate}-${dateRange.endDate}`}
+          value={dateRange}
+          onChange={(nextRange) => {
+            setDateRange(nextRange);
+            setPage(1);
+          }}
+        />
       </section>
 
       {/* Content */}
