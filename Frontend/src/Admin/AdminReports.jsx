@@ -979,6 +979,258 @@ export default function AdminReports() {
     },
   ];
 
+  const periodLabel =
+    periodFilter === "ThisMonth"
+      ? "This Month"
+      : periodFilter === "Last6Months"
+        ? "Last 6 Months"
+        : "All Time";
+
+  const fileSuffix =
+    periodFilter === "ThisMonth"
+      ? "this-month"
+      : periodFilter === "Last6Months"
+        ? "last-6-months"
+        : "all-time";
+
+  const overviewRows = [
+    {
+      Metric: "Saved Quotations",
+      Value: scopedQuotations.length,
+      Details: `${periodLabel} scope`,
+    },
+    {
+      Metric: "Quoted Amount",
+      Value: formatCurrency(totalQuotationAmount),
+      Details: `Avg ${formatCurrency(averageQuotationAmount)} per quote`,
+    },
+    {
+      Metric: "Customer Records",
+      Value: report.customers.length,
+      Details: `${activeCustomers} active`,
+    },
+    {
+      Metric: "Products",
+      Value: report.products.length,
+      Details: `${activeProducts} active, ${inactiveProducts} inactive`,
+    },
+    {
+      Metric: "Categories",
+      Value: report.categories.length,
+      Details: "Product catalog categories",
+    },
+    {
+      Metric: "Services",
+      Value: report.services.length,
+      Details: `${activeServices} active, ${inactiveServices} inactive`,
+    },
+    {
+      Metric: "Gallery Items",
+      Value: report.gallery.length,
+      Details: `${activeGallery} active, ${featuredGallery} featured`,
+    },
+    {
+      Metric: "Reviews",
+      Value: report.reviews.totalReviews,
+      Details: `${Number(report.reviews.averageRating || 0).toFixed(1)} avg | ${report.reviews.approvedReviews} approved, ${report.reviews.pendingReviews} pending, ${report.reviews.rejectedReviews} rejected`,
+    },
+  ];
+
+  const exportExcel = () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(overviewRows), "Overview");
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        monthlyQuotationData.map((month) => ({
+          Month: month.label,
+          Key: month.key,
+          Quotations: month.quotationCount,
+          "Total Amount (INR)": month.amount,
+        })),
+      ),
+      "Monthly Trend",
+    );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        topCustomers.map((customer, index) => ({
+          Rank: index + 1,
+          Customer: customer.label,
+          Quotations: customer.quotationCount,
+          "Quoted Amount (INR)": customer.amount,
+        })),
+      ),
+      "Top Customers",
+    );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        topQuotedItems.map((item, index) => ({
+          Rank: index + 1,
+          "System / Item": item.label,
+          "Units Quoted": item.quantity,
+          "Quoted Amount (INR)": item.amount,
+        })),
+      ),
+      "Most Quoted Items",
+    );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(
+        scopedQuotations.map((quotation, index) => ({
+          "S No": index + 1,
+          "Quote No.": quotation.quoteNumber || "",
+          "Issue Date": quotation.issueDate || "",
+          Customer: quotation.customerName || "",
+          Mobile: quotation.customerMobile || "",
+          Email: quotation.customerEmail || "",
+          Items: Array.isArray(quotation.items) ? quotation.items.length : 0,
+          "Total Amount (INR)": getQuotationAmount(quotation),
+        })),
+      ),
+      "Quotations",
+    );
+    XLSX.writeFile(workbook, `ozone-reports-${fileSuffix}.xlsx`);
+    toast.success("Excel report downloaded.");
+  };
+
+  const exportCsv = () => {
+    const lines = [
+      ["Ozone Enterprises - Analytics Report", `Scope: ${periodLabel}`, `Generated: ${new Date().toLocaleString("en-IN")}`],
+      [],
+      ["SECTION: OVERVIEW"],
+      ["Metric", "Value", "Details"],
+      ...overviewRows.map((row) => [row.Metric, row.Value, row.Details]),
+      [],
+      ["SECTION: MONTHLY QUOTATION TREND"],
+      ["Month", "Quotations", "Total Amount (INR)"],
+      ...monthlyQuotationData.map((month) => [month.label, month.quotationCount, month.amount]),
+      [],
+      ["SECTION: TOP CUSTOMERS"],
+      ["Rank", "Customer", "Detail", "Quoted Amount (INR)"],
+      ...topCustomers.map((customer, index) => [index + 1, customer.label, customer.detail, customer.amount]),
+      [],
+      ["SECTION: QUOTATIONS"],
+      ["S No", "Quote No.", "Issue Date", "Customer", "Mobile", "Items", "Total Amount (INR)"],
+      ...scopedQuotations.map((quotation, index) => [
+        index + 1,
+        quotation.quoteNumber || "",
+        quotation.issueDate || "",
+        quotation.customerName || "",
+        quotation.customerMobile || "",
+        Array.isArray(quotation.items) ? quotation.items.length : 0,
+        getQuotationAmount(quotation),
+      ]),
+    ];
+
+    const csvContent = `\uFEFF${lines
+      .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
+      .join("\r\n")}`;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `ozone-reports-${fileSuffix}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("CSV report downloaded.");
+  };
+
+  const exportPdf = () => {
+    const doc = new jsPDF({ orientation: "portrait" });
+    doc.setFillColor(8, 26, 89);
+    doc.rect(0, 0, 210, 28, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.text("Ozone Enterprises - Reports Overview", 14, 13);
+    doc.setFontSize(9);
+    doc.setTextColor(190, 235, 225);
+    doc.text(
+      `Period: ${periodLabel}  |  Generated: ${new Date().toLocaleString("en-IN")}`,
+      14,
+      21,
+    );
+
+    autoTable(doc, {
+      startY: 34,
+      head: [["Summary Metric", "Value", "Details"]],
+      body: [
+        ["Saved Quotations", String(scopedQuotations.length), periodLabel],
+        ["Quoted Revenue", formatPdfCurrency(totalQuotationAmount), `Avg ${formatPdfCurrency(averageQuotationAmount)} / quote`],
+        ["Customer Directory", String(report.customers.length), `${activeCustomers} active`],
+        ["Products", String(report.products.length), `${activeProducts} active / ${inactiveProducts} inactive`],
+        ["Categories", String(report.categories.length), "Catalog categories"],
+        ["Services", String(report.services.length), `${activeServices} active / ${inactiveServices} inactive`],
+        ["Gallery Items", String(report.gallery.length), `${activeGallery} active / ${featuredGallery} featured`],
+        [
+          "Reviews",
+          String(report.reviews.totalReviews),
+          `${Number(report.reviews.averageRating || 0).toFixed(1)}/5 avg (${report.reviews.approvedReviews} approved, ${report.reviews.pendingReviews} pending)`,
+        ],
+      ],
+      styles: { fontSize: 8.5, cellPadding: 2.8 },
+      headStyles: { fillColor: [8, 26, 89] },
+    });
+
+    if (topCustomers.length > 0) {
+      autoTable(doc, {
+        startY: doc.lastAutoTable.finalY + 8,
+        head: [["#", "Top Customer", "Quotations", "Quoted Amount"]],
+        body: topCustomers.map((customer, index) => [
+          String(index + 1),
+          customer.label,
+          customer.detail,
+          formatPdfCurrency(customer.amount),
+        ]),
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        headStyles: { fillColor: [10, 82, 83] },
+      });
+    }
+
+    if (scopedQuotations.length > 0) {
+      autoTable(doc, {
+        startY: doc.lastAutoTable.finalY + 8,
+        head: [["S No", "Quote No.", "Issue Date", "Customer", "Items", "Total Amount"]],
+        body: scopedQuotations.map((quotation, index) => [
+          String(index + 1),
+          quotation.quoteNumber || "—",
+          formatDate(quotation.issueDate),
+          quotation.customerName || "—",
+          String(Array.isArray(quotation.items) ? quotation.items.length : 0),
+          formatPdfCurrency(getQuotationAmount(quotation)),
+        ]),
+        styles: { fontSize: 8, cellPadding: 2.2 },
+        headStyles: { fillColor: [8, 26, 89] },
+      });
+    }
+
+    doc.save(`ozone-reports-${fileSuffix}.pdf`);
+    toast.success("PDF report downloaded.");
+  };
+
+  const shareSummaryText = [
+    `Ozone Enterprises — Business Report (${periodLabel})`,
+    `Generated: ${new Date().toLocaleString("en-IN")}`,
+    "",
+    `• Saved Quotations: ${scopedQuotations.length.toLocaleString("en-IN")}`,
+    `• Quoted Amount: ${formatCurrency(totalQuotationAmount)} (Avg: ${formatCurrency(averageQuotationAmount)})`,
+    `• Customers: ${report.customers.length} (${activeCustomers} active)`,
+    `• Products: ${report.products.length} (${activeProducts} active, ${inactiveProducts} inactive)`,
+    `• Categories: ${report.categories.length} | Services: ${report.services.length} (${activeServices} active)`,
+    `• Gallery: ${report.gallery.length} (${activeGallery} active, ${featuredGallery} featured)`,
+    `• Reviews: ${report.reviews.totalReviews} (${Number(report.reviews.averageRating || 0).toFixed(1)}★ avg, ${report.reviews.pendingReviews} pending)`,
+    topCustomers[0]
+      ? `• Top Customer: ${topCustomers[0].label} (${formatCurrency(topCustomers[0].amount)})`
+      : null,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+
+  const exportsDisabled = loading || Boolean(error);
+
   return (
     <div className="space-y-6 pb-6">
       {/* Hero Banner */}
@@ -992,7 +1244,7 @@ export default function AdminReports() {
           className="pointer-events-none absolute -bottom-20 left-1/3 -z-10 h-56 w-56 rounded-full bg-[#08C98B]/20 blur-3xl"
         />
 
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
               <Sparkles className="h-3.5 w-3.5" />
@@ -1006,21 +1258,51 @@ export default function AdminReports() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {updatedAt && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-blue-100 backdrop-blur-sm">
-                <CalendarDays className="h-3.5 w-3.5 text-[#08C98B]" />
-                Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            )}
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => void loadReports()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-5 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh Reports</span>
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={exportPdf}
+              disabled={exportsDisabled}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileText className="h-4 w-4 text-rose-300" />
+              <span>PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={exportExcel}
+              disabled={exportsDisabled}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-300" />
+              <span>Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={exportsDisabled}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 text-sky-300" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              disabled={exportsDisabled}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>Share</span>
             </button>
           </div>
         </div>
@@ -1072,7 +1354,13 @@ export default function AdminReports() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              {updatedAt && (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
+                  <CalendarDays className="h-3.5 w-3.5 text-[#059669]" />
+                  Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              )}
               {periodFilter !== "All" && (
                 <button
                   type="button"
@@ -1224,6 +1512,17 @@ export default function AdminReports() {
             />
           </section>
         </>
+      )}
+
+      {shareOpen && (
+        <ShareReportModal
+          summaryText={shareSummaryText}
+          periodLabel={periodLabel}
+          onClose={() => setShareOpen(false)}
+          onDownloadPdf={exportPdf}
+          onDownloadExcel={exportExcel}
+          onDownloadCsv={exportCsv}
+        />
       )}
     </div>
   );
