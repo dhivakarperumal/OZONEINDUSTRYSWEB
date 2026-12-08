@@ -170,7 +170,11 @@ export default function Gallery() {
                     <img
                       src={getBackendAssetUrl(item.image)}
                       alt={item.title}
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                      className={`h-full w-full object-cover transition duration-700 group-hover:scale-110 ${
+                        item.category === "UPVC Systems"
+                          ? "lg:h-[calc(100%+48px)] lg:-translate-y-6"
+                          : ""
+                      }`}
                       style={{
                         objectPosition:
                           item.category === "Blinds"
