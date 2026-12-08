@@ -223,12 +223,14 @@ export default function QuotationPrint({ quotation, preview = false }) {
           <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[8pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
         </div>
       </div>
+      <div className="w-full border-t border-black" />
       <div className="ml-auto w-[43%] px-2 py-0.5 text-right text-[7pt] italic">
         E &amp; OE
       </div>
 
-      <div className="w-full border-x border-t border-black py-1 text-center text-[8pt] font-bold">
-        Amount in words: {quotation.amountInWords || "—"}
+      <div className="w-full border-x border-black py-1 text-center text-[8pt] font-bold">
+        Amount in words: Rs. {Number(quotation.totalAmount || 0).toFixed(2)}{" "}
+        {quotation.amountInWords || "—"}
       </div>
 
       <div className="grid min-h-[38mm] grid-cols-[48%_52%] items-center border-x border-b border-black p-1.5">
