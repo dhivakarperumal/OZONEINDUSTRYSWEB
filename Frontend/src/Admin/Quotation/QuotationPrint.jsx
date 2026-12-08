@@ -1,12 +1,7 @@
 import { getBackendAssetUrl } from "../../api";
 
-function formatMoney(value) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value) || 0);
+function formatAmount(value) {
+  return Number(value || 0).toFixed(2);
 }
 
 function formatDate(value) {
@@ -155,7 +150,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
 
       <table className="quotation-items w-full table-fixed border-collapse text-[7pt] leading-tight">
         <colgroup>
-          {[4, 20, 6, 6, 6, 6, 6, 6, 8, 8, 9, 15].map((width, index) => (
+          {[6.5, 24.5, 4.5, 4.5, 4.5, 4.5, 5, 5, 6, 5.5, 10, 20].map((width, index) => (
             <col key={index} style={{ width: `${width}%` }} />
           ))}
         </colgroup>
@@ -175,7 +170,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
               "Amount",
               "Remark",
             ].map((heading, index) => (
-              <th key={index} className="border border-black px-0.5 py-1 align-middle">
+              <th key={index} className="border-x border-b border-t-0 border-black px-0.5 py-1 text-center align-middle">
                 {heading}
               </th>
             ))}
@@ -193,8 +188,8 @@ export default function QuotationPrint({ quotation, preview = false }) {
               <td className="border border-black px-0.5 py-1 text-center">{number(item.squareFeet)}</td>
               <td className="border border-black px-0.5 py-1 text-center">{number(item.quantity)}</td>
               <td className="border border-black px-0.5 py-1 text-center">{number(item.totalSquareFeet)}</td>
-              <td className="border border-black px-0.5 py-1 text-right">{formatMoney(item.rate)}</td>
-              <td className="border border-black px-0.5 py-1 text-right">{formatMoney(item.amount)}</td>
+              <td className="border border-black px-0.5 py-1 text-right">{formatAmount(item.rate)}</td>
+              <td className="border border-black px-1.5 py-1 text-right">{formatAmount(item.amount)}</td>
               <td className="border border-black px-1 py-1">{item.remark || ""}</td>
             </tr>
           ))}
@@ -207,7 +202,7 @@ export default function QuotationPrint({ quotation, preview = false }) {
               {number(items.reduce((sum, item) => sum + Number(item.totalSquareFeet || 0), 0))}
             </td>
             <td className="border border-black" />
-            <td className="border border-black px-0.5 py-1 text-right">{formatMoney(quotation.subtotal)}</td>
+            <td className="border border-black px-1.5 py-1 text-right">{formatAmount(quotation.subtotal)}</td>
             <td className="border border-black" />
           </tr>
         </tbody>
@@ -215,12 +210,12 @@ export default function QuotationPrint({ quotation, preview = false }) {
 
       <div className="ml-auto w-[43%] text-[7.5pt] leading-tight">
         <div className="px-2 py-1">
-          <div className="flex justify-between"><strong>Technician Charges</strong><span>{formatMoney(quotation.technicianCharges)}</span></div>
-          <div className="flex justify-between"><strong>Sub Total</strong><span>{formatMoney(Number(quotation.subtotal) + Number(quotation.technicianCharges))}</span></div>
-          <div className="flex justify-between"><strong>CGST ({quotation.cgstRate}%)</strong><span>{formatMoney(quotation.cgstAmount)}</span></div>
-          <div className="flex justify-between"><strong>SGST ({quotation.sgstRate}%)</strong><span>{formatMoney(quotation.sgstAmount)}</span></div>
-          <div className="flex justify-between"><strong>Roundup</strong><span>{formatMoney(quotation.roundOff)}</span></div>
-          <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[8pt] font-black"><span>Total</span><span>{formatMoney(quotation.totalAmount)}</span></div>
+          <div className="flex justify-between"><strong>Technician Charges</strong><span>{formatAmount(quotation.technicianCharges)}</span></div>
+          <div className="flex justify-between"><strong>Sub Total</strong><span>{formatAmount(Number(quotation.subtotal) + Number(quotation.technicianCharges))}</span></div>
+          <div className="flex justify-between"><strong>CGST ({quotation.cgstRate}%)</strong><span>{formatAmount(quotation.cgstAmount)}</span></div>
+          <div className="flex justify-between"><strong>SGST ({quotation.sgstRate}%)</strong><span>{formatAmount(quotation.sgstAmount)}</span></div>
+          <div className="flex justify-between"><strong>Roundup</strong><span>{formatAmount(quotation.roundOff)}</span></div>
+          <div className="mt-0.5 flex justify-between border-t border-black pt-1 text-[8pt] font-black"><span>Total</span><span>{formatAmount(quotation.totalAmount)}</span></div>
         </div>
       </div>
       <div className="w-full border-t border-black" />
