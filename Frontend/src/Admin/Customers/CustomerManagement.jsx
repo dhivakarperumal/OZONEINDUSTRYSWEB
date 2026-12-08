@@ -37,6 +37,8 @@ const initialForm = {
   mobileNumber: "",
   alternateMobileNumber: "",
   email: "",
+  gstNumber: "",
+  fullAddress: "",
   doorNumber: "",
   streetName: "",
   areaLocality: "",
@@ -62,7 +64,9 @@ function customerPayload(form) {
     customerName: form.customerName.trim(),
     mobileNumber: form.mobileNumber.trim(),
     alternateMobileNumber: form.alternateMobileNumber.trim(),
-    email: form.email.trim(),
+    email: (form.email || "").trim(),
+    gstNumber: form.gstNumber.trim(),
+    fullAddress: form.fullAddress.trim(),
     doorNumber: form.doorNumber.trim(),
     streetName: form.streetName.trim(),
     areaLocality: form.areaLocality.trim(),
@@ -76,7 +80,7 @@ function customerPayload(form) {
 }
 
 function DetailModal({ customer, onClose, onEdit }) {
-  const address = [
+  const address = customer.fullAddress || [
     customer.doorNumber,
     customer.streetName,
     customer.areaLocality,
@@ -84,7 +88,7 @@ function DetailModal({ customer, onClose, onEdit }) {
     customer.district,
     customer.state,
     customer.country,
-  ].filter(Boolean);
+  ].filter(Boolean).join(", ");
   const isActive = customer.status === "Active";
   const displayName = customer.customerName || "Customer";
 
@@ -206,7 +210,16 @@ function DetailModal({ customer, onClose, onEdit }) {
               Address
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-              {address.length ? address.join(", ") : "No address provided."}
+              {address || "No address provided."}
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              GST Number
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-700">
+              {customer.gstNumber || "No GST number provided."}
             </p>
           </section>
 
@@ -388,9 +401,19 @@ function CustomerFormModal({ customer, saving, onClose, onSubmit }) {
                 <input
                   name="email"
                   type="email"
-                  value={form.email}
+                  value={form.email || ""}
                   onChange={handleChange}
                   maxLength={254}
+                  className={inputClass}
+                />
+              </label>
+              <label>
+                <span className={labelClass}>GST Number</span>
+                <input
+                  name="gstNumber"
+                  value={form.gstNumber}
+                  onChange={handleChange}
+                  maxLength={40}
                   className={inputClass}
                 />
               </label>
@@ -414,6 +437,18 @@ function CustomerFormModal({ customer, saving, onClose, onSubmit }) {
               Address Information
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="sm:col-span-2 lg:col-span-3">
+                <span className={labelClass}>Full Address</span>
+                <textarea
+                  name="fullAddress"
+                  value={form.fullAddress}
+                  onChange={handleChange}
+                  maxLength={1000}
+                  rows={2}
+                  className={inputClass}
+                  placeholder="Full customer address"
+                />
+              </label>
               <label>
                 <span className={labelClass}>Door / House Number</span>
                 <input
@@ -582,6 +617,8 @@ export default function CustomerManagement() {
           customer.customerId,
           customer.mobileNumber,
           customer.email,
+          customer.gstNumber,
+          customer.fullAddress,
           customer.city,
         ].some((value) => (value || "").toLowerCase().includes(query));
       const matchesStatus = statusFilter === "All" || customer.status === statusFilter;
@@ -664,6 +701,8 @@ export default function CustomerManagement() {
     "Mobile Number": customer.mobileNumber,
     "Alternate Mobile Number": customer.alternateMobileNumber,
     "Email Address": customer.email,
+    "GST Number": customer.gstNumber,
+    "Full Address": customer.fullAddress,
     "Door / House Number": customer.doorNumber,
     "Street Name": customer.streetName,
     "Area / Locality": customer.areaLocality,
@@ -1027,7 +1066,9 @@ export default function CustomerManagement() {
               {pageCustomers.map((customer, index) => {
                 const isActive = customer.status === "Active";
                 const displayName = customer.customerName || "Customer";
-                const location = [customer.city, customer.district].filter(Boolean).join(", ");
+                const location =
+                  customer.fullAddress ||
+                  [customer.city, customer.district].filter(Boolean).join(", ");
                 const serialNumber = (currentPage - 1) * pageSize + index + 1;
                 return (
                   <article
@@ -1207,7 +1248,9 @@ export default function CustomerManagement() {
                             )}
                           </td>
                           <td className="px-4 py-4 text-xs text-slate-600">
-                            {[customer.city, customer.district].filter(Boolean).join(", ") || "—"}
+                            {customer.fullAddress ||
+                              [customer.city, customer.district].filter(Boolean).join(", ") ||
+                              "—"}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4">
                             <span

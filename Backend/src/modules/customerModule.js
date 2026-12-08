@@ -7,6 +7,8 @@ const customerFields = `
   mobile_number AS mobileNumber,
   alternate_mobile_number AS alternateMobileNumber,
   email,
+  gst_number AS gstNumber,
+  full_address AS fullAddress,
   door_number AS doorNumber,
   street_name AS streetName,
   area_locality AS areaLocality,
@@ -56,9 +58,11 @@ export async function listCustomers(userId, { search = "", status = "All" } = {}
     values.push(status);
   }
   if (search) {
-    conditions.push("(customer_name LIKE ? OR customer_id LIKE ? OR mobile_number LIKE ?)");
+    conditions.push(
+      "(customer_name LIKE ? OR customer_id LIKE ? OR mobile_number LIKE ? OR gst_number LIKE ? OR full_address LIKE ?)",
+    );
     const searchTerm = `%${search}%`;
-    values.push(searchTerm, searchTerm, searchTerm);
+    values.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
   }
 
   const [rows] = await database.execute(
@@ -79,15 +83,17 @@ export async function createCustomerWithinTransaction(connection, userId, fields
   const [result] = await connection.execute(
     `INSERT INTO customers
       (customer_id, user_id, customer_name, mobile_number, alternate_mobile_number,
-       email, door_number, street_name, area_locality, city, district, state,
-       country, notes, status)
-     VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       email, gst_number, full_address, door_number, street_name, area_locality,
+       city, district, state, country, notes, status)
+     VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       fields.customerName,
       fields.mobileNumber,
       fields.alternateMobileNumber,
       fields.email,
+      fields.gstNumber || "",
+      fields.fullAddress || "",
       fields.doorNumber,
       fields.streetName,
       fields.areaLocality,
@@ -130,12 +136,88 @@ export async function createCustomer(userId, fields) {
   }
 }
 
+async function updateCustomerFromQuotation(connection, userId, customer, fields) {
+  await connection.execute(
+    `UPDATE customers
+     SET customer_name = ?,
+         email = COALESCE(NULLIF(?, ''), email),
+         gst_number = COALESCE(NULLIF(?, ''), gst_number),
+         full_address = COALESCE(NULLIF(?, ''), full_address),
+         updated_at = CURRENT_TIMESTAMP(3)
+     WHERE customer_id = ? AND user_id = ?`,
+    [
+      fields.customerName,
+      fields.customerEmail,
+      fields.customerGstNo,
+      fields.customerAddress,
+      customer.customerId,
+      userId,
+    ],
+  );
+}
+
+export async function upsertCustomerFromQuotationWithinTransaction(
+  connection,
+  userId,
+  fields,
+) {
+  const enteredMobile = fields.customerMobile.trim();
+  const mobileNumber =
+    /^0\d{10}$/.test(enteredMobile) ? enteredMobile.slice(1) : enteredMobile;
+  if (!/^\d{10}$/.test(mobileNumber)) return "skipped_invalid_mobile";
+
+  const customer = await findCustomerByMobile(
+    userId,
+    mobileNumber,
+    connection,
+    true,
+  );
+  if (customer) {
+    await updateCustomerFromQuotation(connection, userId, customer, fields);
+    return "updated";
+  }
+
+  try {
+    await createCustomerWithinTransaction(connection, userId, {
+      customerName: fields.customerName,
+      mobileNumber,
+      alternateMobileNumber: "",
+      email: fields.customerEmail || null,
+      gstNumber: fields.customerGstNo,
+      fullAddress: fields.customerAddress,
+      doorNumber: "",
+      streetName: "",
+      areaLocality: "",
+      city: "",
+      district: "",
+      state: "Tamil Nadu",
+      country: "India",
+      notes: "",
+      status: "Active",
+    });
+    return "created";
+  } catch (error) {
+    if (error.code !== "ER_DUP_ENTRY") throw error;
+
+    const duplicateCustomer = await findCustomerByMobile(
+      userId,
+      mobileNumber,
+      connection,
+      true,
+    );
+    if (!duplicateCustomer) throw error;
+    await updateCustomerFromQuotation(connection, userId, duplicateCustomer, fields);
+    return "updated";
+  }
+}
+
 export async function updateCustomer(userId, customerId, fields) {
   await database.execute(
     `UPDATE customers
      SET customer_name = ?, mobile_number = ?, alternate_mobile_number = ?, email = ?,
-         door_number = ?, street_name = ?, area_locality = ?, city = ?, district = ?,
-         state = ?, country = ?, notes = ?, status = ?,
+         gst_number = ?, full_address = ?, door_number = ?, street_name = ?,
+         area_locality = ?, city = ?, district = ?, state = ?, country = ?,
+         notes = ?, status = ?,
          updated_at = CURRENT_TIMESTAMP(3)
      WHERE customer_id = ? AND user_id = ?`,
     [
@@ -143,6 +225,8 @@ export async function updateCustomer(userId, customerId, fields) {
       fields.mobileNumber,
       fields.alternateMobileNumber,
       fields.email,
+      fields.gstNumber,
+      fields.fullAddress,
       fields.doorNumber,
       fields.streetName,
       fields.areaLocality,

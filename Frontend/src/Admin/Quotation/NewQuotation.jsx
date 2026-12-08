@@ -221,11 +221,13 @@ export default function NewQuotation() {
         ]
           .filter(Boolean)
           .join(", ");
+        const customerAddress = customer.fullAddress || address;
         const details = {
           mobile,
           customerName: customer.customerName || "",
-          customerAddress: address,
+          customerAddress,
           customerEmail: customer.email || "",
+          customerGstNo: customer.gstNumber || "",
         };
         autoFilledCustomerRef.current = details;
         setQuotationForm((current) =>
@@ -235,6 +237,7 @@ export default function NewQuotation() {
                 customerName: details.customerName,
                 customerAddress: details.customerAddress,
                 customerEmail: details.customerEmail,
+                customerGstNo: details.customerGstNo,
               }
             : current,
         );
@@ -286,6 +289,10 @@ export default function NewQuotation() {
             current.customerEmail === previousAutoFill.customerEmail
               ? ""
               : current.customerEmail,
+          customerGstNo:
+            current.customerGstNo === previousAutoFill.customerGstNo
+              ? ""
+              : current.customerGstNo,
         }));
         return;
       }
@@ -374,7 +381,19 @@ export default function NewQuotation() {
         throw new Error("The saved quotation response was invalid.");
       }
 
-      toast.success(`Quotation ${data.quotation.quoteNumber} saved.`);
+      if (data.customerSyncStatus === "created") {
+        toast.success(
+          `Quotation ${data.quotation.quoteNumber} saved. Customer added to records.`,
+        );
+      } else if (data.customerSyncStatus === "updated") {
+        toast.success(
+          `Quotation ${data.quotation.quoteNumber} saved. Customer record updated.`,
+        );
+      } else {
+        toast.success(
+          `Quotation ${data.quotation.quoteNumber} saved. Add a valid 10-digit mobile to save the customer record.`,
+        );
+      }
       navigate("/admin/quotations");
     } catch (requestError) {
       setError(requestError.message || "Could not save quotation.");

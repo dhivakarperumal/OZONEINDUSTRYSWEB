@@ -1,5 +1,6 @@
 import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
+import { upsertCustomerFromQuotationWithinTransaction } from "./customerModule.js";
 
 function mapQuotation(row) {
   const quotationData = parseJsonValue(
@@ -89,6 +90,12 @@ export async function createSavedQuotation(
       [quoteNumber, result.insertId, userId],
     );
 
+    const customerSyncStatus = await upsertCustomerFromQuotationWithinTransaction(
+      connection,
+      userId,
+      fields,
+    );
+
     const [rows] = await connection.execute(
       `SELECT id, quote_number AS quoteNumber,
               DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
@@ -103,7 +110,10 @@ export async function createSavedQuotation(
 
     await connection.commit();
     transactionStarted = false;
-    return mapQuotation(rows[0]);
+    return {
+      quotation: mapQuotation(rows[0]),
+      customerSyncStatus,
+    };
   } catch (error) {
     if (transactionStarted) await connection.rollback();
     throw error;

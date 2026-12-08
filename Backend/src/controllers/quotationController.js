@@ -297,13 +297,13 @@ export async function createSavedQuotationHandler(request, response) {
   const validation = validateQuotation(request.body, profile);
   if (validation.error) return response.status(400).json({ message: validation.error });
 
-  const quotation = await insertSavedQuotation(
+  const result = await insertSavedQuotation(
     request.auth.userId,
     validation.fields,
     validation.calculation,
     profile,
   );
-  return response.status(201).json({ quotation });
+  return response.status(201).json(result);
 }
 
 export async function copyLegacyQuotationsHandler(request, response) {

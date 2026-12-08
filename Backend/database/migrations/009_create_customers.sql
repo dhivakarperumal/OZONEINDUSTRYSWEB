@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS customers (
   mobile_number CHAR(10) NOT NULL,
   alternate_mobile_number CHAR(10) NOT NULL DEFAULT '',
   email VARCHAR(254) NULL DEFAULT NULL,
+  gst_number VARCHAR(40) NOT NULL DEFAULT '',
+  full_address VARCHAR(1000) NOT NULL DEFAULT '',
   door_number VARCHAR(80) NOT NULL DEFAULT '',
   street_name VARCHAR(150) NOT NULL DEFAULT '',
   area_locality VARCHAR(150) NOT NULL DEFAULT '',
