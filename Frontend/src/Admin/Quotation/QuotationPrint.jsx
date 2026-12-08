@@ -105,13 +105,16 @@ export default function QuotationPrint({ quotation, preview = false }) {
     <article
       className={`quotation-print mx-auto ${
         preview ? "block" : "hidden print:block"
-      } max-w-[194mm] border-x border-t border-black bg-white p-[1.5mm] text-black`}
+      } max-w-[194mm] border border-black bg-white p-[1.5mm] text-black`}
     >
       <style>{`
         .quotation-print {
           font-family: "Times New Roman", serif;
           overflow: hidden;
           break-inside: avoid;
+        }
+        .quotation-print, .quotation-print * {
+          border-color: #000 !important;
         }
         .quotation-print table,
         .quotation-print section,
