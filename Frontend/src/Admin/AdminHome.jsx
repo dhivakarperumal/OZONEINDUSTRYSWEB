@@ -19,13 +19,12 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../PrivateRouter/authContext";
-import { galleryItems } from "../data/gallery";
-import reelsData from "../data/reels.json";
 import api, { getBackendAssetUrl } from "../api";
 import {
   formatCurrency,
@@ -116,6 +115,23 @@ function AdminHome() {
     error: "",
   });
   const [catalogRetry, setCatalogRetry] = useState(0);
+  const [showcaseData, setShowcaseData] = useState({
+    gallery: [],
+    videos: [],
+    loading: true,
+    error: "",
+  });
+  const [showcaseRetry, setShowcaseRetry] = useState(0);
+  const [customerData, setCustomerData] = useState({
+    count: 0,
+    loading: true,
+    error: "",
+  });
+  const [serviceData, setServiceData] = useState({
+    count: 0,
+    loading: true,
+    error: "",
+  });
   const [quotationData, setQuotationData] = useState({
     quotations: [],
     loading: true,
@@ -166,6 +182,105 @@ function AdminHome() {
       active = false;
     };
   }, [catalogRetry]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadShowcase() {
+      setShowcaseData((current) => ({ ...current, loading: true, error: "" }));
+      try {
+        const [galleryResponse, videoResponse] = await Promise.all([
+          api.get("/api/admin/gallery?status=All"),
+          api.get("/videos/manage"),
+        ]);
+        const gallery = galleryResponse.data?.gallery;
+        const videos = videoResponse.data;
+
+        if (!Array.isArray(gallery) || !Array.isArray(videos)) {
+          throw new Error("The gallery or video response was invalid.");
+        }
+
+        if (active) {
+          setShowcaseData({ gallery, videos, loading: false, error: "" });
+        }
+      } catch (requestError) {
+        if (active) {
+          setShowcaseData((current) => ({
+            ...current,
+            loading: false,
+            error: requestError.message || "Could not load gallery and video data.",
+          }));
+        }
+      }
+    }
+
+    void loadShowcase();
+    return () => {
+      active = false;
+    };
+  }, [showcaseRetry]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCustomers() {
+      setCustomerData((current) => ({ ...current, loading: true, error: "" }));
+      try {
+        const { data } = await api.get("/api/admin/customers");
+        if (!Array.isArray(data?.customers)) {
+          throw new Error("The customer list response was invalid.");
+        }
+
+        if (active) {
+          setCustomerData({ count: data.customers.length, loading: false, error: "" });
+        }
+      } catch (requestError) {
+        if (active) {
+          setCustomerData((current) => ({
+            ...current,
+            loading: false,
+            error: requestError.message || "Could not load customer data.",
+          }));
+        }
+      }
+    }
+
+    void loadCustomers();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadServices() {
+      setServiceData((current) => ({ ...current, loading: true, error: "" }));
+      try {
+        const { data } = await api.get("/api/admin/services?status=All");
+        if (!Array.isArray(data?.services)) {
+          throw new Error("The service list response was invalid.");
+        }
+
+        if (active) {
+          setServiceData({ count: data.services.length, loading: false, error: "" });
+        }
+      } catch (requestError) {
+        if (active) {
+          setServiceData((current) => ({
+            ...current,
+            loading: false,
+            error: requestError.message || "Could not load service data.",
+          }));
+        }
+      }
+    }
+
+    void loadServices();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -276,12 +391,20 @@ function AdminHome() {
       .slice(0, 6);
   }, [catalogData.products, selectedCategory, catalogSearch]);
 
+  const activeGallery = useMemo(
+    () => showcaseData.gallery.filter((item) => item.status === "Active"),
+    [showcaseData.gallery],
+  );
+  const activeVideos = useMemo(
+    () => showcaseData.videos.filter((video) => video.active !== false),
+    [showcaseData.videos],
+  );
   const galleryPreview = useMemo(() => {
-    const sorted = [...galleryItems].sort(
+    const sorted = [...activeGallery].sort(
       (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
     );
     return sorted.slice(0, 6);
-  }, []);
+  }, [activeGallery]);
 
   const monthlyQuotationData = useMemo(
     () => getMonthlyQuotationData(quotationData.quotations),
@@ -330,6 +453,18 @@ function AdminHome() {
       })
       .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
   }, [quotationData.quotations]);
+  const todayQuotationAmount = useMemo(
+    () => todayQuotations.reduce((sum, quotation) => sum + getQuotationAmount(quotation), 0),
+    [todayQuotations],
+  );
+  const completedQuotations = useMemo(
+    () => quotationData.quotations.filter((quotation) => quotation.status === "Completed"),
+    [quotationData.quotations],
+  );
+  const completedQuotationAmount = useMemo(
+    () => completedQuotations.reduce((sum, quotation) => sum + getQuotationAmount(quotation), 0),
+    [completedQuotations],
+  );
 
   const kpiCards = [
     {
@@ -358,8 +493,12 @@ function AdminHome() {
     },
     {
       label: "Gallery & Reels",
-      value: galleryItems.length + reelsData.length,
-      detail: `${galleryItems.length} photos · ${reelsData.length} reels`,
+      value: showcaseData.loading ? "..." : showcaseData.error ? "—" : activeGallery.length + activeVideos.length,
+      detail: showcaseData.loading
+        ? "Loading live media"
+        : showcaseData.error
+          ? "Unable to load media"
+          : `${activeGallery.length} photos · ${activeVideos.length} reels`,
       badge: "Media Assets",
       icon: Images,
       cardBg: "from-[#0C4A6E] via-[#0284C7] to-[#38B6FF] border-sky-200/35 shadow-sky-950/20 hover:shadow-sky-900/30",
@@ -379,6 +518,80 @@ function AdminHome() {
       dotClass: "bg-indigo-200",
       bars: [60, 80, 52, 92, 76, 88],
       to: "/fitment-systems",
+    },
+    {
+      label: "Today's Quotation Amount",
+      value: quotationData.loading
+        ? "..."
+        : quotationData.error
+          ? "—"
+          : formatCurrency(todayQuotationAmount),
+      valueIsAmount: true,
+      detail: quotationData.loading
+        ? "Loading quotation data"
+        : quotationData.error
+          ? "Unable to load quotations"
+          : `${todayQuotations.length} quotations created today`,
+      badge: "Today",
+      icon: CircleDollarSign,
+      cardBg: "from-[#064E3B] via-[#047857] to-[#08C98B] border-emerald-300/30 shadow-emerald-950/20 hover:shadow-emerald-900/30",
+      glowClass: "bg-emerald-200/30",
+      dotClass: "bg-[#6EE7B7]",
+      bars: [44, 58, 70, 63, 88, 100],
+      to: "/admin/quotations?status=All",
+    },
+    {
+      label: "Completed Quotation Amount",
+      value: quotationData.loading
+        ? "..."
+        : quotationData.error
+          ? "—"
+          : formatCurrency(completedQuotationAmount),
+      valueIsAmount: true,
+      detail: quotationData.loading
+        ? "Loading quotation data"
+        : quotationData.error
+          ? "Unable to load quotations"
+          : `${completedQuotations.length} completed quotations`,
+      badge: "Completed",
+      icon: CircleDollarSign,
+      cardBg: "from-[#312E81] via-[#4F46E5] to-[#818CF8] border-indigo-300/30 shadow-indigo-950/20 hover:shadow-indigo-900/30",
+      glowClass: "bg-indigo-300/30",
+      dotClass: "bg-indigo-200",
+      bars: [52, 64, 58, 82, 91, 100],
+      to: "/admin/quotations?status=Completed",
+    },
+    {
+      label: "Customers",
+      value: customerData.loading ? "..." : customerData.error ? "—" : customerData.count,
+      detail: customerData.loading
+        ? "Loading customer data"
+        : customerData.error
+          ? "Unable to load customers"
+          : "Registered customer records",
+      badge: "Customer Base",
+      icon: Users,
+      cardBg: "from-[#0C4A6E] via-[#0369A1] to-[#38B6FF] border-sky-200/35 shadow-sky-950/20 hover:shadow-sky-900/30",
+      glowClass: "bg-white/25",
+      dotClass: "bg-sky-200",
+      bars: [42, 60, 55, 74, 88, 100],
+      to: "/admin/customers",
+    },
+    {
+      label: "Services",
+      value: serviceData.loading ? "..." : serviceData.error ? "—" : serviceData.count,
+      detail: serviceData.loading
+        ? "Loading service data"
+        : serviceData.error
+          ? "Unable to load services"
+          : "Available service records",
+      badge: "Services",
+      icon: Wrench,
+      cardBg: "from-[#7C2D12] via-[#C2410C] to-[#F97316] border-orange-200/35 shadow-orange-950/20 hover:shadow-orange-900/30",
+      glowClass: "bg-orange-200/30",
+      dotClass: "bg-orange-200",
+      bars: [46, 64, 56, 76, 86, 100],
+      to: "/admin/services",
     },
   ];
 
@@ -473,7 +686,7 @@ function AdminHome() {
 
       {/* KPI Summary Grid */}
       <section
-        aria-label="Catalog and media overview"
+        aria-label="Dashboard overview"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {kpiCards.map((card) => {
@@ -517,7 +730,11 @@ function AdminHome() {
                   <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
                     {card.label}
                   </p>
-                  <p className="mt-1 text-3xl font-black tracking-tight text-white tabular-nums sm:text-[34px]">
+                  <p className={`mt-1 font-black tracking-tight text-white tabular-nums ${
+                    card.valueIsAmount
+                      ? "text-xl sm:text-2xl"
+                      : "text-3xl sm:text-[34px]"
+                  }`}>
                     {card.value}
                   </p>
                 </div>
@@ -1198,7 +1415,11 @@ function AdminHome() {
                   Installation Showcase
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {galleryItems.length} completed photos &amp; {reelsData.length} video reels
+                  {showcaseData.loading
+                    ? "Loading live gallery and video data..."
+                    : showcaseData.error
+                      ? "Gallery and video data unavailable"
+                      : `${activeGallery.length} completed photos & ${activeVideos.length} video reels`}
                 </p>
               </div>
               <Link
@@ -1211,35 +1432,66 @@ function AdminHome() {
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2.5">
-              {galleryPreview.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/gallery"
-                  className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/logo1.jpeg";
-                    }}
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent p-2 opacity-90 transition group-hover:opacity-100">
-                    <p className="truncate text-[10px] font-bold text-white">
-                      {item.title}
-                    </p>
-                  </div>
-                </Link>
-              ))}
+              {showcaseData.loading ? (
+                <div role="status" className="col-span-3 flex items-center justify-center gap-2 py-10 text-xs font-medium text-slate-500">
+                  <LoaderCircle className="h-4 w-4 animate-spin text-[#059669]" />
+                  Loading gallery...
+                </div>
+              ) : showcaseData.error ? (
+                <div className="col-span-3 flex flex-col items-center justify-center gap-2 py-8 text-center">
+                  <p role="alert" className="text-xs font-medium text-rose-700">
+                    {showcaseData.error}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseRetry((current) => current + 1)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#081A59] hover:bg-slate-50"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry
+                  </button>
+                </div>
+              ) : galleryPreview.length === 0 ? (
+                <p className="col-span-3 py-10 text-center text-xs text-slate-500">
+                  No active gallery photos.
+                </p>
+              ) : (
+                galleryPreview.map((item) => (
+                  <Link
+                    key={item.id}
+                    to="/gallery"
+                    className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100"
+                  >
+                    <img
+                      src={getBackendAssetUrl(item.image)}
+                      alt={item.title}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/logo1.jpeg";
+                      }}
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent p-2 opacity-90 transition group-hover:opacity-100">
+                      <p className="truncate text-[10px] font-bold text-white">
+                        {item.title}
+                      </p>
+                    </div>
+                  </Link>
+                ))
+              )}
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-2 font-semibold text-slate-600">
               <Film className="h-4 w-4 text-[#38B6FF]" />
-              <span>{reelsData.length} Instagram project reels active</span>
+              <span>
+                {showcaseData.loading
+                  ? "Loading video reels..."
+                  : showcaseData.error
+                    ? "Video reel count unavailable"
+                    : `${activeVideos.length} active video reels`}
+              </span>
             </div>
             <Link
               to="/"
