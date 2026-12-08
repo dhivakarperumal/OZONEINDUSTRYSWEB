@@ -7,9 +7,11 @@ import {
   LoaderCircle,
   Plus,
   Trash2,
+  UploadCloud,
+  X,
   UserRound,
 } from "lucide-react";
-import api from "../../api";
+import api, { getBackendAssetUrl } from "../../api";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyItem = () => ({
@@ -34,6 +36,7 @@ function initialQuotation(profile) {
     cgstRate: String(profile?.cgstRate ?? 9),
     sgstRate: String(profile?.sgstRate ?? 9),
     items: [emptyItem(), emptyItem()],
+    quotationImageUrl: "",
   };
 }
 
@@ -134,6 +137,7 @@ export default function NewQuotation() {
   const [quotationForm, setQuotationForm] = useState(initialQuotation(null));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState("");
   const [customerLookup, setCustomerLookup] = useState({
     mobile: "",
@@ -313,6 +317,37 @@ export default function NewQuotation() {
     }));
   };
 
+  const handleQuotationImageUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadingImage(true);
+    setError("");
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const { data } = await api.post(
+        "/api/admin/saved-quotations/upload-image",
+        formData,
+      );
+      if (typeof data?.url !== "string" || !data.url) {
+        throw new Error("The quotation image upload response was invalid.");
+      }
+      setQuotationForm((current) => ({
+        ...current,
+        quotationImageUrl: data.url,
+      }));
+      toast.success("Quotation image uploaded.");
+    } catch (requestError) {
+      const message = requestError.message || "Could not upload quotation image.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!profile) return;
@@ -421,6 +456,65 @@ export default function NewQuotation() {
                   <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
                 </label>
               </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-extrabold text-[#081A59]">Quotation image</h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Upload one JPG, PNG, or WebP image (maximum 5 MB).
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100">
+                  {uploadingImage ? (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <UploadCloud className="h-4 w-4" />
+                  )}
+                  {uploadingImage
+                    ? "Uploading..."
+                    : quotationForm.quotationImageUrl
+                      ? "Replace image"
+                      : "Upload image"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleQuotationImageUpload}
+                    disabled={uploadingImage}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              {quotationForm.quotationImageUrl && (
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <img
+                    src={getBackendAssetUrl(quotationForm.quotationImageUrl)}
+                    alt="Uploaded quotation"
+                    className="h-20 w-20 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-slate-700">Image attached</p>
+                    <p className="mt-1 truncate text-xs text-slate-400">
+                      {quotationForm.quotationImageUrl}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuotationForm((current) => ({
+                        ...current,
+                        quotationImageUrl: "",
+                      }))
+                    }
+                    aria-label="Remove quotation image"
+                    className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">

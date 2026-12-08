@@ -10,6 +10,7 @@ const directories = {
   videos: fileURLToPath(new URL("../../uploads/videos/", import.meta.url)),
   thumbnails: fileURLToPath(new URL("../../uploads/video-thumbnails/", import.meta.url)),
   businessLogos: fileURLToPath(new URL("../../uploads/business-logos/", import.meta.url)),
+  quotationImages: fileURLToPath(new URL("../../uploads/quotation-images/", import.meta.url)),
 };
 
 Object.values(directories).forEach((directory) => mkdirSync(directory, { recursive: true }));
@@ -108,6 +109,14 @@ export const documentLogoUpload = createUploader({
     `${request.auth.userId}-${randomUUID()}${extension}`,
 });
 
+export const quotationImageUpload = createUploader({
+  directory: directories.quotationImages,
+  allowedTypes: imageExtensions,
+  sizeLimit: 5 * 1024 * 1024,
+  field: "image",
+  typeMessage: "Upload a JPG, PNG, or WebP quotation image.",
+});
+
 export async function verifyMarketingImage(file) {
   const bytes = await readFile(file.path);
   const isJpeg =
@@ -167,6 +176,7 @@ export async function removeMarketingAsset(url) {
     ["/uploads/banners/", directories.banners],
     ["/uploads/videos/", directories.videos],
     ["/uploads/video-thumbnails/", directories.thumbnails],
+    ["/uploads/quotation-images/", directories.quotationImages],
   ]);
   const prefix = [...prefixByDirectory.keys()].find((candidate) => url.startsWith(candidate));
   if (!prefix) return;

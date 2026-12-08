@@ -332,8 +332,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
     setCreationState({ path: location.pathname, creating: value });
   const [profile, setProfile] = useState(null);
   const [documents, setDocuments] = useState([]);
-  const [selectedQuotationIds, setSelectedQuotationIds] = useState([]);
-  const [copyingSelected, setCopyingSelected] = useState(false);
   const [loadedDocumentType, setLoadedDocumentType] = useState(null);
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -509,60 +507,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
       return matchesPeriod && matchesQuery;
     });
   }, [currentMonthPrefix, documents, isReceipt, periodFilter, search]);
-
-  const visibleQuotationIds = isPreviousQuotations
-    ? filteredDocuments.map((document) => document.id)
-    : [];
-  const allVisibleQuotationsSelected =
-    visibleQuotationIds.length > 0 &&
-    visibleQuotationIds.every((id) => selectedQuotationIds.includes(id));
-
-  const toggleQuotationSelection = (quotationId) => {
-    setSelectedQuotationIds((current) =>
-      current.includes(quotationId)
-        ? current.filter((id) => id !== quotationId)
-        : [...current, quotationId],
-    );
-  };
-
-  const toggleVisibleQuotationSelection = (checked) => {
-    setSelectedQuotationIds((current) =>
-      checked
-        ? [...new Set([...current, ...visibleQuotationIds])]
-        : current.filter((id) => !visibleQuotationIds.includes(id)),
-    );
-  };
-
-  const handleCopySelectedQuotations = async () => {
-    if (selectedQuotationIds.length === 0) return;
-    setCopyingSelected(true);
-    setError("");
-    try {
-      const { data } = await api.post(
-        "/api/admin/saved-quotations/copy-from-legacy",
-        { ids: selectedQuotationIds },
-      );
-      if (
-        !Number.isSafeInteger(data?.copiedCount) ||
-        !Number.isSafeInteger(data?.alreadyCopiedCount)
-      ) {
-        throw new Error("The quotation copy response was invalid.");
-      }
-
-      const copiedText = `${data.copiedCount} quotation${data.copiedCount === 1 ? "" : "s"} copied`;
-      const skippedText = data.alreadyCopiedCount
-        ? `; ${data.alreadyCopiedCount} already in the list`
-        : "";
-      toast.success(`${copiedText}${skippedText}. Opening Quotation List.`);
-      setSelectedQuotationIds([]);
-      navigate("/admin/quotations");
-    } catch (requestError) {
-      setError(requestError.message || "Could not copy selected quotations.");
-      toast.error(requestError.message || "Could not copy selected quotations.");
-    } finally {
-      setCopyingSelected(false);
-    }
-  };
 
   const totalValue = useMemo(
     () =>
@@ -1004,21 +948,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {isPreviousQuotations && selectedQuotationIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void handleCopySelectedQuotations()}
-                  disabled={copyingSelected}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:bg-[#34D399] disabled:cursor-wait disabled:opacity-60"
-                >
-                  {copyingSelected ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FileText className="h-4 w-4" />
-                  )}
-                  Copy selected ({selectedQuotationIds.length}) to Quotation List
-                </button>
-              )}
               {creating ? (
                 <button
                   type="button"
@@ -1492,15 +1421,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
                             </p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-2">
-                            {isPreviousQuotations && (
-                              <input
-                                type="checkbox"
-                                checked={selectedQuotationIds.includes(document.id)}
-                                onChange={() => toggleQuotationSelection(document.id)}
-                                aria-label={`Select quotation ${document.quoteNumber} to copy`}
-                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                              />
-                            )}
                             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-[#059669] ring-1 ring-emerald-200/80 tabular-nums">
                               {formatMoney(docAmount)}
                             </span>
@@ -1571,19 +1491,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
                   <table className="w-full min-w-[820px] border-collapse text-left">
                     <thead>
                       <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
-                        {isPreviousQuotations && (
-                          <th scope="col" className="w-10 px-2 py-4 text-center">
-                            <input
-                              type="checkbox"
-                              checked={allVisibleQuotationsSelected}
-                              onChange={(event) =>
-                                toggleVisibleQuotationSelection(event.target.checked)
-                              }
-                              aria-label="Select all visible quotations to copy"
-                              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                            />
-                          </th>
-                        )}
                         <th scope="col" className="w-16 px-4 py-4 text-center text-white">
                           S No
                         </th>
@@ -1613,17 +1520,6 @@ export default function BusinessDocuments({ startInCreate = false }) {
                           key={document.id}
                           className="text-sm text-slate-700 transition hover:bg-slate-50/80"
                         >
-                          {isPreviousQuotations && (
-                            <td className="px-2 py-4 text-center">
-                              <input
-                                type="checkbox"
-                                checked={selectedQuotationIds.includes(document.id)}
-                                onChange={() => toggleQuotationSelection(document.id)}
-                                aria-label={`Select quotation ${document.quoteNumber} to copy`}
-                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                              />
-                            </td>
-                          )}
                           <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-bold text-slate-500 tabular-nums">
                             {index + 1}
                           </td>

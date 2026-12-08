@@ -17,6 +17,10 @@ import {
   getSavedQuotation as findSavedQuotation,
   listSavedQuotations as findSavedQuotations,
 } from "../modules/savedQuotationModule.js";
+import {
+  removeTemporaryMarketingUpload,
+  verifyMarketingImage,
+} from "../middleware/marketingUpload.js";
 
 const quotationFields = new Set([
   "issueDate",
@@ -30,6 +34,7 @@ const quotationFields = new Set([
   "cgstRate",
   "sgstRate",
   "items",
+  "quotationImageUrl",
 ]);
 const itemFields = new Set([
   "systemType",
@@ -70,6 +75,22 @@ function isValidDate(value) {
 function validateQuotation(body, profile) {
   if (!isObject(body) || Object.keys(body).some((field) => !quotationFields.has(field))) {
     return { error: "Quotation fields are invalid." };
+  }
+
+  const quotationImageUrl = body.quotationImageUrl === undefined
+    ? ""
+    : body.quotationImageUrl;
+  if (
+    typeof quotationImageUrl !== "string" ||
+    quotationImageUrl.length > 500 ||
+    (
+      quotationImageUrl &&
+      !/^\/uploads\/quotation-images\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
+        quotationImageUrl,
+      )
+    )
+  ) {
+    return { error: "Quotation image is invalid." };
   }
 
   const customerName = validateText(body.customerName, "Customer name", 150);
@@ -167,6 +188,7 @@ function validateQuotation(body, profile) {
     customerMobile: customerMobile.value,
     customerEmail: customerEmail.value,
     customerGstNo: customerGstNo.value,
+    quotationImageUrl,
   };
   const calculation = calculateQuotation(
     items,
@@ -251,6 +273,23 @@ export async function getSavedQuotationHandler(request, response) {
   const quotation = await findSavedQuotation(request.auth.userId, id);
   if (!quotation) return response.status(404).json({ message: "Quotation not found." });
   return response.json({ quotation });
+}
+
+export async function uploadQuotationImageHandler(request, response) {
+  if (!request.file) {
+    return response.status(400).json({ message: "Choose an image to upload." });
+  }
+  try {
+    await verifyMarketingImage(request.file);
+    return response.status(201).json({
+      url: `/uploads/quotation-images/${request.file.filename}`,
+    });
+  } catch (error) {
+    await removeTemporaryMarketingUpload(request.file);
+    return response.status(400).json({
+      message: error.message || "The uploaded quotation image is invalid.",
+    });
+  }
 }
 
 export async function createSavedQuotationHandler(request, response) {
