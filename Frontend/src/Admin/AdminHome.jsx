@@ -6,6 +6,7 @@ import {
   Award,
   CheckCircle2,
   CircleDollarSign,
+  Clock3,
   FileText,
   Film,
   Eye,
@@ -13,6 +14,7 @@ import {
   Layers,
   LoaderCircle,
   Package,
+  Plus,
   Printer,
   RefreshCw,
   Search,
@@ -63,42 +65,66 @@ const quickActions = [
     description: "Full catalog & specs",
     icon: Package,
     path: "/products",
-    iconTone: "bg-sky-50 text-sky-600 group-hover:bg-sky-600 group-hover:text-white",
+    cardClass:
+      "border-sky-200/80 bg-gradient-to-br from-sky-50/90 via-white to-blue-50/70 hover:border-sky-400 hover:shadow-sky-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#0284C7] to-[#38B6FF] text-white shadow-sky-500/25",
+    arrowClass: "text-sky-600 group-hover:bg-[#0284C7] group-hover:text-white",
   },
   {
     label: "Fitment Systems",
     description: "Frames & hardware",
     icon: Layers,
     path: "/fitment-systems",
-    iconTone: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white",
+    cardClass:
+      "border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 hover:border-emerald-400 hover:shadow-emerald-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#059669] to-[#08C98B] text-white shadow-emerald-500/25",
+    arrowClass: "text-emerald-600 group-hover:bg-[#059669] group-hover:text-white",
   },
   {
     label: "Balcony Screens",
     description: "Outdoor enclosures",
     icon: ShieldCheck,
     path: "/balcony-screens",
-    iconTone: "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white",
+    cardClass:
+      "border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/70 hover:border-indigo-400 hover:shadow-indigo-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#4338CA] to-[#6366F1] text-white shadow-indigo-500/25",
+    arrowClass: "text-indigo-600 group-hover:bg-[#4338CA] group-hover:text-white",
   },
   {
     label: "Request Quote",
     description: "Customer estimate",
     icon: ShoppingCart,
     path: "/admin/quote",
-    iconTone: "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white",
+    cardClass:
+      "border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 hover:border-amber-400 hover:shadow-amber-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#D97706] to-[#F59E0B] text-white shadow-amber-500/25",
+    arrowClass: "text-amber-600 group-hover:bg-[#D97706] group-hover:text-white",
   },
   {
     label: "Downloads",
     description: "Brochures & guides",
     icon: FileText,
     path: "/downloads",
-    iconTone: "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white",
+    cardClass:
+      "border-purple-200/80 bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/70 hover:border-purple-400 hover:shadow-purple-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#7E22CE] to-[#A855F7] text-white shadow-purple-500/25",
+    arrowClass: "text-purple-600 group-hover:bg-[#7E22CE] group-hover:text-white",
   },
   {
     label: "Care & Service",
     description: "Maintenance guides",
     icon: Wrench,
     path: "/care-maintenance",
-    iconTone: "bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white",
+    cardClass:
+      "border-rose-200/80 bg-gradient-to-br from-rose-50/90 via-white to-pink-50/70 hover:border-rose-400 hover:shadow-rose-900/10",
+    iconClass:
+      "bg-gradient-to-br from-[#E11D48] to-[#FB7185] text-white shadow-rose-500/25",
+    arrowClass: "text-rose-600 group-hover:bg-[#E11D48] group-hover:text-white",
   },
 ];
 
@@ -797,55 +823,101 @@ function AdminHome() {
             <div className="xl:col-span-8">
               <MonthlyQuotationChart months={monthlyQuotationData} />
             </div>
-            <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6 xl:col-span-4">
+            <article className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)] xl:col-span-4">
               <div>
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#081A59] ring-1 ring-blue-200/70">
-                    <FileText className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-extrabold text-[#081A59]">Quotation Summary</h3>
-                    <p className="text-xs text-slate-500">Saved quotation performance</p>
+                <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-emerald-300 backdrop-blur-sm">
+                      <FileText className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
+                        Quotation Summary
+                      </h3>
+                      <p className="text-[11px] text-blue-100/80">
+                        Saved quotation performance
+                      </p>
+                    </div>
                   </div>
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                    {quotationData.quotations.length} Saved
+                  </span>
                 </div>
 
-                <div className="mt-5 space-y-3">
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-3">
-                    <span className="text-xs font-semibold text-slate-600">Total quotations</span>
-                    <span className="text-sm font-black tabular-nums text-[#081A59]">
-                      {quotationData.quotations.length.toLocaleString("en-IN")}
-                    </span>
+                <div className="space-y-3 p-5">
+                  <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 p-4 shadow-2xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                          Total Quoted Amount
+                        </p>
+                        <p className="mt-1 text-2xl font-black tracking-tight text-[#081A59] tabular-nums">
+                          {formatCurrency(totalQuotationAmount)}
+                        </p>
+                        <p className="mt-1 text-[11px] font-medium text-slate-500">
+                          Completed: {completedQuotations.length} ({formatCurrency(completedQuotationAmount)})
+                        </p>
+                      </div>
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#059669] to-[#08C98B] text-white shadow-sm shadow-emerald-500/25">
+                        <CircleDollarSign className="h-5 w-5" />
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-                      <CircleDollarSign className="h-3.5 w-3.5" />
-                      Total quoted amount
-                    </span>
-                    <span className="text-sm font-black tabular-nums text-emerald-900">
-                      {formatCurrency(totalQuotationAmount)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3.5 py-3">
-                    <span className="text-xs font-semibold text-amber-800">Pending quotations</span>
-                    <span className="text-sm font-black tabular-nums text-amber-900">
-                      {pendingQuotationCount.toLocaleString("en-IN")}
-                    </span>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link
+                      to="/admin/quotations?status=All"
+                      className="group rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/90 via-white to-blue-50/70 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284C7] to-[#38B6FF] text-white shadow-xs shadow-sky-500/25">
+                          <FileText className="h-4 w-4" />
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-sky-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </div>
+                      <p className="mt-3 text-xl font-black text-[#081A59] tabular-nums">
+                        {quotationData.quotations.length.toLocaleString("en-IN")}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-bold text-slate-600">
+                        Total Quotations
+                      </p>
+                    </Link>
+
+                    <Link
+                      to="/admin/quotations?status=Pending"
+                      className="group rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D97706] to-[#F59E0B] text-white shadow-xs shadow-amber-500/25">
+                          <Clock3 className="h-4 w-4" />
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-amber-600 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </div>
+                      <p className="mt-3 text-xl font-black text-[#081A59] tabular-nums">
+                        {pendingQuotationCount.toLocaleString("en-IN")}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-bold text-slate-600">
+                        Pending Quotes
+                      </p>
+                    </Link>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 border-t border-slate-100 bg-slate-50/60 px-5 py-4">
                 <Link
                   to="/admin/quotations?status=All"
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-[#081A59] hover:bg-slate-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#081A59] transition hover:border-[#081A59] hover:bg-slate-50"
                 >
-                  View quotations
+                  <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
+                  View Quotations
                 </Link>
                 <Link
                   to="/admin/quote"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#08C98B] px-3 py-2.5 text-xs font-bold text-[#04241C] transition hover:bg-[#34D399]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#08C98B] px-3 py-2.5 text-xs font-bold text-[#04241C] shadow-sm shadow-emerald-900/15 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
                 >
-                  New quotation
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  New Quotation
                 </Link>
               </div>
             </article>
@@ -1222,43 +1294,52 @@ function AdminHome() {
         {/* Right Column: Quick Actions + Session Card */}
         <div className="flex flex-col gap-6 xl:col-span-4">
           {/* Quick Actions */}
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-extrabold tracking-tight text-[#081A59]">
-                  Quick Shortcuts
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Direct access to key pages
-                </p>
+          <article className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-emerald-300 backdrop-blur-sm">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
+                    Quick Shortcuts
+                  </h3>
+                  <p className="text-[11px] text-blue-100/80">
+                    Direct access to key pages
+                  </p>
+                </div>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
                 6 Tools
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 p-4 sm:p-5">
               {quickActions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <Link
                     key={action.label}
                     to={action.path}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-slate-50/50 p-3.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md"
+                    className={`group flex flex-col justify-between rounded-2xl border p-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${action.cardClass}`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${action.iconTone}`}
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm transition-transform duration-200 group-hover:scale-105 ${action.iconClass}`}
                       >
                         <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:text-[#081A59]" />
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-2xs ring-1 ring-slate-200/70 transition-colors ${action.arrowClass}`}
+                      >
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
                     </div>
-                    <div className="mt-3">
-                      <p className="text-xs font-bold text-[#081A59]">
+                    <div className="mt-3.5">
+                      <p className="truncate text-xs font-extrabold text-[#081A59]">
                         {action.label}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                      <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">
                         {action.description}
                       </p>
                     </div>
