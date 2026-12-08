@@ -3,12 +3,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import PageContainer from "../CommenComponents/PageContainer";
 import PageHeader from "../CommenComponents/PageHeader";
 import {ArrowRight, ArrowUpRight, CheckCircle2 , Search, Filter, ChevronRight, SlidersHorizontal, Check, ChevronLeft, X } from "lucide-react";
-import productsData from "../data/products.json";
 import { Link, useLocation } from "react-router-dom";
+import api, { getBackendAssetUrl } from "../api";
 
 export default function Products() {
   const location = useLocation();
   const [selectedImage, setSelectedImage] = useState(0);
+  const [productsData, setProductsData] = useState([]);
+  const [productsError, setProductsError] = useState("");
+  const [reloadProducts, setReloadProducts] = useState(0);
 
 
   const FadeIn = ({ children, delay = 0, className = "" }) => {
@@ -58,12 +61,50 @@ export default function Products() {
   }, [selectedProduct]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 900);
+    let active = true;
 
-    return () => clearTimeout(timer);
-  }, []);
+    api.get("/api/products", { auth: false })
+      .then(({ data }) => {
+        if (!Array.isArray(data?.products)) {
+          throw new Error("The products response is invalid.");
+        }
+
+        if (active) {
+          setProductsData(data.products.map((product) => {
+            const images = [
+              product.coverImage,
+              ...(Array.isArray(product.gallery) ? product.gallery : []),
+              ...(Array.isArray(product.additionalImages) ? product.additionalImages : []),
+            ].filter((image) => typeof image === "string" && image);
+
+            return {
+              ...product,
+              image: images,
+              features: Array.isArray(product.features) ? product.features : [],
+              specification:
+                product.specification && typeof product.specification === "object"
+                  ? product.specification
+                  : {},
+              applications: Array.isArray(product.applications) ? product.applications : [],
+              advantages: Array.isArray(product.advantages) ? product.advantages : [],
+              badgeColor: product.badgeColor || "bg-slate-700",
+            };
+          }));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setProductsError(error.message || "Unable to load products.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadProducts]);
 
   useEffect(() => {
     if (location.state?.category) {
@@ -258,7 +299,22 @@ export default function Products() {
                   )}
                 </div>
 
-                {filteredProducts.length > 0 ? (
+                {productsError ? (
+                  <div className="text-center py-24 bg-white rounded-2xl border border-red-100 shadow-sm">
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Products could not be loaded</h3>
+                    <p role="alert" className="text-gray-500">{productsError}</p>
+                    <button
+                      onClick={() => {
+                        setLoading(true);
+                        setProductsError("");
+                        setReloadProducts((attempt) => attempt + 1);
+                      }}
+                      className="mt-6 px-6 py-2 bg-[#0c5940] text-white rounded-full text-sm font-medium hover:bg-[#09422f] transition-colors"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : filteredProducts.length > 0 ? (
                   <>
                     <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${showFilters ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
                       {currentProducts.map((product) => (
@@ -268,20 +324,18 @@ export default function Products() {
                         >
                           <div className="relative h-62 overflow-hidden bg-gray-100">
                             <img
-                              src={
-                                Array.isArray(product.image)
-                                  ? product.image?.[0]
-                                  : product.image
-                              }
+                              src={getBackendAssetUrl(product.image?.[0])}
                               alt={product.name}
                               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                             />
                             <div className="absolute top-4 left-4">
-                              <span
-                                className={`${product.badgeColor} text-white text-[10px] font-bold px-3 py-1.5 rounded-full shadow-sm backdrop-blur-md uppercase tracking-wider`}
-                              >
-                                {product.badge}
-                              </span>
+                              {product.badge && (
+                                <span
+                                  className={`${product.badgeColor} text-white text-[10px] font-bold px-3 py-1.5 rounded-full shadow-sm backdrop-blur-md uppercase tracking-wider`}
+                                >
+                                  {product.badge}
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -437,11 +491,7 @@ export default function Products() {
                       <div className="absolute w-[240px] h-[240px] md:w-[380px] md:h-[380px] rounded-full bg-[#0c5940]/5 blur-3xl"></div>
 
                       <img
-                        src={
-                          Array.isArray(selectedProduct.image)
-                            ? selectedProduct.image[selectedImage]
-                            : selectedProduct.image
-                        }
+                        src={getBackendAssetUrl(selectedProduct.image?.[selectedImage])}
                         alt={selectedProduct.name}
                         className="relative max-h-[260px] md:max-h-[430px] object-contain transition duration-500 hover:scale-105"
                       />
@@ -469,7 +519,7 @@ export default function Products() {
   `}
                             >
                               <img
-                                src={img}
+                                src={getBackendAssetUrl(img)}
                                 alt={`${selectedProduct.name} thumbnail ${index + 1}`}
                                 className="w-full h-full object-cover"
                               />

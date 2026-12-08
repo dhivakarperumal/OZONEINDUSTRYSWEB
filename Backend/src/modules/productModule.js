@@ -30,6 +30,30 @@ const productFields = `
   updated_at AS updatedAt
 `;
 
+const publicProductFields = `
+  id,
+  product_id AS productId,
+  slug,
+  name,
+  category,
+  short_description AS shortDescription,
+  description,
+  features,
+  specification,
+  applications,
+  advantages,
+  available_colors AS availableColors,
+  sizes,
+  warranty,
+  cover_image_filename AS coverImageFilename,
+  gallery_images AS galleryImageFilenames,
+  additional_images AS additionalImageFilenames,
+  badge,
+  badge_color AS badgeColor,
+  1 AS isActiveValue,
+  'Active' AS status
+`;
+
 function parseJson(value, fallback) {
   if (typeof value !== "string") return value ?? fallback;
   const parsed = JSON.parse(value);
@@ -110,6 +134,23 @@ export async function listProducts(
   const [categoryRows] = await database.execute(
     "SELECT DISTINCT category FROM products WHERE user_id = ? ORDER BY category",
     [userId],
+  );
+
+  return {
+    products: rows.map(normalizeProduct),
+    categories: categoryRows.map((row) => row.category),
+  };
+}
+
+export async function listPublicProducts() {
+  const [rows] = await database.execute(
+    `SELECT ${publicProductFields}
+     FROM products
+     WHERE is_active = 1 AND product_id IS NOT NULL
+     ORDER BY id DESC`,
+  );
+  const [categoryRows] = await database.execute(
+    "SELECT DISTINCT category FROM products WHERE is_active = 1 AND product_id IS NOT NULL ORDER BY category",
   );
 
   return {

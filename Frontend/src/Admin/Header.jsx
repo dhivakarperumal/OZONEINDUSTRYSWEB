@@ -16,7 +16,8 @@ import {
 
 import { useAuth } from "../PrivateRouter/authContext";
 import productsData from "../data/products.json";
-import { galleryItems } from "../data/gallery";
+import { getBackendAssetUrl } from "../api";
+import usePublicGallery from "../utils/usePublicGallery";
 
 const pageTitles = {
   "/admin": "Dashboard Overview",
@@ -74,6 +75,7 @@ const Header = ({ onMenuClick }) => {
   const { profileName, role, email, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { gallery } = usePublicGallery();
 
   const searchableItems = useMemo(() => {
     const productItems = productsData.map((product) => ({
@@ -87,18 +89,18 @@ const Header = ({ onMenuClick }) => {
       state: { category: product.category },
     }));
 
-    const mediaItems = galleryItems.map((item) => ({
+    const mediaItems = gallery.map((item) => ({
       type: "gallery",
       id: `gallery-${item.id}`,
       title: item.title,
       subtitle: `${item.category} · Gallery`,
       meta: item.featured ? "Featured" : "Gallery",
-      image: item.image,
+      image: getBackendAssetUrl(item.image),
       path: "/gallery",
     }));
 
     return [...productItems, ...quickPages, ...mediaItems];
-  }, []);
+  }, [gallery]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -185,7 +187,7 @@ const Header = ({ onMenuClick }) => {
     },
     {
       id: "gallery",
-      title: `${galleryItems.length} Installation Photos`,
+      title: `${gallery.length} Installation Photos`,
       description: "Live showcase items in project gallery",
       to: "/gallery",
     },
