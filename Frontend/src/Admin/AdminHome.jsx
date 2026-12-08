@@ -59,6 +59,17 @@ const categoryMeta = {
   },
 };
 
+const fallbackCategoryColors = [
+  { color: "bg-[#08C98B]", softBg: "bg-emerald-50 text-emerald-700 ring-emerald-200/80", barColor: "#08C98B" },
+  { color: "bg-[#38B6FF]", softBg: "bg-sky-50 text-sky-700 ring-sky-200/80", barColor: "#38B6FF" },
+  { color: "bg-[#081A59]", softBg: "bg-indigo-50 text-[#081A59] ring-indigo-200/80", barColor: "#081A59" },
+  { color: "bg-amber-500", softBg: "bg-amber-50 text-amber-700 ring-amber-200/80", barColor: "#F59E0B" },
+  { color: "bg-violet-500", softBg: "bg-violet-50 text-violet-700 ring-violet-200/80", barColor: "#8B5CF6" },
+  { color: "bg-rose-500", softBg: "bg-rose-50 text-rose-700 ring-rose-200/80", barColor: "#F43F5E" },
+  { color: "bg-teal-500", softBg: "bg-teal-50 text-teal-700 ring-teal-200/80", barColor: "#14B8A6" },
+  { color: "bg-orange-500", softBg: "bg-orange-50 text-orange-700 ring-orange-200/80", barColor: "#F97316" },
+];
+
 const quickActions = [
   {
     label: "All Products",
@@ -378,7 +389,7 @@ function AdminHome() {
     ])];
 
     return categories
-      .map((category) => {
+      .map((category, index) => {
         const count = counts[category] || 0;
         return {
           category,
@@ -386,11 +397,9 @@ function AdminHome() {
           pct: catalogData.products.length
             ? Math.round((count / catalogData.products.length) * 100)
             : 0,
-          meta: categoryMeta[category] || {
-            color: "bg-slate-500",
-            softBg: "bg-slate-100 text-slate-700 ring-slate-200",
-            barColor: "#64748B",
-          },
+          meta:
+            categoryMeta[category] ||
+            fallbackCategoryColors[index % fallbackCategoryColors.length],
         };
       })
       .sort((a, b) => b.count - a.count);
@@ -958,33 +967,35 @@ function AdminHome() {
           <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] table-fixed text-left">
             <colgroup>
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "13%" }} />
+              <col style={{ width: "7%" }} />
+              <col style={{ width: "15%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "15%" }} />
               <col style={{ width: "12%" }} />
-              <col style={{ width: "24%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "23%" }} />
             </colgroup>
             <thead className="bg-[#081A59] text-[11px] font-bold uppercase tracking-wide text-white">
               <tr>
-                <th scope="col" className="px-3 py-3">Quotation</th>
-                <th scope="col" className="px-3 py-3">Customer</th>
-                <th scope="col" className="px-3 py-3">Contact</th>
-                <th scope="col" className="px-3 py-3 text-right">Amount</th>
-                <th scope="col" className="px-3 py-3">Status</th>
-                <th scope="col" className="px-3 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-4 text-center">S No</th>
+                <th scope="col" className="px-4 py-4">Quotation</th>
+                <th scope="col" className="px-4 py-4">Customer</th>
+                <th scope="col" className="px-4 py-4">Contact</th>
+                <th scope="col" className="px-4 py-4 text-right">Amount</th>
+                <th scope="col" className="px-4 py-4">Status</th>
+                <th scope="col" className="px-4 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
               {quotationData.loading ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={7} className="px-4 py-4 text-center text-sm text-slate-500">
                     Loading today&apos;s quotations...
                   </td>
                 </tr>
               ) : quotationData.error ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center">
+                  <td colSpan={7} className="px-4 py-4 text-center">
                     <p role="alert" className="text-sm font-medium text-rose-700">
                       {quotationData.error}
                     </p>
@@ -999,33 +1010,36 @@ function AdminHome() {
                 </tr>
               ) : todayQuotations.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={7} className="px-4 py-4 text-center text-sm text-slate-500">
                     No quotations were added today.
                   </td>
                 </tr>
               ) : (
-                todayQuotations.map((quotation) => (
+                todayQuotations.map((quotation, index) => (
                   <tr key={quotation.id} className="transition hover:bg-slate-50/80">
-                    <td className="whitespace-nowrap px-3 py-3.5">
+                    <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-bold text-slate-500 tabular-nums">
+                      {index + 1}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-4">
                       <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
                         {quotation.quoteNumber || "—"}
                       </span>
                     </td>
-                    <td className="px-3 py-3.5 font-semibold text-[#081A59]">
+                    <td className="px-4 py-4 font-semibold text-[#081A59]">
                       {quotation.customerName || "Unnamed customer"}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">
                       {quotation.customerMobile || quotation.customerEmail || "—"}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-bold tabular-nums text-[#081A59]">
+                    <td className="whitespace-nowrap px-4 py-4 text-right font-bold tabular-nums text-[#081A59]">
                       {formatCurrency(quotation.totalAmount)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5">
+                    <td className="whitespace-nowrap px-4 py-4">
                       <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
                         {quotation.status || "Pending"}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
+                    <td className="whitespace-nowrap px-4 py-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1107,67 +1121,138 @@ function AdminHome() {
             </div>
           ) : (
             <>
-          {/* Segmented Portfolio Distribution Bar */}
-          <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-            <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-600">
+          {/* Round Portfolio Distribution Chart */}
+          <div className="mt-5 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
               <span>Category Share ({catalogData.products.length} Total)</span>
-              <span className="text-slate-400">Click category to filter</span>
-            </div>
-
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200/80">
-              {categoryBreakdown.map((item) => (
-                <button
-                  key={item.category}
-                  type="button"
-                  title={`${item.category}: ${item.count} (${item.pct}%)`}
-                  onClick={() =>
-                    setSelectedCategory((prev) =>
-                      prev === item.category ? "All" : item.category
-                    )
-                  }
-                  style={{ width: `${item.pct}%`, backgroundColor: item.meta.barColor }}
-                  className="h-full transition-opacity hover:opacity-85"
-                />
-              ))}
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {categoryBreakdown.map((item) => {
-                const isSelected = selectedCategory === item.category;
-                return (
+              <div className="flex items-center gap-2">
+                {selectedCategory !== "All" && (
                   <button
-                    key={item.category}
                     type="button"
-                    onClick={() =>
-                      setSelectedCategory((prev) =>
-                        prev === item.category ? "All" : item.category
-                      )
-                    }
-                    className={`rounded-xl border p-2.5 text-left transition ${
-                      isSelected
-                        ? "border-[#081A59] bg-white shadow-sm ring-2 ring-[#081A59]/10"
-                        : "border-slate-200/70 bg-white/80 hover:border-slate-300 hover:bg-white"
-                    }`}
+                    onClick={() => setSelectedCategory("All")}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-[#081A59] transition hover:border-[#08C98B] hover:bg-emerald-50"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: item.meta.barColor }}
+                    Show All
+                  </button>
+                )}
+                <span className="font-medium text-slate-400">Click slice or category to filter</span>
+              </div>
+            </div>
+
+            {(() => {
+              const totalCount = catalogData.products.length;
+              const radius = 52;
+              const circumference = 2 * Math.PI * radius;
+              let runningOffset = 0;
+              const slices = categoryBreakdown
+                .filter((item) => item.count > 0 && totalCount > 0)
+                .map((item) => {
+                  const length = (item.count / totalCount) * circumference;
+                  const slice = { ...item, length, offset: runningOffset };
+                  runningOffset += length;
+                  return slice;
+                });
+              const activeItem =
+                selectedCategory === "All"
+                  ? null
+                  : categoryBreakdown.find((item) => item.category === selectedCategory) || null;
+
+              return (
+                <div className="flex flex-col items-center gap-5 md:flex-row">
+                  <div
+                    className="relative flex h-40 w-40 shrink-0 items-center justify-center"
+                    role="img"
+                    aria-label={`Product category distribution: ${totalCount} total products`}
+                  >
+                    <svg viewBox="0 0 140 140" className="h-full w-full">
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r={radius}
+                        fill="none"
+                        stroke="#E2E8F0"
+                        strokeWidth="18"
                       />
-                      <span className="text-[11px] font-bold text-slate-400 tabular-nums">
-                        {item.pct}%
+                      {slices.map((slice) => {
+                        const isSelected = selectedCategory === slice.category;
+                        const isDimmed = selectedCategory !== "All" && !isSelected;
+                        return (
+                          <circle
+                            key={slice.category}
+                            cx="70"
+                            cy="70"
+                            r={radius}
+                            fill="none"
+                            stroke={slice.meta.barColor}
+                            strokeWidth={isSelected ? "21" : "18"}
+                            strokeDasharray={`${slice.length} ${circumference}`}
+                            strokeDashoffset={-slice.offset}
+                            transform="rotate(-90 70 70)"
+                            opacity={isDimmed ? 0.35 : 1}
+                            onClick={() =>
+                              setSelectedCategory((prev) =>
+                                prev === slice.category ? "All" : slice.category
+                              )
+                            }
+                            className="cursor-pointer transition-all duration-300 hover:opacity-90"
+                          >
+                            <title>{`${slice.category}: ${slice.count} (${slice.pct}%)`}</title>
+                          </circle>
+                        );
+                      })}
+                    </svg>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+                      <span className="text-2xl font-black leading-none text-[#081A59] tabular-nums">
+                        {activeItem ? `${activeItem.pct}%` : totalCount}
+                      </span>
+                      <span className="mt-1 max-w-[78px] truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        {activeItem ? activeItem.category : "Products"}
                       </span>
                     </div>
-                    <p className="mt-1.5 truncate text-xs font-bold text-[#081A59]">
-                      {item.category}
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-500 tabular-nums">
-                      {item.count} products
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+                  </div>
+
+                  <div className="grid w-full min-w-0 flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {categoryBreakdown.map((item) => {
+                      const isSelected = selectedCategory === item.category;
+                      return (
+                        <button
+                          key={item.category}
+                          type="button"
+                          onClick={() =>
+                            setSelectedCategory((prev) =>
+                              prev === item.category ? "All" : item.category
+                            )
+                          }
+                          className={`rounded-xl border p-3 text-left transition ${
+                            isSelected
+                              ? "border-[#081A59] bg-white shadow-sm ring-2 ring-[#081A59]/10"
+                              : "border-slate-200/80 bg-white/85 hover:border-slate-300 hover:bg-white hover:shadow-xs"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: item.meta.barColor }}
+                              />
+                              <p className="truncate text-xs font-bold text-[#081A59]">
+                                {item.category}
+                              </p>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-[#081A59] tabular-nums">
+                              {item.pct}%
+                            </span>
+                          </div>
+                          <p className="mt-1.5 pl-4.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                            {item.count} product{item.count === 1 ? "" : "s"}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Filter Pills */}
