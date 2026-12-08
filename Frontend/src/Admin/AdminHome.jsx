@@ -614,7 +614,7 @@ function AdminHome() {
       glowClass: "bg-cyan-200/30",
       dotClass: "bg-cyan-200",
       bars: [38, 56, 72, 84, 65, 95],
-      to: "/gallery",
+      to: "/admin/gallery",
     },
     {
       label: "System Categories",
@@ -673,7 +673,7 @@ function AdminHome() {
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                to="/products"
+                to="/admin/products"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-4 py-2.5 text-sm font-bold text-[#04241C] shadow-lg shadow-emerald-950/25 transition hover:-translate-y-0.5 hover:bg-[#34D399]"
               >
                 <span>Browse Catalog</span>
@@ -687,7 +687,7 @@ function AdminHome() {
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/gallery"
+                to="/admin/gallery"
                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-sky-200 transition hover:bg-white/10 hover:text-white"
               >
                 <Images className="h-4 w-4" />
@@ -1589,7 +1589,7 @@ function AdminHome() {
                 </p>
               </div>
               <Link
-                to="/gallery"
+                to="/admin/gallery"
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] hover:underline"
               >
                 <span>Open Gallery</span>
@@ -1625,7 +1625,7 @@ function AdminHome() {
                 galleryPreview.map((item) => (
                   <Link
                     key={item.id}
-                    to="/gallery"
+                    to="/admin/gallery"
                     className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100"
                   >
                     <img

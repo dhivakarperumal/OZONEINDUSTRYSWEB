@@ -951,7 +951,9 @@ export default function BusinessDocuments({ startInCreate = false }) {
     : creating && editingQuotationId
       ? "Edit Quotation"
       : creating
-        ? "New Quotation"
+        ? isPreviousQuotations
+          ? "Quotation PDF Preview"
+          : "New Quotation"
         : isPreviousQuotations
           ? "Quotation PDF Preview"
           : "Quotations";
