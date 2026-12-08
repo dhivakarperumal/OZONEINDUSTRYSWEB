@@ -526,6 +526,7 @@ export default function NewQuotation() {
       ) : (
         <>
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="grid items-start gap-5 lg:grid-cols-2">
             <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-[#081A59]">
@@ -597,14 +598,14 @@ export default function NewQuotation() {
                   )}
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <TextField label="Quotation date" name="issueDate" type="date" value={quotationForm.issueDate} onChange={handleQuotationChange} required />
                 <TextField label="Valid for (days)" name="validDays" type="number" min="1" step="1" value={quotationForm.validDays} onChange={handleQuotationChange} required />
                 <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} />
                 <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} />
                 <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} />
                 <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} />
-                <label className="block sm:col-span-2 lg:col-span-3">
+                <label className="block sm:col-span-2">
                   <span className="mb-1.5 block text-xs font-bold text-slate-600">Customer address</span>
                   <textarea name="customerAddress" value={quotationForm.customerAddress} onChange={handleQuotationChange} rows={2} maxLength={1000} className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
                 </label>
@@ -686,6 +687,7 @@ export default function NewQuotation() {
                 </div>
               )}
             </section>
+            </div>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
