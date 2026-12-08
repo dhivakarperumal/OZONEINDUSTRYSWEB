@@ -116,8 +116,6 @@ const HomeProducts = () => {
   const [reloadProducts, setReloadProducts] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const prevRef = useRef(null);
-  const nextRef = useRef(null);
   const [selectedImage, setSelectedImage] = useState(0);
 
   useEffect(() => {
@@ -166,15 +164,15 @@ const HomeProducts = () => {
     };
   }, [reloadProducts]);
 
-  useEffect(() => {
-    setSelectedImage(0);
-  }, [selectedProduct]);
-
   const categories = ["All", ...new Set(productsData.map((product) => product.category))];
   const filtered =
     activeCategory === "All"
       ? productsData
       : productsData.filter((p) => p.category === activeCategory);
+  const openProduct = (product) => {
+    setSelectedImage(0);
+    setSelectedProduct(product);
+  };
 
   return (
     <section className="py-20 bg-[var(--background)] overflow-hidden">
@@ -274,14 +272,12 @@ const HomeProducts = () => {
             <div className="relative">
             {/* Custom Navigation Buttons */}
             <button
-              ref={prevRef}
-              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
+              className="home-products-prev absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
             >
               <ChevronLeft size={22} />
             </button>
             <button
-              ref={nextRef}
-              className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
+              className="home-products-next absolute right-0 top-1/2 -translate-y-1/2 translate-x-5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-100 flex items-center justify-center text-[#0c5940] hover:bg-[#0c5940] hover:text-white transition-all duration-300 hover:scale-110 hidden sm:flex"
             >
               <ChevronRight size={22} />
             </button>
@@ -295,20 +291,8 @@ const HomeProducts = () => {
               loop={filtered.length > 3}
               autoplay={{ delay: 3500, disableOnInteraction: false, pauseOnMouseEnter: true }}
               navigation={{
-                prevEl: prevRef.current,
-                nextEl: nextRef.current,
-              }}
-              onSwiper={(swiper) => {
-                // Re-init navigation after mount so refs are attached
-                setTimeout(() => {
-                  if (swiper.params?.navigation) {
-                    swiper.params.navigation.prevEl = prevRef.current;
-                    swiper.params.navigation.nextEl = nextRef.current;
-                    swiper.navigation.destroy();
-                    swiper.navigation.init();
-                    swiper.navigation.update();
-                  }
-                }, 0);
+                prevEl: ".home-products-prev",
+                nextEl: ".home-products-next",
               }}
               breakpoints={{
                 480: { slidesPerView: 1.3, centeredSlides: true },
@@ -319,7 +303,7 @@ const HomeProducts = () => {
             >
               {filtered.map((product) => (
                 <SwiperSlide key={product.id} className="h-auto">
-                  <ProductCard product={product} onQuickView={setSelectedProduct} />
+                  <ProductCard product={product} onQuickView={openProduct} />
                 </SwiperSlide>
               ))}
             </Swiper>
