@@ -38,6 +38,23 @@ const quotationImagesMigrationUrl = new URL(
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
+  const [legacyQuotationTable] = await database.query(
+    "SHOW TABLES LIKE 'quotations'",
+  );
+  const [quotationPdfPreviewTable] = await database.query(
+    "SHOW TABLES LIKE 'quotation_pdf_preview'",
+  );
+  if (legacyQuotationTable.length > 0 && quotationPdfPreviewTable.length > 0) {
+    throw new Error(
+      "Both quotations and quotation_pdf_preview tables exist; resolve the duplicate tables before migrating.",
+    );
+  }
+  if (legacyQuotationTable.length > 0) {
+    await database.query(
+      "RENAME TABLE quotations TO quotation_pdf_preview",
+    );
+  }
+
   for (const migrationUrl of migrationUrls) {
     const migration = await readFile(migrationUrl, "utf8");
     for (const statement of migration.split(";").map((part) => part.trim()).filter(Boolean)) {
@@ -106,13 +123,13 @@ try {
   }
   await database.query(followUpsMigrationStatements[1]);
   const [quotationImageColumn] = await database.query(
-    "SHOW COLUMNS FROM quotations LIKE 'quotation_image_url'",
+    "SHOW COLUMNS FROM quotation_pdf_preview LIKE 'quotation_image_url'",
   );
   if (quotationImageColumn.length === 0) {
     await database.query(await readFile(quotationImageMigrationUrl, "utf8"));
   }
   const [quotationImagesColumn] = await database.query(
-    "SHOW COLUMNS FROM quotations LIKE 'quotation_image_urls'",
+    "SHOW COLUMNS FROM quotation_pdf_preview LIKE 'quotation_image_urls'",
   );
   if (quotationImagesColumn.length === 0) {
     await database.query(await readFile(quotationImagesMigrationUrl, "utf8"));

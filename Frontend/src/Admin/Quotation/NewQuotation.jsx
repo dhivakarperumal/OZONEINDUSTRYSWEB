@@ -19,6 +19,13 @@ import {
   X,
 } from "lucide-react";
 import api, { getBackendAssetUrl } from "../../api";
+import {
+  findLatestQuotationImages,
+  getQuotationImageLibrary,
+  normalizeCustomerEmail,
+  normalizeCustomerName,
+  normalizeQuotationMobile as normalizeMobile,
+} from "./quotationImageUtils.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyItem = () => ({
@@ -43,7 +50,7 @@ function initialQuotation(profile) {
     cgstRate: String(profile?.cgstRate ?? 9),
     sgstRate: String(profile?.sgstRate ?? 9),
     items: [emptyItem(), emptyItem()],
-    quotationImageUrl: "",
+    quotationImageUrls: [],
   };
 }
 
@@ -267,7 +274,17 @@ export default function NewQuotation() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [quotationImageLibrary, setQuotationImageLibrary] = useState([]);
+  const [quotationImageLibraryLoading, setQuotationImageLibraryLoading] =
+    useState(true);
+  const [quotationImageLibraryError, setQuotationImageLibraryError] =
+    useState("");
   const [error, setError] = useState("");
+  const [quotationImageLookup, setQuotationImageLookup] = useState({
+    mobile: "",
+    status: "idle",
+    message: "",
+  });
   const [customerLookup, setCustomerLookup] = useState({
     mobile: "",
     status: "idle",
@@ -285,6 +302,7 @@ export default function NewQuotation() {
   const [quotationProductSearchError, setQuotationProductSearchError] =
     useState("");
   const autoFilledCustomerRef = useRef(null);
+  const autoAttachedImagesRef = useRef(null);
   const activeSystemTypeIndexRef = useRef(null);
   const preselectedCustomerRef = useRef(location.state?.customer || null);
   const quotationPageLoadStartedRef = useRef(false);
@@ -335,6 +353,36 @@ export default function NewQuotation() {
   useEffect(() => {
     void Promise.resolve().then(loadQuotationPage);
   }, [loadQuotationPage]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadQuotationImageLibrary = async () => {
+      setQuotationImageLibraryLoading(true);
+      setQuotationImageLibraryError("");
+      try {
+        const { data } = await api.get("/api/admin/quotations");
+        if (!Array.isArray(data?.quotations)) {
+          throw new Error("The quotation image library response was invalid.");
+        }
+        if (!cancelled) {
+          setQuotationImageLibrary(getQuotationImageLibrary(data.quotations));
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setQuotationImageLibraryError(
+            requestError.message || "Could not load previously uploaded images.",
+          );
+        }
+      } finally {
+        if (!cancelled) setQuotationImageLibraryLoading(false);
+      }
+    };
+
+    void loadQuotationImageLibrary();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const query = customerSearch.trim();
@@ -501,6 +549,100 @@ export default function NewQuotation() {
     };
   }, [quotationForm.customerMobile]);
 
+  useEffect(() => {
+    const rawMobile = quotationForm.customerMobile.trim();
+    const digits = normalizeMobile(rawMobile);
+    const lookupMobile =
+      digits.length === 11 && digits.startsWith("0")
+        ? digits.slice(1)
+        : digits;
+    const hasValidMobile = /^\d{10}$/.test(lookupMobile);
+    const customerName = quotationForm.customerName.trim();
+    const customerEmail = quotationForm.customerEmail.trim();
+    const normalizedName = normalizeCustomerName(customerName);
+    const canMatchByName = !digits && normalizedName.length > 1;
+    if (!hasValidMobile && !canMatchByName) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setQuotationImageLookup({
+        mobile: rawMobile,
+        status: "loading",
+        message: "Checking uploaded quotation images for this customer...",
+      });
+      try {
+        const { data } = await api.get("/api/admin/quotations");
+        if (!Array.isArray(data?.quotations)) {
+          throw new Error("The quotation response was invalid.");
+        }
+        if (cancelled) return;
+
+        const imageMatch = findLatestQuotationImages(
+          data.quotations,
+          hasValidMobile ? lookupMobile : "",
+          customerName,
+          customerEmail,
+        );
+        if (!imageMatch) {
+          setQuotationImageLookup({
+            mobile: rawMobile,
+            status: "not-found",
+            message: "No uploaded quotation images found for this customer.",
+          });
+          return;
+        }
+
+        const { imageUrls, matchType } = imageMatch;
+        autoAttachedImagesRef.current = {
+          mobile: hasValidMobile ? lookupMobile : "",
+          name: normalizedName,
+          matchType,
+          urls: imageUrls,
+        };
+        setQuotationForm((current) => {
+          if (
+            normalizeMobile(current.customerMobile) !== normalizeMobile(rawMobile) ||
+            ((matchType === "name" || matchType === "email") &&
+              (normalizeCustomerName(current.customerName) !== normalizedName ||
+                (matchType === "email" &&
+                  normalizeCustomerEmail(current.customerEmail) !==
+                    normalizeCustomerEmail(customerEmail)))) ||
+            current.quotationImageUrls.length > 0
+          ) {
+            return current;
+          }
+          return { ...current, quotationImageUrls: imageUrls };
+        });
+        setQuotationImageLookup({
+          mobile: rawMobile,
+          status: "found",
+          message: `${imageUrls.length} saved image${imageUrls.length === 1 ? "" : "s"} attached automatically.`,
+        });
+      } catch (requestError) {
+        if (!cancelled) {
+          setQuotationImageLookup({
+            mobile: rawMobile,
+            status: "error",
+            message:
+              requestError.message ||
+              "Could not check for saved quotation images.",
+          });
+        }
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    quotationForm.customerMobile,
+    quotationForm.customerName,
+    quotationForm.customerEmail,
+  ]);
+
   const quotationTotals = useMemo(
     () => getQuotationTotals(quotationForm),
     [quotationForm],
@@ -509,25 +651,50 @@ export default function NewQuotation() {
   const handleQuotationChange = (event) => {
     const { name, value } = event.target;
     if (name === "customerMobile") {
+      setQuotationImageLookup({
+        mobile: value.trim(),
+        status: "idle",
+        message: "",
+      });
+      const previousAutoImages = autoAttachedImagesRef.current;
+      const nextMobile = normalizeMobile(value);
+      const clearAutoImages =
+        previousAutoImages && nextMobile !== previousAutoImages.mobile;
+      if (clearAutoImages) {
+        autoAttachedImagesRef.current = null;
+      }
       const previousAutoFill = autoFilledCustomerRef.current;
-      if (previousAutoFill && value.trim() !== previousAutoFill.mobile) {
+      const clearAutoFilledCustomer =
+        previousAutoFill && value.trim() !== previousAutoFill.mobile;
+      if (clearAutoFilledCustomer) {
         autoFilledCustomerRef.current = null;
+      }
+      if (clearAutoImages || clearAutoFilledCustomer) {
         setQuotationForm((current) => ({
           ...current,
           customerMobile: value,
+          quotationImageUrls: clearAutoImages
+            ? current.quotationImageUrls.filter(
+                (url) => !previousAutoImages.urls.includes(url),
+              )
+            : current.quotationImageUrls,
           customerName:
+            clearAutoFilledCustomer &&
             current.customerName === previousAutoFill.customerName
               ? ""
               : current.customerName,
           customerAddress:
+            clearAutoFilledCustomer &&
             current.customerAddress === previousAutoFill.customerAddress
               ? ""
               : current.customerAddress,
           customerEmail:
+            clearAutoFilledCustomer &&
             current.customerEmail === previousAutoFill.customerEmail
               ? ""
               : current.customerEmail,
           customerGstNo:
+            clearAutoFilledCustomer &&
             current.customerGstNo === previousAutoFill.customerGstNo
               ? ""
               : current.customerGstNo,
@@ -535,15 +702,72 @@ export default function NewQuotation() {
         return;
       }
     }
+    if (name === "customerName") {
+      const previousAutoImages = autoAttachedImagesRef.current;
+      if (
+        (previousAutoImages?.matchType === "name" ||
+          previousAutoImages?.matchType === "email") &&
+        normalizeCustomerName(value) !== previousAutoImages.name
+      ) {
+        autoAttachedImagesRef.current = null;
+        setQuotationImageLookup({
+          mobile: quotationForm.customerMobile.trim(),
+          status: "idle",
+          message: "",
+        });
+        setQuotationForm((current) => ({
+          ...current,
+          customerName: value,
+          quotationImageUrls: current.quotationImageUrls.filter(
+            (url) => !previousAutoImages.urls.includes(url),
+          ),
+        }));
+        return;
+      }
+    }
+    if (
+      name === "customerEmail" &&
+      autoAttachedImagesRef.current?.matchType === "email" &&
+      normalizeCustomerEmail(value) !==
+        normalizeCustomerEmail(quotationForm.customerEmail)
+    ) {
+      const previousAutoImages = autoAttachedImagesRef.current;
+      autoAttachedImagesRef.current = null;
+      setQuotationImageLookup({
+        mobile: quotationForm.customerMobile.trim(),
+        status: "idle",
+        message: "",
+      });
+      setQuotationForm((current) => ({
+        ...current,
+        customerEmail: value,
+        quotationImageUrls: current.quotationImageUrls.filter(
+          (url) => !previousAutoImages.urls.includes(url),
+        ),
+      }));
+      return;
+    }
     setQuotationForm((current) => ({ ...current, [name]: value }));
   };
 
   const selectCustomer = useCallback((customer) => {
     const details = getCustomerQuotationDetails(customer);
+    const previousAutoImages = autoAttachedImagesRef.current;
+    autoAttachedImagesRef.current = null;
+    setQuotationImageLookup({
+      mobile: details.mobile,
+      status: "idle",
+      message: "",
+    });
 
     autoFilledCustomerRef.current = details;
     setQuotationForm((current) => ({
       ...current,
+      quotationImageUrls: previousAutoImages
+        ? current.quotationImageUrls.filter(
+            (url) => !previousAutoImages.urls.includes(url),
+          )
+        : current.quotationImageUrls,
       customerName: details.customerName,
       customerMobile: details.mobile,
       customerAddress: details.customerAddress,
@@ -632,6 +856,7 @@ export default function NewQuotation() {
 
   const handleResetForm = () => {
     autoFilledCustomerRef.current = null;
+    autoAttachedImagesRef.current = null;
     activeSystemTypeIndexRef.current = null;
     setActiveSystemTypeIndex(null);
     setQuotationProductSuggestions([]);
@@ -640,31 +865,64 @@ export default function NewQuotation() {
     setCustomerResults([]);
     setCustomerSearchOpen(false);
     setError("");
+    setQuotationImageLookup({ mobile: "", status: "idle", message: "" });
     setQuotationForm(initialQuotation(profile));
   };
 
   const handleQuotationImageUpload = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+    const input = event.currentTarget;
+    const files = Array.from(input.files || []);
+    input.value = "";
+    if (files.length === 0) return;
+
+    const currentCount = quotationForm.quotationImageUrls.length;
+    if (currentCount + files.length > 5) {
+      const message = `A quotation can have up to 5 images. You can add ${5 - currentCount} more.`;
+      setError(message);
+      toast.error(message);
+      return;
+    }
+    if (
+      files.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
+      )
+    ) {
+      const message = "Choose JPG, PNG, or WebP quotation images.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      const message = "Each quotation image must be 5 MB or smaller.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
 
     setUploadingImage(true);
     setError("");
     try {
       const formData = new FormData();
-      formData.append("image", file);
+      files.forEach((file) => formData.append("images", file));
       const { data } = await api.post(
-        "/api/admin/saved-quotations/upload-image",
+        "/api/admin/saved-quotations/upload-images",
         formData,
       );
-      if (typeof data?.url !== "string" || !data.url) {
+      if (
+        !Array.isArray(data?.urls) ||
+        data.urls.length !== files.length ||
+        data.urls.some((url) => typeof url !== "string" || !url)
+      ) {
         throw new Error("The quotation image upload response was invalid.");
       }
       setQuotationForm((current) => ({
         ...current,
-        quotationImageUrl: data.url,
+        quotationImageUrls: [...current.quotationImageUrls, ...data.urls],
       }));
-      toast.success("Quotation image uploaded.");
+      toast.success(
+        `${data.urls.length} quotation image${data.urls.length === 1 ? "" : "s"} uploaded.`,
+      );
     } catch (requestError) {
       const message = requestError.message || "Could not upload quotation image.";
       setError(message);
@@ -672,6 +930,41 @@ export default function NewQuotation() {
     } finally {
       setUploadingImage(false);
     }
+  };
+
+  const attachSavedQuotationImage = (image) => {
+    const hasConflictingName =
+      quotationForm.customerName.trim() &&
+      image.customerName &&
+      normalizeCustomerName(quotationForm.customerName) !==
+        normalizeCustomerName(image.customerName);
+    const currentMobile = normalizeMobile(quotationForm.customerMobile);
+    const imageMobile = normalizeMobile(image.customerMobile);
+    const hasConflictingMobile =
+      currentMobile && imageMobile && currentMobile !== imageMobile;
+
+    if (hasConflictingName || hasConflictingMobile) {
+      toast.error(
+        "This image belongs to a different customer. Clear or match the customer details first.",
+      );
+      return;
+    }
+    if (
+      quotationForm.quotationImageUrls.includes(image.imageUrl) ||
+      quotationForm.quotationImageUrls.length >= 5
+    ) {
+      return;
+    }
+
+    setQuotationForm((current) => ({
+      ...current,
+      customerName: current.customerName || image.customerName,
+      customerMobile: current.customerMobile || image.customerMobile,
+      customerEmail: current.customerEmail || image.customerEmail,
+      customerAddress: current.customerAddress || image.customerAddress,
+      customerGstNo: current.customerGstNo || image.customerGstNo,
+      quotationImageUrls: [...current.quotationImageUrls, image.imageUrl],
+    }));
   };
 
   const handleSubmit = async (event) => {
@@ -683,6 +976,7 @@ export default function NewQuotation() {
     try {
       const payload = {
         ...quotationForm,
+        quotationImageUrl: quotationForm.quotationImageUrls[0] || "",
         validDays: Number(quotationForm.validDays),
         technicianCharges: Number(quotationForm.technicianCharges),
         cgstRate: Number(quotationForm.cgstRate),
@@ -1003,36 +1297,109 @@ export default function NewQuotation() {
                     <ImagePlus className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="text-base font-extrabold text-white">Quotation Image</h2>
-                    <p className="text-xs text-blue-100/80">JPG, PNG or WebP · max 5 MB</p>
+                    <h2 className="text-base font-extrabold text-white">Quotation Images</h2>
+                    <p className="text-xs text-blue-100/80">Up to 5 images · 5 MB each</p>
                   </div>
                 </div>
 
                 <div className="p-5 sm:p-6">
-                  {quotationForm.quotationImageUrl ? (
-                    <div className="space-y-3">
-                      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-                        <img
-                          src={getBackendAssetUrl(quotationForm.quotationImageUrl)}
-                          alt="Uploaded quotation"
-                          className="aspect-[4/3] w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setQuotationForm((current) => ({
-                              ...current,
-                              quotationImageUrl: "",
-                            }))
-                          }
-                          aria-label="Remove quotation image"
-                          className="absolute right-2.5 top-2.5 rounded-xl border border-white/20 bg-slate-950/70 p-2 text-white backdrop-blur-sm transition hover:bg-rose-600"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
+                  <div className="mb-5 border-b border-slate-100 pb-4">
+                    <h3 className="text-xs font-extrabold text-[#081A59]">
+                      Previously uploaded images
+                    </h3>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Select an image to attach it and fill its customer details.
+                    </p>
+                    {quotationImageLibraryLoading ? (
+                      <p role="status" className="mt-3 text-xs text-slate-500">
+                        Loading saved images...
+                      </p>
+                    ) : quotationImageLibraryError ? (
+                      <p role="alert" className="mt-3 text-xs text-rose-600">
+                        {quotationImageLibraryError}
+                      </p>
+                    ) : quotationImageLibrary.length === 0 ? (
+                      <p className="mt-3 text-xs text-slate-500">
+                        No previously uploaded quotation images found.
+                      </p>
+                    ) : (
+                      <div className="mt-3 grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1">
+                        {quotationImageLibrary.map((image) => {
+                          const isAttached =
+                            quotationForm.quotationImageUrls.includes(
+                              image.imageUrl,
+                            );
+                          const isAtImageLimit =
+                            quotationForm.quotationImageUrls.length >= 5;
+                          return (
+                            <button
+                              key={image.imageUrl}
+                              type="button"
+                              disabled={isAttached || isAtImageLimit}
+                              onClick={() => attachSavedQuotationImage(image)}
+                              aria-label={`Attach saved image${image.customerName ? ` for ${image.customerName}` : ""}`}
+                              className="overflow-hidden rounded-xl border border-slate-200 text-left transition hover:border-[#08C98B] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <img
+                                src={getBackendAssetUrl(image.imageUrl)}
+                                alt={`Previously uploaded quotation image${image.customerName ? ` for ${image.customerName}` : ""}`}
+                                className="aspect-[4/3] w-full bg-slate-100 object-cover"
+                              />
+                              <span className="block truncate px-2 py-1.5 text-[10px] font-semibold text-slate-700">
+                                {image.customerName ||
+                                  image.quoteNumber ||
+                                  "Saved quotation image"}
+                                {isAttached ? " · Attached" : " · Use"}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <p className="truncate rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800">
-                        Image attached and ready for quotation
+                    )}
+                  </div>
+
+                  {quotationForm.quotationImageUrls.length > 0 ? (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        {quotationForm.quotationImageUrls.map((imageUrl, index) => (
+                          <div
+                            key={imageUrl}
+                            className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
+                          >
+                            <img
+                              src={getBackendAssetUrl(imageUrl)}
+                              alt={`Quotation attachment ${index + 1}`}
+                              className="aspect-[4/3] w-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuotationForm((current) => ({
+                                  ...current,
+                                  quotationImageUrls:
+                                    current.quotationImageUrls.filter(
+                                      (url) => url !== imageUrl,
+                                    ),
+                                }))
+                              }
+                              aria-label={`Remove quotation image ${index + 1}`}
+                              className="absolute right-2.5 top-2.5 rounded-xl border border-white/20 bg-slate-950/70 p-2 text-white backdrop-blur-sm transition hover:bg-rose-600"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <p
+                        aria-live="polite"
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                          quotationImageLookup.status === "found"
+                            ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-800"
+                            : "border-slate-200 bg-slate-50 text-slate-600"
+                        }`}
+                      >
+                        {quotationImageLookup.message ||
+                          `${quotationForm.quotationImageUrls.length} image${quotationForm.quotationImageUrls.length === 1 ? "" : "s"} attached and ready for quotation.`}
                       </p>
                     </div>
                   ) : (
@@ -1045,14 +1412,16 @@ export default function NewQuotation() {
                         )}
                       </span>
                       <span className="mt-3 text-sm font-bold text-[#081A59]">
-                        {uploadingImage ? "Uploading image..." : "Click to upload image"}
+                        {uploadingImage ? "Uploading images..." : "Click to upload image"}
                       </span>
                       <span className="mt-1 text-xs text-slate-400">
-                        Site sketch, reference photo, or diagram
+                        {quotationImageLookup.message ||
+                          "Enter a customer's mobile number to auto-load their saved images, or upload images here."}
                       </span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
+                        multiple
                         onChange={handleQuotationImageUpload}
                         disabled={uploadingImage}
                         className="sr-only"
@@ -1062,7 +1431,7 @@ export default function NewQuotation() {
                 </div>
               </div>
 
-              {quotationForm.quotationImageUrl && (
+              {quotationForm.quotationImageUrls.length > 0 && (
                 <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:px-6">
                   <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#081A59] transition hover:border-[#08C98B] hover:bg-emerald-50">
                     {uploadingImage ? (
@@ -1070,10 +1439,11 @@ export default function NewQuotation() {
                     ) : (
                       <UploadCloud className="h-3.5 w-3.5 text-[#059669]" />
                     )}
-                    {uploadingImage ? "Uploading..." : "Replace Image"}
+                    {uploadingImage ? "Uploading..." : "Add More Images"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
+                      multiple
                       onChange={handleQuotationImageUpload}
                       disabled={uploadingImage}
                       className="sr-only"

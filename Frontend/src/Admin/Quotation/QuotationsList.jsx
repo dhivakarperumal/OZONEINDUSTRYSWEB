@@ -28,6 +28,11 @@ import {
   withDateRange,
 } from "../DateFilter/dateFilterUtils.js";
 import QuotationPrint from "./QuotationPrint";
+import {
+  findLatestQuotationImages,
+  getUnambiguousQuotationImageFallback,
+  normalizeQuotationMobile,
+} from "./quotationImageUtils.js";
 
 const quotationStatuses = ["Pending", "Follow-up", "Converted", "Completed", "Cancelled"];
 const quotationStatusFilters = ["All", ...quotationStatuses];
@@ -215,16 +220,38 @@ export default function QuotationsList() {
 
   const handlePrint = async (quotation) => {
     try {
-      const { data } = await api.get("/api/admin/document-profile");
-      if (!data?.profile || typeof data.profile !== "object") {
+      let printableQuotation = quotation;
+      const { data: quotationData } = await api.get("/api/admin/quotations");
+      if (!Array.isArray(quotationData?.quotations)) {
+        throw new Error("The quotation image response was invalid.");
+      }
+      const imageMatch =
+        findLatestQuotationImages(
+          quotationData.quotations,
+          normalizeQuotationMobile(quotation.customerMobile),
+          quotation.customerName,
+          quotation.customerEmail,
+        ) ||
+        getUnambiguousQuotationImageFallback(quotationData.quotations);
+      if (imageMatch) {
+        printableQuotation = {
+          ...quotation,
+          quotationImageUrl: imageMatch.imageUrls[0],
+          quotationImageUrls: imageMatch.imageUrls,
+          quotationImageCustomerName: imageMatch.customerName,
+        };
+      }
+
+      const { data: profileData } = await api.get("/api/admin/document-profile");
+      if (!profileData?.profile || typeof profileData.profile !== "object") {
         throw new Error("The business document profile response was invalid.");
       }
 
       setPrintQuotation({
-        ...quotation,
+        ...printableQuotation,
         profileSnapshot: {
-          ...quotation.profileSnapshot,
-          logoUrl: data.profile.logoUrl || "",
+          ...printableQuotation.profileSnapshot,
+          logoUrl: profileData.profile.logoUrl || "",
         },
       });
     } catch (requestError) {

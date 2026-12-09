@@ -61,9 +61,13 @@ function mapQuotation(row, items = []) {
     row.quotationImageUrls,
     "Quotation images",
   );
-  const quotationImageUrls = storedImageUrls || (
-    row.quotationImageUrl ? [row.quotationImageUrl] : []
-  );
+  const quotationImageUrls =
+    storedImageUrls === null ||
+    (Array.isArray(storedImageUrls) && storedImageUrls.length === 0)
+      ? row.quotationImageUrl
+        ? [row.quotationImageUrl]
+        : []
+      : storedImageUrls;
   if (
     !Array.isArray(quotationImageUrls) ||
     !quotationImageUrls.every((url) => typeof url === "string")
@@ -104,7 +108,7 @@ async function findItems(userId, quoteIds, connection = database) {
 async function findQuotation(userId, id, connection = database) {
   const [rows] = await connection.execute(
     `SELECT ${quotationColumns}
-     FROM quotations q
+     FROM quotation_pdf_preview q
      WHERE q.id = ? AND q.user_id = ?
      LIMIT 1`,
     [id, userId],
@@ -117,7 +121,7 @@ async function findQuotation(userId, id, connection = database) {
 export async function listQuotations(userId) {
   const [rows] = await database.execute(
     `SELECT ${quotationColumns}
-     FROM quotations q
+     FROM quotation_pdf_preview q
      WHERE q.user_id = ?
      ORDER BY q.issue_date DESC, q.id DESC`,
     [userId],
@@ -134,9 +138,10 @@ export async function listQuotations(userId) {
     quotationItems.push(item);
     itemsByQuotation.set(Number(item.quotationId), quotationItems);
   }
-  return rows.map((row) =>
+  const quotations = rows.map((row) =>
     mapQuotation(row, itemsByQuotation.get(Number(row.id)) || []),
   );
+  return quotations;
 }
 
 export async function getQuotation(userId, id) {
@@ -148,7 +153,7 @@ export async function getQuotationsByIds(userId, ids) {
   const placeholders = ids.map(() => "?").join(", ");
   const [rows] = await database.execute(
     `SELECT ${quotationColumns}
-     FROM quotations q
+     FROM quotation_pdf_preview q
      WHERE q.user_id = ? AND q.id IN (${placeholders})
      ORDER BY q.issue_date DESC, q.id DESC`,
     [userId, ...ids],
@@ -178,7 +183,7 @@ export async function createQuotation(userId, fields, calculation, profile) {
     await connection.beginTransaction();
     transactionStarted = true;
     const [result] = await connection.execute(
-      `INSERT INTO quotations
+      `INSERT INTO quotation_pdf_preview
         (user_id, quote_number, issue_date, valid_days, customer_name,
          customer_address, customer_mobile, customer_email, customer_gst_no,
          quotation_image_url, quotation_image_urls, profile_snapshot, subtotal, technician_charges, cgst_rate, cgst_amount,
@@ -214,7 +219,7 @@ export async function createQuotation(userId, fields, calculation, profile) {
     const quoteNumber =
       `OE-${String(result.insertId).padStart(4, "0")}-${fiscalYearStart}-${fiscalYearStart + 1}`;
     await connection.execute(
-      "UPDATE quotations SET quote_number = ? WHERE id = ? AND user_id = ?",
+      "UPDATE quotation_pdf_preview SET quote_number = ? WHERE id = ? AND user_id = ?",
       [quoteNumber, result.insertId, userId],
     );
 
@@ -263,7 +268,7 @@ export async function updateQuotation(userId, id, fields, calculation, profile) 
     await connection.beginTransaction();
     transactionStarted = true;
     const [existingRows] = await connection.execute(
-      "SELECT id FROM quotations WHERE id = ? AND user_id = ? LIMIT 1",
+      "SELECT id FROM quotation_pdf_preview WHERE id = ? AND user_id = ? LIMIT 1",
       [id, userId],
     );
     if (existingRows.length === 0) {
@@ -273,7 +278,7 @@ export async function updateQuotation(userId, id, fields, calculation, profile) 
     }
 
     await connection.execute(
-      `UPDATE quotations
+      `UPDATE quotation_pdf_preview
        SET issue_date = ?, valid_days = ?, customer_name = ?,
            customer_address = ?, customer_mobile = ?, customer_email = ?,
            customer_gst_no = ?, quotation_image_url = ?, quotation_image_urls = ?,
@@ -350,7 +355,7 @@ export async function updateQuotation(userId, id, fields, calculation, profile) 
 
 export async function deleteQuotation(userId, id) {
   const [result] = await database.execute(
-    "DELETE FROM quotations WHERE id = ? AND user_id = ?",
+    "DELETE FROM quotation_pdf_preview WHERE id = ? AND user_id = ?",
     [id, userId],
   );
   return result.affectedRows > 0;

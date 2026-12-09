@@ -38,7 +38,7 @@ export async function listReceipts(userId) {
   const [rows] = await database.execute(
     `SELECT ${receiptColumns}
      FROM payment_receipts r
-     LEFT JOIN quotations q ON q.id = r.quotation_id AND q.user_id = r.user_id
+     LEFT JOIN quotation_pdf_preview q ON q.id = r.quotation_id AND q.user_id = r.user_id
      WHERE r.user_id = ?
      ORDER BY r.receipt_date DESC, r.id DESC`,
     [userId],
@@ -56,7 +56,7 @@ export async function createReceipt(userId, fields, profile) {
 
     if (fields.quotationId !== null) {
       const [quotes] = await connection.execute(
-        "SELECT id FROM quotations WHERE id = ? AND user_id = ? LIMIT 1",
+        "SELECT id FROM quotation_pdf_preview WHERE id = ? AND user_id = ? LIMIT 1",
         [fields.quotationId, userId],
       );
       if (quotes.length === 0) {
@@ -100,7 +100,7 @@ export async function createReceipt(userId, fields, profile) {
     const [rows] = await connection.execute(
       `SELECT ${receiptColumns}
        FROM payment_receipts r
-       LEFT JOIN quotations q ON q.id = r.quotation_id AND q.user_id = r.user_id
+       LEFT JOIN quotation_pdf_preview q ON q.id = r.quotation_id AND q.user_id = r.user_id
        WHERE r.id = ? AND r.user_id = ?
        LIMIT 1`,
       [result.insertId, userId],

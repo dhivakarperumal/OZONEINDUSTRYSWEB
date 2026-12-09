@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS business_document_profiles (
   DEFAULT CHARACTER SET=utf8mb4
   COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE IF NOT EXISTS quotations (
+CREATE TABLE IF NOT EXISTS quotation_pdf_preview (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   quote_number VARCHAR(40) NULL,
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS quotation_items (
   KEY idx_quotation_items_parent (quotation_id, id),
   CONSTRAINT fk_quotation_items_parent
     FOREIGN KEY (quotation_id, user_id)
-    REFERENCES quotations (id, user_id) ON DELETE CASCADE
+    REFERENCES quotation_pdf_preview (id, user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET=utf8mb4
   COLLATE=utf8mb4_general_ci;
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS payment_receipts (
   CONSTRAINT fk_payment_receipts_user_id
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_payment_receipts_quotation_id
-    FOREIGN KEY (quotation_id) REFERENCES quotations (id) ON DELETE SET NULL
+    FOREIGN KEY (quotation_id) REFERENCES quotation_pdf_preview (id) ON DELETE SET NULL
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET=utf8mb4
   COLLATE=utf8mb4_general_ci;
