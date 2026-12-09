@@ -4,9 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
-  Mail,
   MessageSquareText,
-  Phone,
   Quote,
   ShieldCheck,
   Star,
@@ -112,22 +110,6 @@ function ReviewCard({ review, featured = false }) {
               <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
             </div>
           </div>
-          {(review.customerPhone || review.customerEmail) && (
-            <div className="flex min-w-0 flex-col gap-1 text-[10px] text-white/55 sm:items-end">
-              {review.customerPhone && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3 w-3 shrink-0" />
-                  {review.customerPhone}
-                </span>
-              )}
-              {review.customerEmail && (
-                <span className="inline-flex max-w-full items-center gap-1.5">
-                  <Mail className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{review.customerEmail}</span>
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </article>
