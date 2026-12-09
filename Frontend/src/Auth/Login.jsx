@@ -110,7 +110,7 @@ function Login() {
 
         <section
           aria-labelledby="login-heading"
-          className="order-1 mx-auto w-full max-w-[490px] rounded-[28px] border border-white/60 border-l-2 border-t-2 border-l-emerald-300 border-t-emerald-300 bg-white/[0.76] px-6 py-7 text-slate-700 shadow-[0_24px_70px_rgba(5,20,55,0.28)] backdrop-blur-2xl sm:px-9 sm:py-8 md:order-2"
+          className="order-1 mx-auto w-full max-w-[490px] rounded-[28px] border border-white/80 border-l-2 border-t-2 border-l-emerald-300 border-t-emerald-300 bg-white/[0.96] px-6 py-7 text-slate-700 shadow-[0_24px_70px_rgba(5,20,55,0.28)] backdrop-blur-xl sm:px-9 sm:py-8 md:order-2"
         >
           <div className="mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
             <LockKeyhole
