@@ -252,6 +252,65 @@ export async function deleteSavedQuotation(userId, id) {
   return result.affectedRows > 0;
 }
 
+export async function updateSavedQuotation(
+  userId,
+  id,
+  fields,
+  calculation,
+  profile,
+) {
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [existingRows] = await connection.execute(
+      "SELECT id FROM saved_quotations WHERE id = ? AND user_id = ? LIMIT 1",
+      [id, userId],
+    );
+    if (!existingRows[0]) {
+      await connection.rollback();
+      transactionStarted = false;
+      return null;
+    }
+
+    await connection.execute(
+      `UPDATE saved_quotations
+       SET issue_date = ?, customer_name = ?, quotation_data = ?
+       WHERE id = ? AND user_id = ?`,
+      [
+        fields.issueDate,
+        fields.customerName,
+        JSON.stringify({
+          ...fields,
+          ...calculation,
+          profileSnapshot: profile,
+        }),
+        id,
+        userId,
+      ],
+    );
+
+    await upsertCustomerFromQuotationWithinTransaction(
+      connection,
+      userId,
+      fields,
+    );
+
+    await connection.commit();
+    transactionStarted = false;
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+
+  return getSavedQuotation(userId, id);
+}
+
 export async function updateSavedQuotationStatus(
   userId,
   id,

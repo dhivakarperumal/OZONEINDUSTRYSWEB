@@ -240,14 +240,14 @@ export default function QuotationPrint({ quotation, preview = false }) {
               {quotationImages.map((imageUrl, index) => (
                 <figure
                   key={imageUrl}
-                  className="flex h-full min-w-0 flex-col items-center justify-center"
+                  className="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] items-center"
                 >
                   <img
                     src={getBackendAssetUrl(imageUrl)}
                     alt={quotationImageLabels[index] || `Quotation attachment ${index + 1}`}
-                    className="max-h-[26mm] max-w-full object-contain"
+                    className="h-full max-h-[26mm] min-h-0 w-full object-contain"
                   />
-                  <figcaption className="w-full truncate text-center text-[6pt] font-bold">
+                  <figcaption className="min-h-[2.4em] w-full truncate text-center text-[6pt] font-bold">
                     {quotationImageLabels[index] || `Quotation Image ${index + 1}`}
                   </figcaption>
                 </figure>

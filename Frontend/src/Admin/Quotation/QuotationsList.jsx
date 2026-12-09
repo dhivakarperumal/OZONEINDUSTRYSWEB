@@ -12,6 +12,7 @@ import {
   LoaderCircle,
   Plus,
   Printer,
+  Pencil,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -882,6 +883,15 @@ export default function QuotationsList() {
                       <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
                       View
                     </button>
+                    <Link
+                      to={`/admin/quote?edit=${quotation.id}`}
+                      state={{ quotation }}
+                      aria-label={`Edit ${quotation.quoteNumber}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-violet-600" />
+                      Edit
+                    </Link>
                     <button
                       type="button"
                       onClick={() => void handlePrint(quotation)}
@@ -992,6 +1002,16 @@ export default function QuotationsList() {
                             <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
                             View
                           </button>
+                          <Link
+                            to={`/admin/quote?edit=${quotation.id}`}
+                            state={{ quotation }}
+                            title="Edit quotation"
+                            aria-label={`Edit ${quotation.quoteNumber}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-violet-600" />
+                            Edit
+                          </Link>
                           <button
                             type="button"
                             onClick={() => void handlePrint(quotation)}

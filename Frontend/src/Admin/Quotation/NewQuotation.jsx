@@ -269,6 +269,9 @@ function CalculatedField({ label, value, highlight = false }) {
 export default function NewQuotation() {
   const navigate = useNavigate();
   const location = useLocation();
+  const editingId = new URLSearchParams(location.search).get("edit");
+  const editingIdNumber = editingId ? Number(editingId) : null;
+  const editingQuotationState = location.state?.quotation || null;
   const [profile, setProfile] = useState(null);
   const [quotationForm, setQuotationForm] = useState(initialQuotation(null));
   const [loading, setLoading] = useState(true);
@@ -340,6 +343,44 @@ export default function NewQuotation() {
         });
         navigate("/admin/quote", { replace: true, state: null });
       }
+
+      if (editingIdNumber) {
+        let editingQuotation = editingQuotationState;
+        if (!editingQuotation) {
+          const { data } = await api.get(`/api/admin/saved-quotations/${editingIdNumber}`);
+          editingQuotation = data?.quotation;
+        }
+        if (!editingQuotation) {
+          throw new Error("The quotation could not be found.");
+        }
+        Object.assign(initialForm, {
+          issueDate: editingQuotation.issueDate || initialForm.issueDate,
+          validDays: String(editingQuotation.validDays ?? initialForm.validDays),
+          customerName: editingQuotation.customerName || "",
+          customerAddress: editingQuotation.customerAddress || "",
+          customerMobile: editingQuotation.customerMobile || "",
+          customerEmail: editingQuotation.customerEmail || "",
+          customerGstNo: editingQuotation.customerGstNo || "",
+          technicianCharges: String(editingQuotation.technicianCharges ?? 0),
+          cgstRate: String(editingQuotation.cgstRate ?? loadedProfile.cgstRate ?? 9),
+          sgstRate: String(editingQuotation.sgstRate ?? loadedProfile.sgstRate ?? 9),
+          items: Array.isArray(editingQuotation.items) && editingQuotation.items.length
+            ? editingQuotation.items.map((item) => ({
+                systemType: item.systemType || "",
+                widthCm: String(item.widthCm ?? ""),
+                heightCm: String(item.heightCm ?? ""),
+                quantity: String(item.quantity ?? "1"),
+                rate: String(item.rate ?? ""),
+                remark: item.remark || "",
+              }))
+            : [emptyItem(), emptyItem()],
+          quotationImageUrls: Array.isArray(editingQuotation.quotationImageUrls)
+            ? [...editingQuotation.quotationImageUrls]
+            : editingQuotation.quotationImageUrl
+              ? [editingQuotation.quotationImageUrl]
+              : [],
+        });
+      }
       setProfile(loadedProfile);
       setQuotationForm(initialForm);
     } catch (requestError) {
@@ -348,7 +389,7 @@ export default function NewQuotation() {
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [editingIdNumber, editingQuotationState, navigate]);
 
   useEffect(() => {
     void Promise.resolve().then(loadQuotationPage);
@@ -989,12 +1030,16 @@ export default function NewQuotation() {
           rate: Number(item.rate),
         })),
       };
-      const { data } = await api.post("/api/admin/saved-quotations", payload);
+      const { data } = editingIdNumber
+        ? await api.put(`/api/admin/saved-quotations/${editingIdNumber}`, payload)
+        : await api.post("/api/admin/saved-quotations", payload);
       if (!data?.quotation?.id || !data.quotation.quoteNumber) {
         throw new Error("The saved quotation response was invalid.");
       }
 
-      if (data.customerSyncStatus === "created") {
+      if (editingIdNumber) {
+        toast.success(`Quotation ${data.quotation.quoteNumber} updated.`);
+      } else if (data.customerSyncStatus === "created") {
         toast.success(
           `Quotation ${data.quotation.quoteNumber} saved. Customer added to records.`,
         );
@@ -1007,7 +1052,7 @@ export default function NewQuotation() {
           `Quotation ${data.quotation.quoteNumber} saved. Add a valid 10-digit mobile to save the customer record.`,
         );
       }
-      navigate("/admin/quotations");
+      navigate("/admin/quotations?status=All");
     } catch (requestError) {
       setError(requestError.message || "Could not save quotation.");
       toast.error(requestError.message || "Could not save quotation.");
@@ -1036,10 +1081,12 @@ export default function NewQuotation() {
               Sales · Quotations
             </span>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              New Quotation
+              {editingIdNumber ? "Edit Quotation" : "New Quotation"}
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-blue-100/80">
-              Create an Ozone Enterprises quotation with itemised dimensions, GST, and charges. New quotations start as Pending.
+              {editingIdNumber
+                ? "Update this quotation's customer, items, dimensions, GST, charges, and images."
+                : "Create an Ozone Enterprises quotation with itemised dimensions, GST, and charges. New quotations start as Pending."}
             </p>
           </div>
 
@@ -1784,7 +1831,9 @@ export default function NewQuotation() {
                 ) : (
                   <FileText className="h-4 w-4" />
                 )}
-                {saving ? "Saving Quotation..." : "Save Quotation"}
+                {saving
+                  ? (editingIdNumber ? "Updating Quotation..." : "Saving Quotation...")
+                  : (editingIdNumber ? "Update Quotation" : "Save Quotation")}
               </button>
             </div>
           </div>

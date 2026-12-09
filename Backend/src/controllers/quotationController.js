@@ -17,6 +17,7 @@ import {
   getSavedQuotation as findSavedQuotation,
   listSavedQuotations as findSavedQuotations,
   updateSavedQuotationStatus as changeSavedQuotationStatus,
+  updateSavedQuotation as replaceSavedQuotation,
 } from "../modules/savedQuotationModule.js";
 import { validateQuotationImageFields } from "../modules/quotationImageValidation.js";
 import {
@@ -376,6 +377,25 @@ export async function createSavedQuotationHandler(request, response) {
     profile,
   );
   return response.status(201).json(result);
+}
+
+export async function updateSavedQuotationHandler(request, response) {
+  const id = parseId(request.params.id);
+  if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+
+  const profile = await getDocumentProfile(request.auth.userId);
+  const validation = validateQuotation(request.body, profile);
+  if (validation.error) return response.status(400).json({ message: validation.error });
+
+  const quotation = await replaceSavedQuotation(
+    request.auth.userId,
+    id,
+    validation.fields,
+    validation.calculation,
+    profile,
+  );
+  if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  return response.json({ quotation });
 }
 
 export async function copyLegacyQuotationsHandler(request, response) {

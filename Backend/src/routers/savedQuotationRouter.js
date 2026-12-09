@@ -6,6 +6,7 @@ import {
   getSavedQuotationHandler,
   listSavedQuotationsHandler,
   updateSavedQuotationStatusHandler,
+  updateSavedQuotationHandler,
   uploadQuotationImagesHandler,
 } from "../controllers/quotationController.js";
 import { requireAdmin, requireAuth } from "../modules/authMiddleware.js";
@@ -24,6 +25,7 @@ router.post("/upload-image", quotationImageUpload, uploadQuotationImageHandler);
 router.post("/upload-images", quotationImagesUpload, uploadQuotationImagesHandler);
 router.post("/", createSavedQuotationHandler);
 router.patch("/:id/status", updateSavedQuotationStatusHandler);
+router.put("/:id", updateSavedQuotationHandler);
 router.get("/:id", getSavedQuotationHandler);
 router.delete("/:id", deleteSavedQuotationHandler);
 
