@@ -406,12 +406,7 @@ export default function HomeReviews() {
             ))}
           </div>
         )}
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 text-center">
-          {productsError && <p role="alert" className="text-xs text-rose-100">Review submissions are unavailable: {productsError}</p>}
-          <button type="button" onClick={() => setFormOpen(true)} disabled={!products.length} className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-5 py-3 text-sm font-bold text-[#04241C] shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60">
-            <BadgeCheck className="h-4 w-4" /> Write a Review
-          </button>
-        </div>
+       
       </div>
       {formOpen && <CustomerReviewForm products={products} onClose={() => setFormOpen(false)} onSubmitted={() => setRefresh((value) => value + 1)} />}
       <style>{`
