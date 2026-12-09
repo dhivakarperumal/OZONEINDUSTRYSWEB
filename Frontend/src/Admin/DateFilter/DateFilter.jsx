@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, RotateCcw } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import {
   DEFAULT_DATE_RANGE,
   createDateFilterValue,
@@ -12,7 +12,7 @@ export default function DateFilter({
   value = DEFAULT_DATE_RANGE,
   onChange,
   className = "",
-  showLabel = true,
+  showLabel = false,
   compact = false,
 }) {
   const [customSelection, setCustomSelection] = useState(false);
@@ -25,14 +25,6 @@ export default function DateFilter({
   const [error, setError] = useState("");
   const selectedFilter = customSelection ? "custom" : value.filter || "allDates";
 
-  const reset = () => {
-    setCustomSelection(false);
-    setCustomStartDate("");
-    setCustomEndDate("");
-    setError("");
-    onChange(DEFAULT_DATE_RANGE);
-  };
-
   const handleFilterChange = (event) => {
     const filter = event.target.value;
     setError("");
@@ -42,6 +34,8 @@ export default function DateFilter({
     }
 
     setCustomSelection(false);
+    setCustomStartDate("");
+    setCustomEndDate("");
     onChange(createDateFilterValue(filter));
   };
 
@@ -108,16 +102,6 @@ export default function DateFilter({
           </p>
         )}
 
-        {selectedFilter !== "allDates" && selectedFilter !== "custom" && (
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#081A59]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
-        )}
       </div>
 
       {selectedFilter === "custom" && (
@@ -159,15 +143,6 @@ export default function DateFilter({
           >
             Apply Filter
           </button>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center justify-center gap-1.5 self-end rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
-
           {error && (
             <p role="alert" className="text-xs font-medium text-rose-600 sm:col-span-2 lg:col-span-4">
               {error}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   BriefcaseBusiness,
   CheckCircle2,
+  ChevronDown,
   Edit3,
   Eye,
   LayoutGrid,
@@ -277,26 +278,22 @@ function AllServices() {
             </button>
           )}
 
-          {/* Status Filter Pills */}
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-            {statusFilters.map((filter) => {
-              const active = status === filter;
-              return (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => setStatus(filter)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? "bg-[#081A59] text-white shadow-xs"
-                      : "text-slate-600 hover:text-[#081A59]"
-                  }`}
-                >
+          <label className="relative block">
+            <span className="sr-only">Filter services by status</span>
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              aria-label="Filter services by status"
+              className="appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-3 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            >
+              {statusFilters.map((filter) => (
+                <option key={filter} value={filter}>
                   {filter}
-                </button>
-              );
-            })}
-          </div>
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          </label>
 
           {/* View Switch */}
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
