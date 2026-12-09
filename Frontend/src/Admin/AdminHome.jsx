@@ -770,7 +770,7 @@ function AdminHome() {
       {/* Hero Overview Banner */}
       <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#061844] via-[#082558] to-[#0A5253] p-6 text-white shadow-[0_20px_50px_rgba(8,26,89,0.18)] sm:p-8">
         <img
-          src="/Hero/1.png"
+          src="/PageHeaderIMG/3.png"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden h-full w-1/2 object-cover object-right opacity-25 mix-blend-luminosity md:block"

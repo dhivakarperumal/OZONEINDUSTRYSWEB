@@ -11,7 +11,6 @@ import {
   TrendingUp,
   UserRound,
 } from "lucide-react";
-import { FcGoogle } from "react-icons/fc";
 import { useAuth } from "../PrivateRouter/authContext";
 
 const benefits = [
@@ -64,20 +63,20 @@ function Login() {
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/Hero/3.png')" }}
+        style={{ backgroundImage: "url('/PageHeaderIMG/3.png')" }}
       />
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-gradient-to-r from-[#03143b]/85 via-[#03143b]/45 to-[#06143b]/10"
       />
 
-      <div className="mx-auto grid min-h-[100svh] max-w-[1600px] grid-cols-1 items-center gap-8 px-5 pb-12 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(390px,0.9fr)] lg:gap-12 lg:px-12 lg:py-12">
-        <section className="order-2 mx-auto w-full max-w-2xl py-2 lg:order-1 lg:mx-0">
+      <div className="mx-auto grid min-h-[100svh] max-w-[1600px] grid-cols-1 items-center gap-8 px-5 pb-12 pt-8 sm:px-8 md:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] md:gap-8 md:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(390px,0.9fr)] lg:gap-12 lg:px-12 lg:py-12">
+        <section className="order-2 mx-auto w-full max-w-2xl py-2 md:order-1 md:mx-0">
           <p className="mb-2 text-xl font-semibold text-white/95 sm:text-2xl">
             Welcome to
           </p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-            OZONE <span className="text-emerald-400">ENTERPRISES</span>
+            OZONE <span className="text-emerald-400">ENTERPRISES INDUSTRIALS</span>
           </h1>
           <p className="mt-3 max-w-xl text-lg font-medium leading-snug text-blue-50/90 sm:text-2xl">
             Your Trusted Partner in
@@ -111,7 +110,7 @@ function Login() {
 
         <section
           aria-labelledby="login-heading"
-          className="order-1 mx-auto w-full max-w-[490px] rounded-[28px] border border-white/80 border-l-2 border-t-2 border-l-emerald-300 border-t-emerald-300 bg-white/[0.96] px-6 py-7 text-slate-700 shadow-[0_24px_70px_rgba(5,20,55,0.28)] backdrop-blur-xl sm:px-9 sm:py-8 lg:order-2"
+          className="order-1 mx-auto w-full max-w-[490px] rounded-[28px] border border-white/60 border-l-2 border-t-2 border-l-emerald-300 border-t-emerald-300 bg-white/[0.76] px-6 py-7 text-slate-700 shadow-[0_24px_70px_rgba(5,20,55,0.28)] backdrop-blur-2xl sm:px-9 sm:py-8 md:order-2"
         >
           <div className="mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
             <LockKeyhole
@@ -235,20 +234,6 @@ function Login() {
               {submitting ? "Signing in..." : "Login"}
             </button>
           </form>
-
-          <div className="my-4 flex items-center gap-3 text-sm text-slate-500">
-            <span className="h-px flex-1 bg-slate-200" />
-            or
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <button
-            type="button"
-            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:text-base"
-          >
-            <FcGoogle aria-hidden="true" size={22} />
-            Continue with Google
-          </button>
 
           <p className="mt-4 text-center text-sm text-slate-600">
             Don&apos;t have an account?{" "}
