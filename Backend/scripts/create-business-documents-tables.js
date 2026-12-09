@@ -27,6 +27,14 @@ const followUpsMigrationUrl = new URL(
   "../database/migrations/017_add_saved_quotation_follow_ups.sql",
   import.meta.url,
 );
+const quotationImageMigrationUrl = new URL(
+  "../database/migrations/019_add_quotation_image.sql",
+  import.meta.url,
+);
+const quotationImagesMigrationUrl = new URL(
+  "../database/migrations/020_add_quotation_images.sql",
+  import.meta.url,
+);
 const database = mysql.createPool(getDatabaseConfig());
 
 try {
@@ -97,6 +105,18 @@ try {
     await database.query(followUpsMigrationStatements[0]);
   }
   await database.query(followUpsMigrationStatements[1]);
+  const [quotationImageColumn] = await database.query(
+    "SHOW COLUMNS FROM quotations LIKE 'quotation_image_url'",
+  );
+  if (quotationImageColumn.length === 0) {
+    await database.query(await readFile(quotationImageMigrationUrl, "utf8"));
+  }
+  const [quotationImagesColumn] = await database.query(
+    "SHOW COLUMNS FROM quotations LIKE 'quotation_image_urls'",
+  );
+  if (quotationImagesColumn.length === 0) {
+    await database.query(await readFile(quotationImagesMigrationUrl, "utf8"));
+  }
   console.log("Business document and saved quotation tables are ready.");
 } finally {
   await database.end();

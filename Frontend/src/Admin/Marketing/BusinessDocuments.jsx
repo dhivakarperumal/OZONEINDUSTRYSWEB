@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   Eye,
   FileText,
+  ImagePlus,
   IndianRupee,
   LayoutGrid,
   List,
@@ -54,6 +55,7 @@ function initialQuotation(profile) {
     cgstRate: String(profile?.cgstRate ?? 9),
     sgstRate: String(profile?.sgstRate ?? 9),
     items: [emptyItem()],
+    quotationImageUrls: [],
   };
 }
 
@@ -365,6 +367,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [quotationImageUploading, setQuotationImageUploading] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [periodFilter, setPeriodFilter] = useState("All");
@@ -589,7 +592,8 @@ export default function BusinessDocuments({ startInCreate = false }) {
       roundOff: quotationTotals.roundOff,
       totalAmount: quotationTotals.total,
       amountInWords: "Generated automatically on save",
-      quotationImageUrl: editedDoc?.quotationImageUrl || "",
+      quotationImageUrls: quotationForm.quotationImageUrls || [],
+      quotationImageUrl: quotationForm.quotationImageUrls?.[0] || "",
       profileSnapshot: profile || {},
       items: quotationForm.items.map((item, index) => ({
         systemType: item.systemType || `System Item ${index + 1}`,
@@ -652,6 +656,11 @@ export default function BusinessDocuments({ startInCreate = false }) {
       technicianCharges: String(quotation.technicianCharges ?? 0),
       cgstRate: String(quotation.cgstRate ?? 0),
       sgstRate: String(quotation.sgstRate ?? 0),
+      quotationImageUrls: quotation.quotationImageUrls?.length
+        ? quotation.quotationImageUrls
+        : quotation.quotationImageUrl
+          ? [quotation.quotationImageUrl]
+          : [],
       items: quotation.items?.length
         ? quotation.items.map((item) => ({
             systemType: item.systemType || "",
@@ -703,6 +712,64 @@ export default function BusinessDocuments({ startInCreate = false }) {
     } finally {
       setLogoUploading(false);
       input.value = "";
+    }
+  };
+
+  const handleQuotationImageUpload = async (event) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files || []);
+    input.value = "";
+    if (files.length === 0) return;
+
+    const currentCount = quotationForm.quotationImageUrls?.length || 0;
+    if (currentCount + files.length > 5) {
+      const message = `A quotation can have up to 5 images. You can add ${5 - currentCount} more.`;
+      setError(message);
+      toast.error(message);
+      return;
+    }
+    const invalidType = files.some(
+      (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type),
+    );
+    if (invalidType) {
+      const message = "Choose JPG, PNG, or WebP quotation images.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      const message = "Each quotation image must be 5 MB or smaller.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
+
+    setQuotationImageUploading(true);
+    setError("");
+    try {
+      const upload = new FormData();
+      files.forEach((file) => upload.append("images", file));
+      const { data } = await api.post(
+        "/api/admin/saved-quotations/upload-images",
+        upload,
+      );
+      if (
+        !Array.isArray(data?.urls) ||
+        data.urls.length !== files.length ||
+        data.urls.some((url) => typeof url !== "string" || !url)
+      ) {
+        throw new Error("The quotation images upload response was invalid.");
+      }
+      setQuotationForm((current) => ({
+        ...current,
+        quotationImageUrls: [...(current.quotationImageUrls || []), ...data.urls],
+      }));
+      toast.success(`${data.urls.length} quotation image${data.urls.length === 1 ? "" : "s"} uploaded.`);
+    } catch (requestError) {
+      setError(requestError.message || "Could not upload quotation images.");
+      toast.error(requestError.message || "Could not upload quotation images.");
+    } finally {
+      setQuotationImageUploading(false);
     }
   };
 
@@ -789,7 +856,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
 
   const handleQuotationSubmit = async (event) => {
     event.preventDefault();
-    if (logoUploading) return;
+    if (logoUploading || quotationImageUploading) return;
     setSaving(true);
     setError("");
     try {
@@ -1404,6 +1471,81 @@ export default function BusinessDocuments({ startInCreate = false }) {
                       <TextField label="SGST (%)" name="sgstRate" type="number" min="0" step="0.01" value={quotationForm.sgstRate} onChange={handleQuotationChange} />
                     </div>
                   </section>
+
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] sm:p-6">
+                    <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/70">
+                        <ImagePlus className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#081A59]">
+                          Quotation Images
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Add up to 5 images to the quotation · JPG, PNG, or WebP · max 5 MB each
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mb-3 text-xs font-semibold text-slate-500">
+                      {quotationForm.quotationImageUrls.length} of 5 images attached
+                    </p>
+                    {quotationForm.quotationImageUrls.length > 0 && (
+                      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {quotationForm.quotationImageUrls.map((imageUrl, index) => (
+                          <div
+                            key={imageUrl}
+                            className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                          >
+                            <img
+                              src={getBackendAssetUrl(imageUrl)}
+                              alt={`Quotation attachment ${index + 1}`}
+                              className="h-32 w-full object-contain p-1"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuotationForm((current) => ({
+                                  ...current,
+                                  quotationImageUrls: current.quotationImageUrls.filter(
+                                    (_url, imageIndex) => imageIndex !== index,
+                                  ),
+                                }))
+                              }
+                              disabled={quotationImageUploading}
+                              aria-label={`Remove quotation image ${index + 1}`}
+                              className="absolute right-2 top-2 rounded-lg border border-white/30 bg-slate-950/70 px-2 py-1 text-[11px] font-bold text-white backdrop-blur-sm transition hover:bg-rose-600 disabled:opacity-50"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {quotationForm.quotationImageUrls.length < 5 && (
+                      <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-5 text-center transition hover:border-[#08C98B] hover:bg-emerald-50/30">
+                        {quotationImageUploading ? (
+                          <LoaderCircle className="h-6 w-6 animate-spin text-[#059669]" />
+                        ) : (
+                          <UploadCloud className="h-6 w-6 text-[#059669]" />
+                        )}
+                        <span className="mt-2 text-sm font-bold text-[#081A59]">
+                          {quotationImageUploading ? "Uploading images..." : "Choose images"}
+                        </span>
+                        <span className="mt-1 text-xs text-slate-500">
+                          Select multiple JPG, PNG, or WebP files
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={handleQuotationImageUpload}
+                          disabled={quotationImageUploading}
+                          className="sr-only"
+                        />
+                      </label>
+                    )}
+                  </section>
                 </>
               )}
 
@@ -1420,13 +1562,14 @@ export default function BusinessDocuments({ startInCreate = false }) {
                   <button
                     type="button"
                     onClick={closeCreateView}
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                    disabled={saving || logoUploading || quotationImageUploading}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    disabled={saving || logoUploading}
+                    disabled={saving || logoUploading || quotationImageUploading}
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
                   >
                     {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}

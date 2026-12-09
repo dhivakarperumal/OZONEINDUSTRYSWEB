@@ -32,6 +32,8 @@ function createUploader({
   sizeLimit,
   field,
   typeMessage,
+  multiple = false,
+  maxFiles = 1,
   createFilename = (_request, _file, extension) => `${randomUUID()}${extension}`,
 }) {
   const upload = multer({
@@ -44,7 +46,7 @@ function createUploader({
         );
       },
     }),
-    limits: { files: 1, fileSize: sizeLimit },
+    limits: { files: maxFiles, fileSize: sizeLimit },
     fileFilter: (_request, file, callback) => {
       if (!allowedTypes.has(file.mimetype)) {
         const error = new Error(typeMessage);
@@ -57,20 +59,34 @@ function createUploader({
   });
 
   return (request, response, next) => {
-    upload.single(field)(request, response, (error) => {
+    const handleUpload = multiple
+      ? upload.array(field, maxFiles)
+      : upload.single(field);
+    handleUpload(request, response, (error) => {
       if (!error) return next();
-      if (error instanceof multer.MulterError) {
-        const tooLarge = error.code === "LIMIT_FILE_SIZE";
-        return response.status(tooLarge ? 413 : 400).json({
-          message: tooLarge
-            ? `The uploaded file must be ${Math.floor(sizeLimit / (1024 * 1024))} MB or smaller.`
-            : "Only one file can be uploaded at a time.",
-        });
-      }
-      if (error.code === "UNSUPPORTED_MARKETING_MEDIA") {
-        return response.status(400).json({ message: error.message });
-      }
-      return next(error);
+      const uploadedFiles = Array.isArray(request.files)
+        ? request.files
+        : request.file
+          ? [request.file]
+          : [];
+      void Promise.all(uploadedFiles.map(removeTemporaryMarketingUpload))
+        .then(() => {
+          if (error instanceof multer.MulterError) {
+            const tooLarge = error.code === "LIMIT_FILE_SIZE";
+            return response.status(tooLarge ? 413 : 400).json({
+              message: tooLarge
+                ? `Each uploaded file must be ${Math.floor(sizeLimit / (1024 * 1024))} MB or smaller.`
+                : multiple
+                  ? `Upload no more than ${maxFiles} files at a time.`
+                  : "Only one file can be uploaded at a time.",
+            });
+          }
+          if (error.code === "UNSUPPORTED_MARKETING_MEDIA") {
+            return response.status(400).json({ message: error.message });
+          }
+          return next(error);
+        })
+        .catch(next);
     });
   };
 }
@@ -115,6 +131,16 @@ export const quotationImageUpload = createUploader({
   sizeLimit: 5 * 1024 * 1024,
   field: "image",
   typeMessage: "Upload a JPG, PNG, or WebP quotation image.",
+});
+
+export const quotationImagesUpload = createUploader({
+  directory: directories.quotationImages,
+  allowedTypes: imageExtensions,
+  sizeLimit: 5 * 1024 * 1024,
+  field: "images",
+  typeMessage: "Upload JPG, PNG, or WebP quotation images.",
+  multiple: true,
+  maxFiles: 5,
 });
 
 export async function verifyMarketingImage(file) {

@@ -11,6 +11,8 @@ const quotationColumns = `
   q.customer_mobile AS customerMobile,
   q.customer_email AS customerEmail,
   q.customer_gst_no AS customerGstNo,
+  q.quotation_image_url AS quotationImageUrl,
+  q.quotation_image_urls AS quotationImageUrls,
   q.profile_snapshot AS profileSnapshot,
   q.subtotal,
   q.technician_charges AS technicianCharges,
@@ -55,9 +57,24 @@ function mapItem(item) {
 }
 
 function mapQuotation(row, items = []) {
+  const storedImageUrls = parseJsonValue(
+    row.quotationImageUrls,
+    "Quotation images",
+  );
+  const quotationImageUrls = storedImageUrls || (
+    row.quotationImageUrl ? [row.quotationImageUrl] : []
+  );
+  if (
+    !Array.isArray(quotationImageUrls) ||
+    !quotationImageUrls.every((url) => typeof url === "string")
+  ) {
+    throw new Error("Quotation images are invalid.");
+  }
+
   return {
     ...row,
     id: Number(row.id),
+    quotationImageUrls,
     profileSnapshot: parseJsonValue(row.profileSnapshot, "Quotation business profile"),
     subtotal: Number(row.subtotal),
     technicianCharges: Number(row.technicianCharges),
@@ -164,9 +181,9 @@ export async function createQuotation(userId, fields, calculation, profile) {
       `INSERT INTO quotations
         (user_id, quote_number, issue_date, valid_days, customer_name,
          customer_address, customer_mobile, customer_email, customer_gst_no,
-         profile_snapshot, subtotal, technician_charges, cgst_rate, cgst_amount,
+         quotation_image_url, quotation_image_urls, profile_snapshot, subtotal, technician_charges, cgst_rate, cgst_amount,
          sgst_rate, sgst_amount, round_off, total_amount, amount_in_words)
-       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         fields.issueDate,
@@ -176,6 +193,8 @@ export async function createQuotation(userId, fields, calculation, profile) {
         fields.customerMobile,
         fields.customerEmail,
         fields.customerGstNo,
+        fields.quotationImageUrl || null,
+        JSON.stringify(fields.quotationImageUrls || []),
         JSON.stringify(profile),
         calculation.subtotal,
         calculation.technicianCharges,
@@ -257,7 +276,8 @@ export async function updateQuotation(userId, id, fields, calculation, profile) 
       `UPDATE quotations
        SET issue_date = ?, valid_days = ?, customer_name = ?,
            customer_address = ?, customer_mobile = ?, customer_email = ?,
-           customer_gst_no = ?, profile_snapshot = ?, subtotal = ?,
+           customer_gst_no = ?, quotation_image_url = ?, quotation_image_urls = ?,
+           profile_snapshot = ?, subtotal = ?,
            technician_charges = ?, cgst_rate = ?, cgst_amount = ?,
            sgst_rate = ?, sgst_amount = ?, round_off = ?, total_amount = ?,
            amount_in_words = ?
@@ -270,6 +290,8 @@ export async function updateQuotation(userId, id, fields, calculation, profile) 
         fields.customerMobile,
         fields.customerEmail,
         fields.customerGstNo,
+        fields.quotationImageUrl || null,
+        JSON.stringify(fields.quotationImageUrls || []),
         JSON.stringify(profile),
         calculation.subtotal,
         calculation.technicianCharges,

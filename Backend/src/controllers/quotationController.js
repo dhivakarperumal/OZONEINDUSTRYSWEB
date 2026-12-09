@@ -18,6 +18,7 @@ import {
   listSavedQuotations as findSavedQuotations,
   updateSavedQuotationStatus as changeSavedQuotationStatus,
 } from "../modules/savedQuotationModule.js";
+import { validateQuotationImageFields } from "../modules/quotationImageValidation.js";
 import {
   removeTemporaryMarketingUpload,
   verifyMarketingImage,
@@ -37,6 +38,7 @@ const quotationFields = new Set([
   "sgstRate",
   "items",
   "quotationImageUrl",
+  "quotationImageUrls",
 ]);
 const itemFields = new Set([
   "systemType",
@@ -94,21 +96,11 @@ function validateQuotation(body, profile) {
     return { error: "Quotation fields are invalid." };
   }
 
-  const quotationImageUrl = body.quotationImageUrl === undefined
-    ? ""
-    : body.quotationImageUrl;
-  if (
-    typeof quotationImageUrl !== "string" ||
-    quotationImageUrl.length > 500 ||
-    (
-      quotationImageUrl &&
-      !/^\/uploads\/quotation-images\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-        quotationImageUrl,
-      )
-    )
-  ) {
-    return { error: "Quotation image is invalid." };
-  }
+  const imageFields = validateQuotationImageFields(
+    body.quotationImageUrl,
+    body.quotationImageUrls,
+  );
+  if (imageFields.error) return { error: imageFields.error };
 
   const customerName = validateText(body.customerName, "Customer name", 150);
   const customerAddress = validateText(body.customerAddress, "Customer address", 1000);
@@ -204,7 +196,8 @@ function validateQuotation(body, profile) {
     customerMobile: customerMobile.value,
     customerEmail: customerEmail.value,
     customerGstNo: customerGstNo.value,
-    quotationImageUrl,
+    quotationImageUrl: imageFields.quotationImageUrl,
+    quotationImageUrls: imageFields.quotationImageUrls,
   };
   const calculation = calculateQuotation(
     items,
@@ -347,6 +340,26 @@ export async function uploadQuotationImageHandler(request, response) {
     await removeTemporaryMarketingUpload(request.file);
     return response.status(400).json({
       message: error.message || "The uploaded quotation image is invalid.",
+    });
+  }
+}
+
+export async function uploadQuotationImagesHandler(request, response) {
+  const files = Array.isArray(request.files) ? request.files : [];
+  if (files.length === 0) {
+    return response.status(400).json({ message: "Choose at least one image to upload." });
+  }
+  try {
+    for (const file of files) {
+      await verifyMarketingImage(file);
+    }
+    return response.status(201).json({
+      urls: files.map((file) => `/uploads/quotation-images/${file.filename}`),
+    });
+  } catch (error) {
+    await Promise.all(files.map(removeTemporaryMarketingUpload));
+    return response.status(400).json({
+      message: error.message || "One or more quotation images are invalid.",
     });
   }
 }

@@ -91,6 +91,18 @@ function ProductHighlights() {
 export default function QuotationPrint({ quotation, preview = false }) {
   const profile = quotation.profileSnapshot || {};
   const items = quotation.items || [];
+  const quotationImages = quotation.quotationImageUrls?.length
+    ? quotation.quotationImageUrls
+    : quotation.quotationImageUrl
+      ? [quotation.quotationImageUrl]
+      : [];
+  const quotationImageGrid = [
+    "grid-cols-1",
+    "grid-cols-2",
+    "grid-cols-3",
+    "grid-cols-4",
+    "grid-cols-5",
+  ][quotationImages.length - 1] || "grid-cols-1";
   const terms = String(profile.termsAndConditions || "")
     .split("\n")
     .map((term) => term.trim())
@@ -238,13 +250,18 @@ export default function QuotationPrint({ quotation, preview = false }) {
             </p>
           )) : <p>—</p>}
         </div>
-        {quotation.quotationImageUrl ? (
-          <div className="flex h-[34mm] w-full items-center justify-center px-1">
-            <img
-              src={getBackendAssetUrl(quotation.quotationImageUrl)}
-              alt="Quotation attachment"
-              className="max-h-[33mm] max-w-full object-contain"
-            />
+        {quotationImages.length > 0 ? (
+          <div
+            className={`grid h-[34mm] w-full items-center justify-items-center gap-0.5 overflow-hidden px-1 ${quotationImageGrid}`}
+          >
+            {quotationImages.map((imageUrl, index) => (
+              <img
+                key={imageUrl}
+                src={getBackendAssetUrl(imageUrl)}
+                alt={`Quotation attachment ${index + 1}`}
+                className="max-h-[33mm] max-w-full object-contain"
+              />
+            ))}
           </div>
         ) : (
           <ProductHighlights />
