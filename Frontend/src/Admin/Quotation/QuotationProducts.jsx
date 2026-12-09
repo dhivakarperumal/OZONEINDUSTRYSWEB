@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   Check,
@@ -7,6 +8,8 @@ import {
   ChevronRight,
   CircleDollarSign,
   Eye,
+  FileDown,
+  FileUp,
   LayoutGrid,
   List,
   LoaderCircle,
@@ -21,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import * as XLSX from "xlsx";
 import api from "../../api";
 
 const pageSizeOptions = [5, 10, 20, 50, 100];
@@ -46,6 +50,18 @@ function formatDate(value) {
       }).format(date);
 }
 
+function normalizeColumnName(value) {
+  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getColumnValue(row, aliases) {
+  const normalizedAliases = new Set(aliases.map(normalizeColumnName));
+  const entry = Object.entries(row).find(([key]) =>
+    normalizedAliases.has(normalizeColumnName(key)),
+  );
+  return entry?.[1] ?? "";
+}
+
 function ProductForm({ product, nextProductId, saving, onClose, onSave }) {
   const [productName, setProductName] = useState(product?.productName || "");
   const [squareFitPrice, setSquareFitPrice] = useState(
@@ -58,43 +74,35 @@ function ProductForm({ product, nextProductId, saving, onClose, onSave }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
+    <section
+      aria-labelledby="quotation-product-form-title"
+      className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.05)]"
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quotation-product-form-title"
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200/80 bg-white shadow-2xl sm:max-w-xl sm:rounded-3xl"
-      >
-        <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              <CircleDollarSign className="h-3.5 w-3.5" />
-              Quotation Price List
-            </p>
-            <h2
-              id="quotation-product-form-title"
-              className="mt-0.5 truncate text-lg font-extrabold"
-            >
-              {product ? "Edit Quotation Product" : "Add Quotation Product"}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            aria-label="Close form"
-            className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-50"
+      <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] px-5 py-4 text-white sm:px-7">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+            <CircleDollarSign className="h-3.5 w-3.5" />
+            Quotation Price List
+          </p>
+          <h2
+            id="quotation-product-form-title"
+            className="mt-0.5 truncate text-lg font-extrabold"
           >
-            <X className="h-4 w-4" />
-          </button>
-        </header>
+            {product ? "Edit Quotation Product" : "Add Quotation Product"}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Close form"
+          className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-2 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-50"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </header>
 
-        <form onSubmit={handleSubmit} className="space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
+        <form onSubmit={handleSubmit} className="space-y-5 px-5 py-6 sm:px-7">
           <label className="block space-y-1.5">
             <span className="text-xs font-bold text-slate-600">Product ID</span>
             <input
@@ -175,13 +183,12 @@ function ProductForm({ product, nextProductId, saving, onClose, onSave }) {
             </button>
           </footer>
         </form>
-      </section>
-    </div>
+    </section>
   );
 }
 
 function ProductDetails({ product, loading, onClose, onEdit }) {
-  return (
+  return createPortal((
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
@@ -266,7 +273,7 @@ function ProductDetails({ product, loading, onClose, onEdit }) {
         ) : null}
       </section>
     </div>
-  );
+  ), document.body);
 }
 
 export default function QuotationProducts() {
@@ -285,12 +292,16 @@ export default function QuotationProducts() {
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [formProduct, setFormProduct] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const [viewingProduct, setViewingProduct] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const requestId = useRef(0);
   const detailsRequestId = useRef(0);
+  const importFileRef = useRef(null);
+  const productFormRef = useRef(null);
 
   const loadProducts = useCallback(async () => {
     const currentRequestId = ++requestId.current;
@@ -330,6 +341,15 @@ export default function QuotationProducts() {
       requestId.current += 1;
     };
   }, [loadProducts]);
+
+  useEffect(() => {
+    if (formProduct !== undefined) {
+      productFormRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [formProduct]);
 
   const handleSearch = (value) => {
     setSearch(value);
@@ -371,6 +391,135 @@ export default function QuotationProducts() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const importProducts = async (file) => {
+    setImporting(true);
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const firstSheetName = workbook.SheetNames[0];
+      if (!firstSheetName) throw new Error("The selected file has no worksheet.");
+
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], {
+        defval: "",
+      });
+      if (!rows.length) throw new Error("The selected file contains no products.");
+
+      const validRows = [];
+      const rowErrors = [];
+      rows.forEach((row, index) => {
+        const productName = String(
+          getColumnValue(row, ["Product Name", "Name"]),
+        ).trim();
+        const rawPrice = getColumnValue(row, [
+          "Square Feet Price",
+          "Sq.ft Price",
+          "Price per Sq Ft",
+          "squareFitPrice",
+        ]);
+        const priceText = String(rawPrice).trim();
+        const squareFitPrice = Number(priceText);
+        const rowNumber = index + 2;
+
+        if (!productName || productName.length > 150) {
+          rowErrors.push(`Row ${rowNumber}: product name is required (max 150 characters).`);
+        } else if (!/^\d+(?:\.\d{1,2})?$/.test(priceText) ||
+          !Number.isFinite(squareFitPrice) ||
+          squareFitPrice > 99999999.99) {
+          rowErrors.push(`Row ${rowNumber}: enter a price from 0 to 99,999,999.99 with up to 2 decimals.`);
+        } else {
+          validRows.push({ rowNumber, productName, squareFitPrice });
+        }
+      });
+
+      let importedCount = 0;
+      for (const row of validRows) {
+        try {
+          await api.post("/api/quotationproducts", {
+            productName: row.productName,
+            squareFitPrice: String(row.squareFitPrice),
+          });
+          importedCount += 1;
+        } catch (requestError) {
+          rowErrors.push(
+            `Row ${row.rowNumber}: ${requestError.message || "could not be imported."}`,
+          );
+        }
+      }
+
+      if (importedCount > 0) {
+        toast.success(`${importedCount} quotation product${importedCount === 1 ? "" : "s"} imported.`);
+        await loadProducts();
+      }
+      if (rowErrors.length > 0) {
+        const errorSummary = rowErrors.slice(0, 3).join(" ");
+        const remainingCount = rowErrors.length - 3;
+        toast.error(
+          `${rowErrors.length} row${rowErrors.length === 1 ? "" : "s"} could not be imported. ${errorSummary}${remainingCount > 0 ? ` And ${remainingCount} more.` : ""}`,
+          { duration: 8000 },
+        );
+      } else if (importedCount === 0) {
+        toast.error("No quotation products were imported.");
+      }
+    } catch (importError) {
+      toast.error(importError.message || "Could not read the selected import file.");
+    } finally {
+      setImporting(false);
+      if (importFileRef.current) importFileRef.current.value = "";
+    }
+  };
+
+  const exportProducts = async (format) => {
+    setExporting(true);
+    try {
+      const allProducts = [];
+      let totalPages = 1;
+      for (let currentPage = 1; currentPage <= totalPages; currentPage += 1) {
+        const params = new URLSearchParams({
+          search: search.trim(),
+          sort,
+          page: String(currentPage),
+          pageSize: "100",
+        });
+        const { data } = await api.get(
+          `/api/quotationproducts?${params.toString()}`,
+        );
+        if (!Array.isArray(data?.products) || !data?.pagination) {
+          throw new Error("The quotation products response was invalid.");
+        }
+        allProducts.push(...data.products);
+        totalPages = data.pagination.totalPages;
+      }
+      if (allProducts.length === 0) {
+        toast.error("There are no quotation products to export.");
+        return;
+      }
+
+      const exportRows = allProducts.map((product) => ({
+        "Product ID": product.productId,
+        "Product Name": product.productName,
+        "Square Feet Price (₹)": Number(product.squareFitPrice),
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(exportRows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Quotation Products");
+      const fileDate = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(
+        workbook,
+        `quotation-products-${fileDate}.${format}`,
+        format === "csv" ? { bookType: "csv" } : undefined,
+      );
+      toast.success(`${allProducts.length} quotation products exported.`);
+    } catch (exportError) {
+      toast.error(exportError.message || "Could not export quotation products.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImportFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (file) importProducts(file);
   };
 
   const openProductDetails = async (product) => {
@@ -572,6 +721,53 @@ export default function QuotationProducts() {
 
         {/* Right: Reset, Sort Select, Rows Select & View Switch */}
         <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <input
+            ref={importFileRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            onChange={handleImportFileChange}
+            className="hidden"
+            aria-label="Import quotation products"
+          />
+          <button
+            type="button"
+            onClick={() => importFileRef.current?.click()}
+            disabled={importing || exporting}
+            title="Import CSV or Excel with Product Name and Square Feet Price columns"
+            aria-label="Import CSV or Excel with Product Name and Square Feet Price columns"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {importing ? (
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileUp className="h-4 w-4 text-emerald-600" />
+            )}
+            {importing ? "Importing..." : "Import"}
+          </button>
+          <button
+            type="button"
+            onClick={() => exportProducts("xlsx")}
+            disabled={importing || exporting}
+            title="Export all matching products to Excel"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {exporting ? (
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileDown className="h-4 w-4 text-sky-600" />
+            )}
+            Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => exportProducts("csv")}
+            disabled={importing || exporting}
+            title="Export all matching products to CSV"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileDown className="h-4 w-4 text-sky-600" />
+            CSV
+          </button>
           {hasFilters && (
             <button
               type="button"
@@ -650,6 +846,21 @@ export default function QuotationProducts() {
           </div>
         </div>
       </section>
+
+      {formProduct !== undefined && (
+        <div ref={productFormRef} className="scroll-mt-24">
+          <ProductForm
+            key={formProduct?.id ?? "new"}
+            product={formProduct}
+            nextProductId={nextProductId}
+            saving={saving}
+            onClose={() => {
+              if (!saving) setFormProduct(undefined);
+            }}
+            onSave={saveProduct}
+          />
+        </div>
+      )}
 
       {error ? (
         <section
@@ -779,10 +990,9 @@ export default function QuotationProducts() {
               })}
             </section>
           ) : (
-            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] border-collapse text-left">
-                  <thead>
+            <section className="max-h-[65vh] overflow-auto rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.03)]">
+              <table className="w-full min-w-[820px] border-collapse text-left">
+                  <thead className="sticky top-0 z-10">
                     <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
                       <th scope="col" className="w-16 px-4 py-4 text-center text-white">
                         S No
@@ -864,8 +1074,7 @@ export default function QuotationProducts() {
                       );
                     })}
                   </tbody>
-                </table>
-              </div>
+              </table>
             </section>
           )}
 
@@ -909,17 +1118,6 @@ export default function QuotationProducts() {
         </>
       )}
 
-      {formProduct !== undefined && (
-        <ProductForm
-          product={formProduct}
-          nextProductId={nextProductId}
-          saving={saving}
-          onClose={() => {
-            if (!saving) setFormProduct(undefined);
-          }}
-          onSave={saveProduct}
-        />
-      )}
       {viewingProduct && (
         <ProductDetails
           product={viewingProduct}
