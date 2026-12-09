@@ -398,7 +398,7 @@ export default function HomeReviews() {
               breakpoints={{ 320: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
               className="pb-12"
             >
-              {allReviews.map((review) => <SwiperSlide key={review.reviewId}><ReviewCard review={review} featured={review.isFeatured} /></SwiperSlide>)}
+              {allReviews.map((review) => <SwiperSlide key={review.reviewId} className="!flex h-auto"><ReviewCard review={review} featured={review.isFeatured} /></SwiperSlide>)}
             </Swiper>
             <button type="button" onClick={() => swiperInstance?.slidePrev()} aria-label="Previous reviews" className="absolute -left-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronLeft size={20} /></button>
             <button type="button" onClick={() => swiperInstance?.slideNext()} aria-label="Next reviews" className="absolute -right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronRight size={20} /></button>
