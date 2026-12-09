@@ -13,10 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination } from "swiper/modules";
+import { Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
-import "swiper/css/pagination";
 import api, { getBackendAssetUrl } from "../api";
 
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -391,12 +390,11 @@ export default function HomeReviews() {
         {!loading && !reviewsError && allReviews.length > 0 && (
           <div className="relative">
             <Swiper
-              modules={[Autoplay, Pagination]}
+              modules={[Autoplay]}
               spaceBetween={20}
               loop={allReviews.length > 3}
               autoplay={allReviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
               onSwiper={setSwiperInstance}
-              pagination={{ clickable: true, dynamicBullets: true }}
               breakpoints={{ 320: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
               className="pb-12"
             >
@@ -434,10 +432,6 @@ export default function HomeReviews() {
         </div>
       </div>
       {formOpen && <CustomerReviewForm products={products} onClose={() => setFormOpen(false)} onSubmitted={() => setRefresh((value) => value + 1)} />}
-      <style>{`
-        .swiper-pagination-bullet { background: rgba(255,255,255,0.4); }
-        .swiper-pagination-bullet-active { background: #06C167; }
-      `}</style>
     </section>
   );
 }
