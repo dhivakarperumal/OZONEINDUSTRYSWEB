@@ -26,6 +26,7 @@ import {
   Megaphone,
   Video,
   CircleDollarSign,
+  Hash,
 } from "lucide-react";
 
 const navSections = [
@@ -92,6 +93,7 @@ const navSections = [
           { path: "/admin/marketing/banners", label: "Banners", icon: Images },
           { path: "/admin/marketing/videos", label: "Videos", icon: Video },
           { path: "/admin/marketing/quotations", label: "Quotation PDF Preview", icon: FileText },
+          { path: "/admin/marketing/code-settings", label: "Code Settings", icon: Hash },
           { path: "/admin/reviews", label: "Reviews & Ratings", icon: Star },
         ],
       },

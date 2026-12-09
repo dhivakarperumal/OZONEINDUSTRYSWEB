@@ -24,6 +24,7 @@ import AllServices from "./Admin/ServicesList/AllServices.jsx";
 import BannerManagement from "./Admin/Marketing/BannerManagement.jsx";
 import VideoManagement from "./Admin/Marketing/VideoManagement.jsx";
 import BusinessDocuments from "./Admin/Marketing/BusinessDocuments.jsx";
+import CodeSettings from "./Admin/Marketing/CodeSettings.jsx";
 import NewQuotation from "./Admin/Quotation/NewQuotation.jsx";
 import QuotationsList from "./Admin/Quotation/QuotationsList.jsx";
 import AuthProvider from "./PrivateRouter/AuthContext.jsx";
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
       { path: "marketing/banners", element: <BannerManagement /> },
       { path: "marketing/videos", element: <VideoManagement /> },
       { path: "marketing/quotations", element: <BusinessDocuments /> },
+      { path: "marketing/code-settings", element: <CodeSettings /> },
       { path: "reviews", element: <AdminReviews /> },
       { path: "profile", element: <AdminProfile /> },
       { path: "*", element: <NotFound /> },
