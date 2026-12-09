@@ -518,11 +518,6 @@ function Products() {
                       <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
                         {product.businessCode || product.productId}
                       </span>
-                      {product.businessCode && (
-                        <p className="mt-1 font-mono text-[10px] text-slate-400">
-                          Legacy ID: {product.productId}
-                        </p>
-                      )}
                     </td>
 
                     <td className="px-4 py-3.5">

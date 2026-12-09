@@ -1262,11 +1262,6 @@ export default function CustomerManagement() {
                                 <p className="mt-0.5 font-mono text-[11px] text-slate-400">
                                   {customer.businessCode || customer.customerId}
                                 </p>
-                                {customer.businessCode && (
-                                  <p className="font-mono text-[10px] text-slate-400">
-                                    Legacy ID: {customer.customerId}
-                                  </p>
-                                )}
                               </div>
                             </div>
                           </td>
