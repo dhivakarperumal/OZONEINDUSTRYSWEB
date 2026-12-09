@@ -360,6 +360,7 @@ export default function HomeReviews() {
 
   const average = Number(ratingSummary.averageRating || 0);
   const total = Number(ratingSummary.totalReviews || 0);
+  const allReviews = [...featuredReviews, ...reviews];
 
   return (
     <section className="relative overflow-hidden py-20" style={{ background: "linear-gradient(135deg, #081A59 0%, #0c5940 100%)" }}>
@@ -387,48 +388,19 @@ export default function HomeReviews() {
 
         {reviewsError && <p role="alert" className="mb-6 rounded-xl border border-rose-200/20 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">Customer reviews are temporarily unavailable: {reviewsError}</p>}
         {loading && <div className="py-12 text-center text-sm font-semibold text-white/70">Loading customer reviews...</div>}
-        {!loading && !reviewsError && featuredReviews.length > 0 && (
-          <div className="mb-10">
-            <h3 className="mb-4 text-lg font-extrabold text-white">Featured reviews</h3>
-            <Swiper
-              modules={[Autoplay]}
-              spaceBetween={30}
-              loop={featuredReviews.length >= 4}
-              autoplay={featuredReviews.length > 1 ? {
-                delay: 3500,
-                disableOnInteraction: false,
-                pauseOnMouseEnter: true,
-              } : false}
-              breakpoints={{
-                0: { slidesPerView: 1 },
-                640: { slidesPerView: 1.2 },
-                768: { slidesPerView: 2 },
-                1024: { slidesPerView: 3 },
-              }}
-              className="pb-12"
-            >
-              {featuredReviews.map((review) => (
-                <SwiperSlide key={review.reviewId} className="h-auto">
-                  <ReviewCard review={review} featured />
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        )}
-        {!loading && !reviewsError && reviews.length > 0 && (
+        {!loading && !reviewsError && allReviews.length > 0 && (
           <div className="relative">
-            {featuredReviews.length > 0 && <h3 className="mb-4 text-lg font-extrabold text-white">More customer reviews</h3>}
             <Swiper
               modules={[Autoplay, Pagination]}
               spaceBetween={20}
-              loop={reviews.length > 3}
-              autoplay={reviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
+              loop={allReviews.length > 3}
+              autoplay={allReviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
               onSwiper={setSwiperInstance}
               pagination={{ clickable: true, dynamicBullets: true }}
               breakpoints={{ 320: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
               className="pb-12"
             >
-              {reviews.map((review) => <SwiperSlide key={review.reviewId}><ReviewCard review={review} /></SwiperSlide>)}
+              {allReviews.map((review) => <SwiperSlide key={review.reviewId}><ReviewCard review={review} featured={review.isFeatured} /></SwiperSlide>)}
             </Swiper>
             <button type="button" onClick={() => swiperInstance?.slidePrev()} aria-label="Previous reviews" className="absolute -left-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronLeft size={20} /></button>
             <button type="button" onClick={() => swiperInstance?.slideNext()} aria-label="Next reviews" className="absolute -right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronRight size={20} /></button>
