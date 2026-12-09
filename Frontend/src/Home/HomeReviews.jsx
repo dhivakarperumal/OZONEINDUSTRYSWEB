@@ -393,11 +393,12 @@ export default function HomeReviews() {
           </div>
         )}
         {!loading && !reviewsError && (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { value: total.toLocaleString(), label: "Approved Reviews" },
-              { value: `${average.toFixed(1)}★`, label: "Average Rating" },
-              { value: "Moderated", label: "Customer Feedback" },
+              { value: "500+", label: "Happy Clients" },
+              { value: "4.9★", label: "Average Rating" },
+              { value: "15+", label: "Years Trusted" },
+              { value: "100%", label: "Verified Reviews" },
             ].map((item) => (
               <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 px-3 py-4 text-center backdrop-blur-sm">
                 <div className="text-2xl font-black text-white">{item.value}</div>
