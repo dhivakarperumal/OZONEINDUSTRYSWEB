@@ -9,15 +9,26 @@ import {
   FaVolumeUp,
 } from "react-icons/fa";
 import { X } from "lucide-react";
-import reels from "../data/reels.json";
+import api, { getBackendAssetUrl } from "../api";
 
-const getInstagramEmbedUrl = (url) => {
+const getEmbedUrl = (reel) => {
+  const url = reel.instagramUrl || reel.videoUrl;
   if (!url) return null;
-  const match = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
-  if (!match) return null;
 
-  const type = url.includes("/reel/") ? "reel" : url.includes("/p/") ? "p" : "tv";
-  return `https://www.instagram.com/${type}/${match[1]}/embed/`;
+  const instagramMatch = url.match(/instagram\.com\/(reel|p|tv)\/([A-Za-z0-9_-]+)/i);
+  if (instagramMatch) {
+    return `https://www.instagram.com/${instagramMatch[1]}/${instagramMatch[2]}/embed/`;
+  }
+
+  if (reel.type === "youtube") {
+    const youtubeMatch = url.match(
+      /(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i,
+    );
+    const videoId = youtubeMatch?.[1] || (/^[A-Za-z0-9_-]{11}$/.test(url) ? url : "");
+    return videoId ? `https://www.youtube.com/embed/${videoId}?playsinline=1` : null;
+  }
+
+  return null;
 };
 
 // Note: Instagram embed script loading is handled dynamically when modals are expanded
@@ -40,7 +51,7 @@ const ReelCard = ({ reel, onExpand }) => {
   const containerRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
-  const embedUrl = getInstagramEmbedUrl(reel.instagramUrl || reel.videoUrl);
+  const embedUrl = getEmbedUrl(reel);
 
   // Auto-play native videos when visible
   useEffect(() => {
@@ -176,7 +187,7 @@ const ReelModal = ({ reel, onClose }) => {
   const videoRef = useRef(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
-  const embedUrl = getInstagramEmbedUrl(reel.instagramUrl || reel.videoUrl);
+  const embedUrl = getEmbedUrl(reel);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -295,8 +306,42 @@ const ReelModal = ({ reel, onClose }) => {
 
 // ─── Main Section ───────────────────────────────────────────────────────────
 const InstagramReels = () => {
+  const [reels, setReels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [expandedReel, setExpandedReel] = useState(null);
   const prioritizedReels = sortReels(reels).slice(0, 8);
+
+  useEffect(() => {
+    let active = true;
+    api.get("/videos", { auth: false })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new Error("The videos response is invalid.");
+        }
+        if (active) {
+          setReels(data.filter((video) => video.active !== false).map((video) => ({
+            ...video,
+            caption: video.title || "Ozone installation video",
+            videoUrl: video.type === "custom"
+              ? getBackendAssetUrl(video.videoId)
+              : video.videoId,
+            thumbnail: getBackendAssetUrl(video.thumbnail),
+          })));
+          setLoadError("");
+        }
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message || "Unable to load videos.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className="py-16 bg-white">
@@ -304,14 +349,14 @@ const InstagramReels = () => {
         {/* Header */}
         <div className="mb-10 text-center max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 mb-4">
-            <FaInstagram className="text-pink-500 text-sm" />
-            <span className="text-gray-700 text-xs font-bold tracking-widest uppercase">Instagram</span>
+            <FaPlay className="text-pink-500 text-sm" />
+            <span className="text-gray-700 text-xs font-bold tracking-widest uppercase">Videos</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">
             Follow Our Latest Updates
           </h2>
           <p className="text-gray-600">
-            Check out our recent projects and installations on Instagram
+            Check out our latest projects and installations
           </p>
         </div>
 
@@ -360,31 +405,41 @@ const InstagramReels = () => {
   }
 `}</style>
 
-        <Swiper
-          className="reels-swiper"
-          modules={[Autoplay]}
-          spaceBetween={16}
-          slidesPerView={1.1}
-          centeredSlides={true}
-          loop={prioritizedReels.length > 1}
-          autoplay={{
-            delay: 5000,
-            disableOnInteraction: true,
-            pauseOnMouseEnter: true,
-          }}
-          breakpoints={{
-            480: { slidesPerView: 1.5, spaceBetween: 12 },
-            640: { slidesPerView: 2, spaceBetween: 16 },
-            1024: { slidesPerView: 3, spaceBetween: 16, centeredSlides: false },
-            1280: { slidesPerView: 4, spaceBetween: 16, centeredSlides: false },
-          }}
-        >
-          {prioritizedReels.map((reel) => (
-            <SwiperSlide key={reel.id}>
-              <ReelCard reel={reel} onExpand={setExpandedReel} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        {loading ? (
+          <p className="py-8 text-center text-sm text-gray-500">Loading videos...</p>
+        ) : loadError ? (
+          <p role="alert" className="py-8 text-center text-sm text-red-600">
+            Videos are temporarily unavailable: {loadError}
+          </p>
+        ) : prioritizedReels.length === 0 ? (
+          <p className="py-8 text-center text-sm text-gray-500">No videos are available right now.</p>
+        ) : (
+          <Swiper
+            className="reels-swiper"
+            modules={[Autoplay]}
+            spaceBetween={16}
+            slidesPerView={1.1}
+            centeredSlides={true}
+            loop={prioritizedReels.length > 1}
+            autoplay={prioritizedReels.length > 1 ? {
+              delay: 5000,
+              disableOnInteraction: true,
+              pauseOnMouseEnter: true,
+            } : false}
+            breakpoints={{
+              480: { slidesPerView: 1.5, spaceBetween: 12 },
+              640: { slidesPerView: 2, spaceBetween: 16 },
+              1024: { slidesPerView: 3, spaceBetween: 16, centeredSlides: false },
+              1280: { slidesPerView: 4, spaceBetween: 16, centeredSlides: false },
+            }}
+          >
+            {prioritizedReels.map((reel) => (
+              <SwiperSlide key={reel.id}>
+                <ReelCard reel={reel} onExpand={setExpandedReel} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
       </div>
 
       {/* Modal */}

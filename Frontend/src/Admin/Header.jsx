@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../PrivateRouter/authContext";
-import productsData from "../data/products.json";
-import { getBackendAssetUrl } from "../api";
+import api, { getBackendAssetUrl } from "../api";
 import usePublicGallery from "../utils/usePublicGallery";
 
 const pageTitles = {
@@ -66,6 +65,8 @@ const Header = ({ onMenuClick }) => {
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [productsError, setProductsError] = useState("");
 
   const searchInputRef = useRef(null);
   const searchWrapperRef = useRef(null);
@@ -77,14 +78,38 @@ const Header = ({ onMenuClick }) => {
   const location = useLocation();
   const { gallery } = usePublicGallery();
 
+  useEffect(() => {
+    let active = true;
+    api.get("/api/products", { auth: false })
+      .then(({ data }) => {
+        if (!Array.isArray(data?.products)) {
+          throw new Error("The products response is invalid.");
+        }
+        if (active) {
+          setProducts(data.products);
+          setProductsError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setProductsError(error.message || "Unable to load catalog products.");
+          console.error("Unable to load products for header search:", error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const searchableItems = useMemo(() => {
-    const productItems = productsData.map((product) => ({
+    const productItems = products.map((product) => ({
       type: "product",
-      id: `product-${product.id}`,
+      id: `product-${product.productId || product.id}`,
       title: product.name,
       subtitle: product.category,
       meta: product.warranty || product.specification?.Warranty || "Ozone",
-      image: product.image?.[0] || "",
+      image: getBackendAssetUrl(product.coverImage || product.image?.[0]),
       path: "/products",
       state: { category: product.category },
     }));
@@ -100,7 +125,7 @@ const Header = ({ onMenuClick }) => {
     }));
 
     return [...productItems, ...quickPages, ...mediaItems];
-  }, [gallery]);
+  }, [gallery, products]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -181,8 +206,8 @@ const Header = ({ onMenuClick }) => {
   const statusUpdates = [
     {
       id: "catalog",
-      title: `${productsData.length} Active Catalog Products`,
-      description: "Mosquito Nets, Doors, Blinds & UPVC Systems",
+      title: productsError ? "Catalog unavailable" : `${products.length} Active Catalog Products`,
+      description: productsError || "Mosquito Nets, Doors, Blinds & UPVC Systems",
       to: "/products",
     },
     {

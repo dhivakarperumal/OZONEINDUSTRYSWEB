@@ -23,14 +23,11 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getBackendAssetUrl } from "../../api";
-import productsData from "../../data/products.json";
 import DateFilter from "../DateFilter/DateFilter.jsx";
 import {
   DEFAULT_DATE_RANGE,
   withDateRange,
 } from "../DateFilter/dateFilterUtils.js";
-
-const initialBadges = [...new Set(productsData.map((product) => product.badge).filter(Boolean))];
 
 function Products() {
   const navigate = useNavigate();
@@ -91,7 +88,7 @@ function Products() {
   }, [loadProducts]);
 
   const badgeOptions = useMemo(
-    () => [...new Set([...initialBadges, ...products.map((product) => product.badge).filter(Boolean)])],
+    () => [...new Set(products.map((product) => product.badge).filter(Boolean))],
     [products],
   );
 
