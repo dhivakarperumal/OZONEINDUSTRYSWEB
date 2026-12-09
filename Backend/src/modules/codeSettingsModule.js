@@ -1,27 +1,8 @@
 import { database } from "../config/database.js";
-import {
-  DEFAULT_CODE_SETTINGS,
-} from "./codeSettingsValidation.js";
+import { getCodeSettingsForUser } from "./businessCodeModule.js";
 
 export async function getCodeSettings(userId) {
-  const [rows] = await database.execute(
-    "SELECT settings_data AS settingsData FROM code_settings WHERE user_id = ? LIMIT 1",
-    [userId],
-  );
-  if (!rows[0]) return structuredClone(DEFAULT_CODE_SETTINGS);
-
-  const settings =
-    typeof rows[0].settingsData === "string"
-      ? JSON.parse(rows[0].settingsData)
-      : rows[0].settingsData;
-  return {
-    ...DEFAULT_CODE_SETTINGS,
-    ...settings,
-    codes: {
-      ...DEFAULT_CODE_SETTINGS.codes,
-      ...settings.codes,
-    },
-  };
+  return getCodeSettingsForUser(database, userId);
 }
 
 export async function saveCodeSettings(userId, settings) {

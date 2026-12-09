@@ -1,9 +1,11 @@
 import { database } from "../config/database.js";
 import { getExclusiveEndDate } from "./dateRange.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const productFields = `
   id,
   product_id AS productId,
+  business_code AS businessCode,
   user_id AS userId,
   slug,
   name,
@@ -34,6 +36,7 @@ const productFields = `
 const publicProductFields = `
   id,
   product_id AS productId,
+  business_code AS businessCode,
   slug,
   name,
   category,
@@ -217,9 +220,14 @@ export async function createProduct(userId, fields) {
 
     const id = result.insertId;
     const productId = `PROD${String(id).padStart(5, "0")}`;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "product",
+    );
     await connection.execute(
-      "UPDATE products SET product_id = ? WHERE id = ? AND user_id = ?",
-      [productId, id, userId],
+      "UPDATE products SET product_id = ?, business_code = ? WHERE id = ? AND user_id = ?",
+      [productId, businessCode, id, userId],
     );
 
     const product = await findProduct(userId, id, connection);

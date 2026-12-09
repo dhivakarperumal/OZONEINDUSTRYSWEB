@@ -1,7 +1,9 @@
 import { database } from "../config/database.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const bannerFields = `
   id,
+  business_code AS businessCode,
   title,
   subtitle,
   description,
@@ -13,6 +15,7 @@ const bannerFields = `
 `;
 const videoFields = `
   id,
+  business_code AS businessCode,
   title,
   video_url AS videoId,
   thumbnail_url AS thumbnail,
@@ -41,23 +44,42 @@ export async function listBanners(userId, { activeOnly = false } = {}) {
 }
 
 export async function createBanner(userId, fields) {
-  const [result] = await database.execute(
-    `INSERT INTO marketing_banners
-      (user_id, title, subtitle, description, image_url, mobile_image_url, link_url, banner_type, is_active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const businessCode = await allocateBusinessCode(
+      connection,
       userId,
-      fields.title,
-      fields.subtitle,
-      fields.description,
-      fields.image,
-      fields.mobile_image,
-      fields.link,
-      fields.type,
-      fields.active ? 1 : 0,
-    ],
-  );
-  return getBanner(userId, result.insertId);
+      "marketing",
+    );
+    const [result] = await connection.execute(
+      `INSERT INTO marketing_banners
+        (user_id, business_code, title, subtitle, description, image_url, mobile_image_url, link_url, banner_type, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        businessCode,
+        fields.title,
+        fields.subtitle,
+        fields.description,
+        fields.image,
+        fields.mobile_image,
+        fields.link,
+        fields.type,
+        fields.active ? 1 : 0,
+      ],
+    );
+    await connection.commit();
+    transactionStarted = false;
+    return getBanner(userId, result.insertId);
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function getBanner(userId, id) {
@@ -117,20 +139,39 @@ export async function listVideos({ userId, activeOnly = false } = {}) {
 }
 
 export async function createVideo(userId, fields) {
-  const [result] = await database.execute(
-    `INSERT INTO marketing_videos
-      (user_id, title, video_type, video_url, thumbnail_url, is_active)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [
+  const connection = await database.getConnection();
+  let transactionStarted = false;
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const businessCode = await allocateBusinessCode(
+      connection,
       userId,
-      fields.title,
-      fields.type,
-      fields.videoId,
-      fields.thumbnail,
-      fields.active ? 1 : 0,
-    ],
-  );
-  return getVideo(userId, result.insertId);
+      "marketing",
+    );
+    const [result] = await connection.execute(
+      `INSERT INTO marketing_videos
+        (user_id, business_code, title, video_type, video_url, thumbnail_url, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        businessCode,
+        fields.title,
+        fields.type,
+        fields.videoId,
+        fields.thumbnail,
+        fields.active ? 1 : 0,
+      ],
+    );
+    await connection.commit();
+    transactionStarted = false;
+    return getVideo(userId, result.insertId);
+  } catch (error) {
+    if (transactionStarted) await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function getVideo(userId, id) {

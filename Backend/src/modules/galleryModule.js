@@ -1,8 +1,10 @@
 import { database } from "../config/database.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const galleryFields = `
   id,
   gallery_id AS galleryId,
+  business_code AS businessCode,
   CONCAT('/uploads/gallery/', image_filename) AS image,
   title,
   category,
@@ -80,6 +82,7 @@ export async function listPublicGallery({ search, category, featured }) {
     `SELECT
        g.id,
        g.gallery_id AS galleryId,
+       g.business_code AS businessCode,
        CONCAT('/uploads/gallery/', g.image_filename) AS image,
        g.title,
        g.category,
@@ -123,9 +126,14 @@ export async function createGallery(userId, fields) {
 
     const id = result.insertId;
     const galleryId = `GALL${String(id).padStart(5, "0")}`;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "gallery",
+    );
     await connection.execute(
-      "UPDATE gallery SET gallery_id = ? WHERE id = ? AND user_id = ?",
-      [galleryId, id, userId],
+      "UPDATE gallery SET gallery_id = ?, business_code = ? WHERE id = ? AND user_id = ?",
+      [galleryId, businessCode, id, userId],
     );
 
     const gallery = await findGallery(userId, id, connection);

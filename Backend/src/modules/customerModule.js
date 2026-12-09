@@ -1,9 +1,11 @@
 import { database } from "../config/database.js";
 import { getExclusiveEndDate } from "./dateRange.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const customerFields = `
   id,
   customer_id AS customerId,
+  business_code AS businessCode,
   customer_name AS customerName,
   mobile_number AS mobileNumber,
   alternate_mobile_number AS alternateMobileNumber,
@@ -121,9 +123,14 @@ export async function createCustomerWithinTransaction(connection, userId, fields
   );
 
   const generatedCustomerId = `CUS${String(result.insertId).padStart(4, "0")}`;
+  const businessCode = await allocateBusinessCode(
+    connection,
+    userId,
+    "customer",
+  );
   await connection.execute(
-    "UPDATE customers SET customer_id = ? WHERE id = ? AND user_id = ?",
-    [generatedCustomerId, result.insertId, userId],
+    "UPDATE customers SET customer_id = ?, business_code = ? WHERE id = ? AND user_id = ?",
+    [generatedCustomerId, businessCode, result.insertId, userId],
   );
 
   const customer = await findCustomer(userId, generatedCustomerId, connection);

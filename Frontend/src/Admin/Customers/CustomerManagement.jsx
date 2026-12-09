@@ -1123,7 +1123,7 @@ export default function CustomerManagement() {
                               {displayName}
                             </p>
                             <p className="truncate font-mono text-[11px] font-semibold text-slate-400">
-                              S No. {serialNumber} · {customer.customerId}
+                              S No. {serialNumber} · {customer.businessCode || customer.customerId}
                             </p>
                           </div>
                         </div>
@@ -1260,8 +1260,13 @@ export default function CustomerManagement() {
                               <div>
                                 <p className="font-bold text-[#081A59]">{customer.customerName}</p>
                                 <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                                  {customer.customerId}
+                                  {customer.businessCode || customer.customerId}
                                 </p>
+                                {customer.businessCode && (
+                                  <p className="font-mono text-[10px] text-slate-400">
+                                    Legacy ID: {customer.customerId}
+                                  </p>
+                                )}
                               </div>
                             </div>
                           </td>

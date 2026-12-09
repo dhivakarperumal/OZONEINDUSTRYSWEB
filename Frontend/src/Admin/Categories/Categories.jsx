@@ -44,7 +44,7 @@ function CategoryDetails({ category, onClose, onEdit }) {
             </span>
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                {category.categoryId}
+                {category.businessCode || category.categoryId}
               </p>
               <h2 id="category-view-title" className="truncate text-lg font-extrabold">
                 {category.name}
@@ -677,8 +677,13 @@ function Categories() {
 
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
-                        {category.categoryId}
+                        {category.businessCode || category.categoryId}
                       </span>
+                      {category.businessCode && (
+                        <p className="mt-1 font-mono text-[10px] text-slate-400">
+                          Legacy ID: {category.categoryId}
+                        </p>
+                      )}
                     </td>
 
                     

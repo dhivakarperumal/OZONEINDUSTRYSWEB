@@ -1,8 +1,10 @@
 import { database } from "../config/database.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const serviceFields = `
   id,
   service_id AS serviceId,
+  business_code AS businessCode,
   title,
   icon,
   description,
@@ -56,7 +58,8 @@ export async function listServices(userId, { search, status }) {
 
 export async function listPublicServices() {
   const [rows] = await database.execute(
-    `SELECT s.id, s.title, s.icon, s.description, s.items
+    `SELECT s.id, s.business_code AS businessCode,
+            s.title, s.icon, s.description, s.items
      FROM services s
      INNER JOIN users u ON u.user_id = s.user_id
      WHERE s.status = 'Active' AND u.status = 'Active' AND LOWER(u.role) = 'admin'
@@ -92,9 +95,14 @@ export async function createService(userId, fields) {
 
     const id = result.insertId;
     const serviceId = `SERV${String(id).padStart(5, "0")}`;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "service",
+    );
     await connection.execute(
-      "UPDATE services SET service_id = ? WHERE id = ? AND user_id = ?",
-      [serviceId, id, userId],
+      "UPDATE services SET service_id = ?, business_code = ? WHERE id = ? AND user_id = ?",
+      [serviceId, businessCode, id, userId],
     );
 
     const service = await findService(userId, id, connection);

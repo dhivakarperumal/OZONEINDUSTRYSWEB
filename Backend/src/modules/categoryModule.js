@@ -1,8 +1,10 @@
 import { database } from "../config/database.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const categoryFields = `
   id,
   category_id AS categoryId,
+  business_code AS businessCode,
   slug,
   name,
   description,
@@ -92,6 +94,7 @@ export async function listPublicCategories({ search, parentId }) {
     `SELECT
        c.id,
        c.category_id AS categoryId,
+       c.business_code AS businessCode,
        c.slug,
        c.name,
        c.description,
@@ -156,9 +159,14 @@ export async function createCategory(userId, fields) {
 
     const id = result.insertId;
     const categoryId = `CAT${String(id).padStart(5, "0")}`;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "category",
+    );
     await connection.execute(
-      "UPDATE categories SET category_id = ? WHERE id = ? AND user_id = ?",
-      [categoryId, id, userId],
+      "UPDATE categories SET category_id = ?, business_code = ? WHERE id = ? AND user_id = ?",
+      [categoryId, businessCode, id, userId],
     );
 
     const category = await findCategory(userId, id, connection);

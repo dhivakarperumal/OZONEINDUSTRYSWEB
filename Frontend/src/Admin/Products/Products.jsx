@@ -466,7 +466,7 @@ function Products() {
                 <tr className="border-b-2 border-[#08C98B]/40 bg-gradient-to-r from-[#061844] via-[#082558] to-[#0A5253] text-[11px] font-bold uppercase tracking-wider text-sky-100">
                   <th className="w-16 px-4 py-4 text-center text-white">S No</th>
                   <th className="px-4 py-4 text-white">Product</th>
-                  <th className="px-4 py-4">Product ID</th>
+                  <th className="px-4 py-4">Business code</th>
                   <th className="px-4 py-4">Category &amp; Badge</th>
                   <th className="px-4 py-4">Specs &amp; Warranty</th>
                   <th className="px-4 py-4">Status</th>
@@ -516,8 +516,13 @@ function Products() {
 
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
-                        {product.productId}
+                        {product.businessCode || product.productId}
                       </span>
+                      {product.businessCode && (
+                        <p className="mt-1 font-mono text-[10px] text-slate-400">
+                          Legacy ID: {product.productId}
+                        </p>
+                      )}
                     </td>
 
                     <td className="px-4 py-3.5">
@@ -657,7 +662,7 @@ function Products() {
                   </div>
 
                   <span className="absolute right-3 top-3 rounded-lg border border-white/15 bg-slate-950/60 px-2 py-1 font-mono text-[10px] font-bold text-white backdrop-blur-md">
-                    {product.productId}
+                    {product.businessCode || product.productId}
                   </span>
 
                   {product.gallery.length + product.additionalImages.length > 0 && (

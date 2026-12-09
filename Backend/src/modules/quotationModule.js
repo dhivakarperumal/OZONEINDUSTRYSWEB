@@ -1,8 +1,10 @@
 import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 const quotationColumns = `
   q.id,
+  q.business_code AS businessCode,
   q.quote_number AS quoteNumber,
   DATE_FORMAT(q.issue_date, '%Y-%m-%d') AS issueDate,
   q.valid_days AS validDays,
@@ -218,9 +220,14 @@ export async function createQuotation(userId, fields, calculation, profile) {
     const fiscalYearStart = issueMonth >= 4 ? issueYear : issueYear - 1;
     const quoteNumber =
       `OE-${String(result.insertId).padStart(4, "0")}-${fiscalYearStart}-${fiscalYearStart + 1}`;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "quotation",
+    );
     await connection.execute(
-      "UPDATE quotation_pdf_preview SET quote_number = ? WHERE id = ? AND user_id = ?",
-      [quoteNumber, result.insertId, userId],
+      "UPDATE quotation_pdf_preview SET quote_number = ?, business_code = ? WHERE id = ? AND user_id = ?",
+      [quoteNumber, businessCode, result.insertId, userId],
     );
 
     for (const item of calculation.items) {

@@ -4,6 +4,7 @@ import {
   DEFAULT_CODE_SETTINGS,
   validateCodeSettings,
 } from "../src/modules/codeSettingsValidation.js";
+import { formatBusinessCode } from "../src/modules/businessCodeModule.js";
 
 test("code settings validation accepts marketing and normalizes prefixes", () => {
   const input = structuredClone(DEFAULT_CODE_SETTINGS);
@@ -36,4 +37,13 @@ test("code settings validation rejects missing types and invalid digit lengths",
   const invalidPrefix = structuredClone(DEFAULT_CODE_SETTINGS);
   invalidPrefix.codes.quotation.prefix = "QT--2026";
   assert.ok(validateCodeSettings(invalidPrefix).error);
+});
+
+test("business code formatting uses configured prefixes and number lengths", () => {
+  const settings = structuredClone(DEFAULT_CODE_SETTINGS);
+  settings.codes.quotation.prefix = "QT-2026-2027";
+  assert.equal(
+    formatBusinessCode(settings, "quotation", 4),
+    "OZ-QT-2026-2027-004",
+  );
 });

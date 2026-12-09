@@ -959,6 +959,11 @@ export default function QuotationsList() {
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
                           {quotation.quoteNumber}
                         </span>
+                        {quotation.businessCode && (
+                          <p className="mt-1 font-mono text-[10px] font-semibold text-emerald-700">
+                            {quotation.businessCode}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-4">
                         <p className="font-bold text-[#081A59]">{quotation.customerName}</p>

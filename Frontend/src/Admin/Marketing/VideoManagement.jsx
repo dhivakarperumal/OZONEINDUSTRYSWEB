@@ -695,6 +695,9 @@ const VideoManagement = () => {
                         <p className="truncate text-sm font-bold text-[#081A59]">
                           {video.title || "Untitled Video"}
                         </p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] font-semibold text-emerald-700">
+                          {video.businessCode || `Record #${video.id}`}
+                        </p>
                       </td>
 
                       <td className="px-4 py-3.5">

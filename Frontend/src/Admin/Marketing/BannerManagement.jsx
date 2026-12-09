@@ -695,6 +695,9 @@ const BannerManagement = () => {
                       <p className="truncate text-sm font-bold text-[#081A59]">
                         {banner.title || "Untitled Banner"}
                       </p>
+                      <p className="mt-0.5 truncate font-mono text-[11px] font-semibold text-emerald-700">
+                        {banner.businessCode || `Record #${banner.id}`}
+                      </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
                         {banner.subtitle || "No subtitle"}
                       </p>

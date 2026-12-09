@@ -28,6 +28,7 @@ const pageTitles = {
   "/admin/marketing/banners": "Banner Management",
   "/admin/marketing/videos": "Video Management",
   "/admin/marketing/quotations": "Quotation PDF Preview",
+  "/admin/marketing/code-settings": "Code Generation",
   "/admin/quotations": "Quotations",
   "/admin/quote": "New Quotation",
   "/admin/reviews": "Reviews & Ratings",

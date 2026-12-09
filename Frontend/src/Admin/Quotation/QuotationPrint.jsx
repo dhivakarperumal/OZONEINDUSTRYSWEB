@@ -46,6 +46,9 @@ function PrintBusinessHeader({ profile, quotation }) {
         <div className="grid grid-cols-[34%_66%] border-l border-black bg-[#c9dcef]">
           {[
             ["Qtn Ref", quotation.quoteNumber],
+            ...(quotation.businessCode
+              ? [["Business Code", quotation.businessCode]]
+              : []),
             ["Date", formatDate(quotation.issueDate)],
             ["GST No.", profile.gstNo],
             ["TIN No.", profile.tinNo],

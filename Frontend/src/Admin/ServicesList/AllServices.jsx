@@ -404,7 +404,7 @@ function AllServices() {
                         </span>
                         <div>
                           <span className="font-mono text-[11px] font-bold text-[#059669]">
-                            {service.serviceId}
+                            {service.businessCode || service.serviceId}
                           </span>
                           <p className="text-[11px] font-medium text-slate-400">
                             Record #{service.id}
@@ -531,8 +531,13 @@ function AllServices() {
 
                       <td className="whitespace-nowrap px-4 py-4">
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
-                          {service.serviceId}
+                          {service.businessCode || service.serviceId}
                         </span>
+                        {service.businessCode && (
+                          <p className="mt-1 font-mono text-[10px] text-slate-400">
+                            Legacy ID: {service.serviceId}
+                          </p>
+                        )}
                         <p className="mt-1 text-[11px] font-medium text-slate-400">
                           ID #{service.id}
                         </p>

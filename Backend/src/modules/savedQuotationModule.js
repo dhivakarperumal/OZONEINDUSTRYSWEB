@@ -2,6 +2,7 @@ import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
 import { upsertCustomerFromQuotationWithinTransaction } from "./customerModule.js";
 import { getExclusiveEndDate } from "./dateRange.js";
+import { allocateBusinessCode } from "./businessCodeModule.js";
 
 function mapQuotation(row) {
   const quotationData = parseJsonValue(
@@ -15,6 +16,7 @@ function mapQuotation(row) {
   return {
     ...quotationData,
     id: Number(row.id),
+    businessCode: row.businessCode,
     quoteNumber: row.quoteNumber,
     issueDate:
       typeof quotationData.issueDate === "string"
@@ -77,7 +79,8 @@ export async function listSavedQuotations(userId, dateRange = null) {
     values.push(dateRange.startDate, dateRange.endDate);
   }
   const [rows] = await database.execute(
-    `SELECT id, quote_number AS quoteNumber,
+    `SELECT id, business_code AS businessCode,
+            quote_number AS quoteNumber,
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
             status,
@@ -95,7 +98,8 @@ export async function listSavedQuotations(userId, dateRange = null) {
 
 export async function getSavedQuotation(userId, id) {
   const [rows] = await database.execute(
-    `SELECT id, quote_number AS quoteNumber,
+    `SELECT id, business_code AS businessCode,
+            quote_number AS quoteNumber,
             DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
             customer_name AS customerName,
             status,
@@ -125,12 +129,18 @@ export async function createSavedQuotation(
   try {
     await connection.beginTransaction();
     transactionStarted = true;
+    const businessCode = await allocateBusinessCode(
+      connection,
+      userId,
+      "quotation",
+    );
     const [result] = await connection.execute(
       `INSERT INTO saved_quotations
-        (user_id, quote_number, issue_date, customer_name, status, quotation_data)
-       VALUES (?, NULL, ?, ?, 'Pending', ?)`,
+        (user_id, quote_number, business_code, issue_date, customer_name, status, quotation_data)
+       VALUES (?, NULL, ?, ?, ?, 'Pending', ?)`,
       [
         userId,
+        businessCode,
         fields.issueDate,
         fields.customerName,
         JSON.stringify({
@@ -158,7 +168,8 @@ export async function createSavedQuotation(
     );
 
     const [rows] = await connection.execute(
-      `SELECT id, quote_number AS quoteNumber,
+      `SELECT id, business_code AS businessCode,
+              quote_number AS quoteNumber,
               DATE_FORMAT(issue_date, '%Y-%m-%d') AS issueDate,
               customer_name AS customerName,
               status,
@@ -215,15 +226,21 @@ export async function copyLegacyQuotations(userId, quotations) {
       const quotationData = { ...quotation };
       delete quotationData.id;
       delete quotationData.createdAt;
+      const businessCode = await allocateBusinessCode(
+        connection,
+        userId,
+        "quotation",
+      );
 
       await connection.execute(
         `INSERT INTO saved_quotations
-          (user_id, quote_number, issue_date, customer_name,
+          (user_id, quote_number, business_code, issue_date, customer_name,
            quotation_data, source_quotation_id)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           userId,
           quotation.quoteNumber,
+          businessCode,
           quotation.issueDate,
           quotation.customerName,
           JSON.stringify(quotationData),

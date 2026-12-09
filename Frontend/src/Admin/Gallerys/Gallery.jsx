@@ -591,8 +591,13 @@ function Gallery() {
 
                       <td className="whitespace-nowrap px-4 py-3.5">
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
-                          {item.galleryId}
+                          {item.businessCode || item.galleryId}
                         </span>
+                        {item.businessCode && (
+                          <p className="mt-1 font-mono text-[10px] text-slate-400">
+                            Legacy ID: {item.galleryId}
+                          </p>
+                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3.5">
@@ -721,7 +726,7 @@ function Gallery() {
                   </div>
 
                   <span className="rounded-lg border border-white/15 bg-slate-950/60 px-2 py-1 font-mono text-[10px] font-bold text-white backdrop-blur-md">
-                    {item.galleryId}
+                    {item.businessCode || item.galleryId}
                   </span>
                 </div>
 
