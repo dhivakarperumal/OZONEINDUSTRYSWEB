@@ -2,12 +2,6 @@ import { Link } from "react-router-dom";
 import { getBackendAssetUrl } from "../api";
 import usePublicCategories from "../utils/usePublicCategories";
 
-const productCategoryBySlug = new Map([
-    ["mosquito-net-windows", "Mosquito Nets"],
-    ["mosquito-net-doors", "Mosquito Doors"],
-    ["blinds", "Window Blinds"],
-]);
-
 const CategorySection = () => {
     const { categories, loading, error } = usePublicCategories();
 
@@ -61,9 +55,7 @@ const CategorySection = () => {
                         <Link
                             key={category.id}
                             to="/products"
-                            state={{
-                                category: productCategoryBySlug.get(category.slug) || category.name,
-                            }}
+                            state={{ category: category.name }}
                             className="group"
                         >
                             <div className="relative bg-white rounded-[32px] p-8 shadow-lg border border-gray-100 hover:border-[#0c5940]/30 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl overflow-hidden">
