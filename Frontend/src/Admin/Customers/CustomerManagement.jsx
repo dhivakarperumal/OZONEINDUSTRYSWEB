@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -57,13 +56,6 @@ const initialForm = {
 };
 
 const pageSize = 10;
-
-function formatDate(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(date);
-}
 
 function customerPayload(form) {
   return {
@@ -136,7 +128,7 @@ function DetailModal({ customer, onClose, onEdit, onCreateQuotation }) {
         </header>
 
         <div className="space-y-5 overflow-y-auto p-5 sm:p-6">
-          <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Account Status
@@ -157,15 +149,6 @@ function DetailModal({ customer, onClose, onEdit, onCreateQuotation }) {
                   {customer.status || "Unknown"}
                 </span>
               </div>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Created Date
-              </p>
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold text-[#081A59]">
-                <CalendarDays className="h-4 w-4 text-[#059669]" />
-                {formatDate(customer.createdAt)}
-              </p>
             </div>
           </div>
 
@@ -1182,12 +1165,7 @@ export default function CustomerManagement() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        {formatDate(customer.createdAt)}
-                      </span>
-
+                    <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -1255,9 +1233,6 @@ export default function CustomerManagement() {
                       </th>
                       <th scope="col" className="px-4 py-4">
                         Status
-                      </th>
-                      <th scope="col" className="px-4 py-4">
-                        Created
                       </th>
                       <th scope="col" className="px-5 py-4 text-right text-white">
                         Actions
@@ -1330,10 +1305,6 @@ export default function CustomerManagement() {
                               />
                               {customer.status}
                             </span>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-xs font-medium text-slate-500">
-                            <CalendarDays className="mr-1 inline h-3.5 w-3.5 text-slate-400" />
-                            {formatDate(customer.createdAt)}
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex justify-end gap-1.5">
