@@ -396,7 +396,7 @@ export default function HomeReviews() {
               autoplay={allReviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
               onSwiper={setSwiperInstance}
               breakpoints={{ 320: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
-              className="pb-12"
+              className="reviews-swiper pb-12"
             >
               {allReviews.map((review) => <SwiperSlide key={review.reviewId} className="!flex h-auto"><ReviewCard review={review} featured={review.isFeatured} /></SwiperSlide>)}
             </Swiper>
@@ -432,6 +432,19 @@ export default function HomeReviews() {
         </div>
       </div>
       {formOpen && <CustomerReviewForm products={products} onClose={() => setFormOpen(false)} onSubmitted={() => setRefresh((value) => value + 1)} />}
+      <style>{`
+        .reviews-swiper .swiper-wrapper {
+          height: auto;
+          align-items: stretch;
+        }
+        .reviews-swiper .swiper-slide {
+          display: flex;
+          height: auto;
+        }
+        .reviews-swiper .swiper-slide > article {
+          width: 100%;
+        }
+      `}</style>
     </section>
   );
 }
