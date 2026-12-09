@@ -822,11 +822,7 @@ export default function QuotationsList() {
                       </span>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1 font-medium">
-                        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-                        {formatDate(quotation.issueDate)}
-                      </span>
+                    <div className="mt-4 flex items-center rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-600">
                       <span className="font-semibold text-[#081A59]">
                         {itemCount} line item{itemCount === 1 ? "" : "s"}
                       </span>
@@ -897,9 +893,6 @@ export default function QuotationsList() {
                       Quotation No.
                     </th>
                     <th scope="col" className="px-4 py-4">
-                      Date
-                    </th>
-                    <th scope="col" className="px-4 py-4">
                       Customer
                     </th>
                     <th scope="col" className="px-4 py-4">
@@ -929,10 +922,6 @@ export default function QuotationsList() {
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
                           {quotation.quoteNumber}
                         </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-xs font-medium text-slate-600">
-                        <CalendarDays className="mr-1 inline h-3.5 w-3.5 text-slate-400" />
-                        {formatDate(quotation.issueDate)}
                       </td>
                       <td className="px-4 py-4">
                         <p className="font-bold text-[#081A59]">{quotation.customerName}</p>

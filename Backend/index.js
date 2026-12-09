@@ -23,6 +23,7 @@ import documentProfileRouter from "./src/routers/documentProfileRouter.js";
 import quotationRouter from "./src/routers/quotationRouter.js";
 import savedQuotationRouter from "./src/routers/savedQuotationRouter.js";
 import receiptRouter from "./src/routers/receiptRouter.js";
+import quotationProductsRouter from "./src/routers/quotationProductsRouter.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -41,6 +42,7 @@ app.use("/api/admin/document-profile", documentProfileRouter);
 app.use("/api/admin/quotations", quotationRouter);
 app.use("/api/admin/saved-quotations", savedQuotationRouter);
 app.use("/api/admin/receipts", receiptRouter);
+app.use("/api/quotationproducts", quotationProductsRouter);
 app.use("/api/admin/categories", categoryRouter);
 app.use("/api/admin/gallery", galleryRouter);
 app.use("/api/admin/products", productRouter);

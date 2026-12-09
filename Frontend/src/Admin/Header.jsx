@@ -33,6 +33,7 @@ const pageTitles = {
   "/admin/quote": "New Quotation",
   "/admin/reviews": "Reviews & Ratings",
   "/admin/products": "Product Management",
+  "/admin/quotation-products": "Quotation Price List",
   "/admin/products/new": "Add New Product",
   "/admin/categories": "Category Management",
   "/admin/services": "Service Management",

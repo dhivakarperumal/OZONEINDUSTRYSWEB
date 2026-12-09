@@ -152,6 +152,96 @@ function TextField({
   );
 }
 
+function SystemTypeField({
+  index,
+  value,
+  isOpen,
+  products,
+  loading,
+  error,
+  onFocus,
+  onChange,
+  onBlur,
+  onSelect,
+}) {
+  const inputId = `quotation-system-type-${index}`;
+  const optionsId = `quotation-product-options-${index}`;
+
+  return (
+    <div className="relative sm:col-span-2 lg:col-span-4">
+      <label
+        htmlFor={inputId}
+        className="mb-1.5 block text-xs font-bold text-slate-600"
+      >
+        System Type *
+      </label>
+      <input
+        id={inputId}
+        type="text"
+        name="systemType"
+        value={value ?? ""}
+        onFocus={() => onFocus(index)}
+        onChange={(event) => onChange(index, event)}
+        onBlur={() => onBlur(index)}
+        required
+        maxLength={255}
+        placeholder="Type to search quotation products..."
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? optionsId : undefined}
+        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+      />
+      {isOpen && (
+        <div
+          id={optionsId}
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+        >
+          {loading ? (
+            <p className="flex items-center gap-2 px-3 py-3 text-xs font-medium text-slate-500">
+              <LoaderCircle className="h-4 w-4 animate-spin text-emerald-600" />
+              Searching quotation products...
+            </p>
+          ) : error ? (
+            <p role="status" className="px-3 py-3 text-xs font-medium text-rose-600">
+              {error}
+            </p>
+          ) : products.length ? (
+            products.map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                role="option"
+                aria-selected="false"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onSelect(index, product)}
+                className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-slate-800">
+                    {product.productName}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[11px] font-semibold text-slate-400">
+                    {product.productId}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-extrabold tabular-nums text-emerald-700">
+                  {formatMoney(product.squareFitPrice)} / sq.ft
+                </span>
+              </button>
+            ))
+          ) : (
+            <p role="status" className="px-3 py-3 text-xs font-medium text-slate-500">
+              No matching quotation products.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CalculatedField({ label, value, highlight = false }) {
   return (
     <div className="min-w-0">
@@ -188,9 +278,20 @@ export default function NewQuotation() {
   const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
   const [customerSearchError, setCustomerSearchError] = useState("");
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [activeSystemTypeIndex, setActiveSystemTypeIndex] = useState(null);
+  const [quotationProductSuggestions, setQuotationProductSuggestions] = useState([]);
+  const [quotationProductSearchLoading, setQuotationProductSearchLoading] =
+    useState(false);
+  const [quotationProductSearchError, setQuotationProductSearchError] =
+    useState("");
   const autoFilledCustomerRef = useRef(null);
+  const activeSystemTypeIndexRef = useRef(null);
   const preselectedCustomerRef = useRef(location.state?.customer || null);
   const quotationPageLoadStartedRef = useRef(false);
+  const activeSystemTypeQuery =
+    activeSystemTypeIndex === null
+      ? ""
+      : quotationForm.items[activeSystemTypeIndex]?.systemType || "";
 
   const loadQuotationPage = useCallback(async () => {
     if (quotationPageLoadStartedRef.current) return;
@@ -273,6 +374,46 @@ export default function NewQuotation() {
       window.clearTimeout(timer);
     };
   }, [customerSearch]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const query = activeSystemTypeQuery.trim();
+    if (activeSystemTypeIndex === null || !query) return undefined;
+
+    const timer = window.setTimeout(async () => {
+      setQuotationProductSearchLoading(true);
+      setQuotationProductSuggestions([]);
+      setQuotationProductSearchError("");
+      try {
+        const params = new URLSearchParams({
+          search: query,
+          sort: "newest",
+          page: "1",
+          pageSize: "20",
+        });
+        const { data } = await api.get(
+          `/api/quotationproducts?${params.toString()}`,
+        );
+        if (!Array.isArray(data?.products)) {
+          throw new Error("The quotation products response was invalid.");
+        }
+        if (!cancelled) setQuotationProductSuggestions(data.products);
+      } catch (requestError) {
+        if (!cancelled) {
+          setQuotationProductSearchError(
+            requestError.message || "Could not search quotation products.",
+          );
+        }
+      } finally {
+        if (!cancelled) setQuotationProductSearchLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeSystemTypeIndex, activeSystemTypeQuery]);
 
   useEffect(() => {
     const mobile = quotationForm.customerMobile.trim();
@@ -427,6 +568,50 @@ export default function NewQuotation() {
         itemIndex === index ? { ...item, [name]: value } : item,
       ),
     }));
+    if (name === "systemType") {
+      activeSystemTypeIndexRef.current = index;
+      setActiveSystemTypeIndex(index);
+      setQuotationProductSuggestions([]);
+      setQuotationProductSearchLoading(false);
+      setQuotationProductSearchError("");
+    }
+  };
+
+  const openSystemTypeSuggestions = (index) => {
+    activeSystemTypeIndexRef.current = index;
+    setActiveSystemTypeIndex(index);
+    setQuotationProductSuggestions([]);
+    setQuotationProductSearchLoading(false);
+    setQuotationProductSearchError("");
+  };
+
+  const selectQuotationProduct = (index, product) => {
+    setQuotationForm((current) => ({
+      ...current,
+      items: current.items.map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              systemType: product.productName,
+              rate: String(product.squareFitPrice),
+            }
+          : item,
+      ),
+    }));
+    activeSystemTypeIndexRef.current = null;
+    setActiveSystemTypeIndex(null);
+    setQuotationProductSuggestions([]);
+  };
+
+  const closeSystemTypeSuggestions = (index) => {
+    window.setTimeout(() => {
+      if (activeSystemTypeIndexRef.current !== index) return;
+      activeSystemTypeIndexRef.current = null;
+      setActiveSystemTypeIndex(null);
+      setQuotationProductSuggestions([]);
+      setQuotationProductSearchLoading(false);
+      setQuotationProductSearchError("");
+    }, 120);
   };
 
   const addItem = () => {
@@ -437,6 +622,8 @@ export default function NewQuotation() {
   };
 
   const removeItem = (index) => {
+    activeSystemTypeIndexRef.current = null;
+    setActiveSystemTypeIndex(null);
     setQuotationForm((current) => ({
       ...current,
       items: current.items.filter((_, itemIndex) => itemIndex !== index),
@@ -445,6 +632,9 @@ export default function NewQuotation() {
 
   const handleResetForm = () => {
     autoFilledCustomerRef.current = null;
+    activeSystemTypeIndexRef.current = null;
+    setActiveSystemTypeIndex(null);
+    setQuotationProductSuggestions([]);
     setCustomerLookup({ mobile: "", status: "idle", message: "" });
     setCustomerSearch("");
     setCustomerResults([]);
@@ -731,6 +921,7 @@ export default function NewQuotation() {
                     value={quotationForm.validDays}
                     onChange={handleQuotationChange}
                     required
+                    placeholder="e.g., 15"
                   />
                   <TextField
                     label="Customer Name *"
@@ -956,15 +1147,17 @@ export default function NewQuotation() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-                      <TextField
-                        label="System Type *"
-                        name="systemType"
+                      <SystemTypeField
+                        index={index}
                         value={item.systemType}
-                        onChange={(event) => handleItemChange(index, event)}
-                        required
-                        maxLength={255}
-                        placeholder="e.g., Pleated Mosquito Door"
-                        className="sm:col-span-2 lg:col-span-4"
+                        isOpen={activeSystemTypeIndex === index}
+                        products={quotationProductSuggestions}
+                        loading={quotationProductSearchLoading}
+                        error={quotationProductSearchError}
+                        onFocus={openSystemTypeSuggestions}
+                        onChange={handleItemChange}
+                        onBlur={closeSystemTypeSuggestions}
+                        onSelect={selectQuotationProduct}
                       />
                       <TextField
                         label="Width (cm) *"
@@ -975,6 +1168,7 @@ export default function NewQuotation() {
                         value={item.widthCm}
                         onChange={(event) => handleItemChange(index, event)}
                         required
+                        placeholder="e.g., 120"
                         className="lg:col-span-2"
                       />
                       <TextField
@@ -986,6 +1180,7 @@ export default function NewQuotation() {
                         value={item.heightCm}
                         onChange={(event) => handleItemChange(index, event)}
                         required
+                        placeholder="e.g., 150"
                         className="lg:col-span-2"
                       />
                       <TextField
@@ -997,6 +1192,7 @@ export default function NewQuotation() {
                         value={item.quantity}
                         onChange={(event) => handleItemChange(index, event)}
                         required
+                        placeholder="e.g., 1"
                         className="lg:col-span-2"
                       />
                       <TextField
@@ -1008,6 +1204,7 @@ export default function NewQuotation() {
                         value={item.rate}
                         onChange={(event) => handleItemChange(index, event)}
                         required
+                        placeholder="e.g., 250.00"
                         className="lg:col-span-2"
                       />
                       <TextField
@@ -1074,6 +1271,7 @@ export default function NewQuotation() {
                   step="0.01"
                   value={quotationForm.technicianCharges}
                   onChange={handleQuotationChange}
+                  placeholder="e.g., 0.00"
                 />
                 <TextField
                   label="CGST (%)"
@@ -1083,6 +1281,7 @@ export default function NewQuotation() {
                   step="0.01"
                   value={quotationForm.cgstRate}
                   onChange={handleQuotationChange}
+                  placeholder="e.g., 9"
                 />
                 <TextField
                   label="SGST (%)"
@@ -1092,6 +1291,7 @@ export default function NewQuotation() {
                   step="0.01"
                   value={quotationForm.sgstRate}
                   onChange={handleQuotationChange}
+                  placeholder="e.g., 9"
                 />
               </div>
 

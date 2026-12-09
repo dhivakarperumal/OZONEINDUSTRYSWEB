@@ -25,6 +25,7 @@ import {
   Star,
   Megaphone,
   Video,
+  CircleDollarSign,
 } from "lucide-react";
 
 const navSections = [
@@ -65,6 +66,7 @@ const navSections = [
         icon: Package,
         children: [
           { path: "/admin/products", label: "All Products", icon: Package },
+          { path: "/admin/quotation-products", label: "QutationPro Price", icon: CircleDollarSign },
           { path: "/admin/categories", label: "Categories", icon: Tags },
         ],
       },
