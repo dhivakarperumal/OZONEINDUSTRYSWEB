@@ -10,7 +10,7 @@ import HomeReviews from './HomeReviews'
 import HomeGallery from './HomeGallery'
 import HomeFAQ from './HomeFAQ'
 import CompanyLogos from './CompanyLogos'
-import InstagramReels from './InstagramReels'
+// import InstagramReels from './InstagramReels'
 import CategorySection from "./CategorySection";
 import ServiceSwiper from "./ServiceSwiper";
 import ServicesInstallation from "../Pages/ServicesInstallation";
