@@ -4,19 +4,16 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
-  Mail,
   MessageSquareText,
-  Phone,
   Quote,
   ShieldCheck,
   Star,
   X,
 } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination } from "swiper/modules";
+import { Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
-import "swiper/css/pagination";
 import api, { getBackendAssetUrl } from "../api";
 
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -113,22 +110,6 @@ function ReviewCard({ review, featured = false }) {
               <p className="text-[11px] text-white/45">{formatDate(review.createdAt)}</p>
             </div>
           </div>
-          {(review.customerPhone || review.customerEmail) && (
-            <div className="flex min-w-0 flex-col gap-1 text-[10px] text-white/55 sm:items-end">
-              {review.customerPhone && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3 w-3 shrink-0" />
-                  {review.customerPhone}
-                </span>
-              )}
-              {review.customerEmail && (
-                <span className="inline-flex max-w-full items-center gap-1.5">
-                  <Mail className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{review.customerEmail}</span>
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </article>
@@ -360,6 +341,7 @@ export default function HomeReviews() {
 
   const average = Number(ratingSummary.averageRating || 0);
   const total = Number(ratingSummary.totalReviews || 0);
+  const allReviews = [...featuredReviews, ...reviews];
 
   return (
     <section className="relative overflow-hidden py-20" style={{ background: "linear-gradient(135deg, #081A59 0%, #0c5940 100%)" }}>
@@ -387,48 +369,18 @@ export default function HomeReviews() {
 
         {reviewsError && <p role="alert" className="mb-6 rounded-xl border border-rose-200/20 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">Customer reviews are temporarily unavailable: {reviewsError}</p>}
         {loading && <div className="py-12 text-center text-sm font-semibold text-white/70">Loading customer reviews...</div>}
-        {!loading && !reviewsError && featuredReviews.length > 0 && (
-          <div className="mb-10">
-            <h3 className="mb-4 text-lg font-extrabold text-white">Featured reviews</h3>
+        {!loading && !reviewsError && allReviews.length > 0 && (
+          <div className="relative">
             <Swiper
               modules={[Autoplay]}
-              spaceBetween={30}
-              loop={featuredReviews.length >= 4}
-              autoplay={featuredReviews.length > 1 ? {
-                delay: 3500,
-                disableOnInteraction: false,
-                pauseOnMouseEnter: true,
-              } : false}
-              breakpoints={{
-                0: { slidesPerView: 1 },
-                640: { slidesPerView: 1.2 },
-                768: { slidesPerView: 2 },
-                1024: { slidesPerView: 3 },
-              }}
-              className="pb-12"
-            >
-              {featuredReviews.map((review) => (
-                <SwiperSlide key={review.reviewId} className="h-auto">
-                  <ReviewCard review={review} featured />
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        )}
-        {!loading && !reviewsError && reviews.length > 0 && (
-          <div className="relative">
-            {featuredReviews.length > 0 && <h3 className="mb-4 text-lg font-extrabold text-white">More customer reviews</h3>}
-            <Swiper
-              modules={[Autoplay, Pagination]}
               spaceBetween={20}
-              loop={reviews.length > 3}
-              autoplay={reviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
+              loop={allReviews.length > 3}
+              autoplay={allReviews.length > 1 ? { delay: 4500, disableOnInteraction: false } : false}
               onSwiper={setSwiperInstance}
-              pagination={{ clickable: true, dynamicBullets: true }}
               breakpoints={{ 320: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
-              className="pb-12"
+              className="reviews-swiper pb-12"
             >
-              {reviews.map((review) => <SwiperSlide key={review.reviewId}><ReviewCard review={review} /></SwiperSlide>)}
+              {allReviews.map((review) => <SwiperSlide key={review.reviewId} className="!flex h-auto"><ReviewCard review={review} featured={review.isFeatured} /></SwiperSlide>)}
             </Swiper>
             <button type="button" onClick={() => swiperInstance?.slidePrev()} aria-label="Previous reviews" className="absolute -left-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronLeft size={20} /></button>
             <button type="button" onClick={() => swiperInstance?.slideNext()} aria-label="Next reviews" className="absolute -right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/30 lg:flex"><ChevronRight size={20} /></button>
@@ -441,11 +393,12 @@ export default function HomeReviews() {
           </div>
         )}
         {!loading && !reviewsError && (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { value: total.toLocaleString(), label: "Approved Reviews" },
-              { value: `${average.toFixed(1)}★`, label: "Average Rating" },
-              { value: "Moderated", label: "Customer Feedback" },
+              { value: "500+", label: "Happy Clients" },
+              { value: "4.9★", label: "Average Rating" },
+              { value: "15+", label: "Years Trusted" },
+              { value: "100%", label: "Verified Reviews" },
             ].map((item) => (
               <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 px-3 py-4 text-center backdrop-blur-sm">
                 <div className="text-2xl font-black text-white">{item.value}</div>
@@ -454,17 +407,21 @@ export default function HomeReviews() {
             ))}
           </div>
         )}
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 text-center">
-          {productsError && <p role="alert" className="text-xs text-rose-100">Review submissions are unavailable: {productsError}</p>}
-          <button type="button" onClick={() => setFormOpen(true)} disabled={!products.length} className="inline-flex items-center gap-2 rounded-xl bg-[#08C98B] px-5 py-3 text-sm font-bold text-[#04241C] shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60">
-            <BadgeCheck className="h-4 w-4" /> Write a Review
-          </button>
-        </div>
+       
       </div>
       {formOpen && <CustomerReviewForm products={products} onClose={() => setFormOpen(false)} onSubmitted={() => setRefresh((value) => value + 1)} />}
       <style>{`
-        .swiper-pagination-bullet { background: rgba(255,255,255,0.4); }
-        .swiper-pagination-bullet-active { background: #06C167; }
+        .reviews-swiper .swiper-wrapper {
+          height: auto;
+          align-items: stretch;
+        }
+        .reviews-swiper .swiper-slide {
+          display: flex;
+          height: auto;
+        }
+        .reviews-swiper .swiper-slide > article {
+          width: 100%;
+        }
       `}</style>
     </section>
   );
