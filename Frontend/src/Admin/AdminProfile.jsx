@@ -4,6 +4,9 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
   Mail,
   MapPin,
   Phone,
@@ -23,6 +26,17 @@ function AdminProfile() {
     address: user?.address || "",
   });
   const [saving, setSaving] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [visiblePasswords, setVisiblePasswords] = useState({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -52,6 +66,49 @@ function AdminProfile() {
       toast.error(error.message || "Failed to update profile.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = (event) => {
+    const { name, value } = event.target;
+    setPasswordData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const togglePasswordVisibility = (field) => {
+    setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
+  };
+
+  const handlePasswordSubmit = async (event) => {
+    event.preventDefault();
+    if (passwordData.newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters.");
+      return;
+    }
+    if (new TextEncoder().encode(passwordData.newPassword).length > 72) {
+      toast.error("New password must be no more than 72 bytes.");
+      return;
+    }
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast.error("New passwords do not match.");
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      await api.patch("/api/users/me/password", {
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+      });
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      toast.success("Password updated successfully.");
+    } catch (error) {
+      toast.error(error.message || "Failed to update password.");
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -161,6 +218,7 @@ function AdminProfile() {
                     id="profile-name"
                     type="text"
                     name="name"
+                    placeholder="Enter your full name"
                     value={formData.name}
                     onChange={handleChange}
                     required
@@ -182,6 +240,7 @@ function AdminProfile() {
                     id="profile-email"
                     type="email"
                     name="email"
+                    placeholder="Enter your email address"
                     value={formData.email}
                     onChange={handleChange}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
@@ -245,6 +304,139 @@ function AdminProfile() {
           </form>
         </article>
       </div>
+
+      <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <KeyRound className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="text-base font-extrabold text-[#081A59]">
+              Update Password
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Enter your current password and choose a new password of at least 8 characters.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="current-password"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Current Password
+              </label>
+              <div className="relative">
+                <input
+                  id="current-password"
+                  type={visiblePasswords.currentPassword ? "text" : "password"}
+                  name="currentPassword"
+                  autoComplete="current-password"
+                  placeholder="Enter current password"
+                  value={passwordData.currentPassword}
+                  onChange={handlePasswordChange}
+                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3.5 pr-10 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("currentPassword")}
+                  aria-label={`${visiblePasswords.currentPassword ? "Hide" : "Show"} current password`}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#081A59]"
+                >
+                  {visiblePasswords.currentPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="new-password"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  id="new-password"
+                  type={visiblePasswords.newPassword ? "text" : "password"}
+                  name="newPassword"
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  minLength={8}
+                  value={passwordData.newPassword}
+                  onChange={handlePasswordChange}
+                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3.5 pr-10 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("newPassword")}
+                  aria-label={`${visiblePasswords.newPassword ? "Hide" : "Show"} new password`}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#081A59]"
+                >
+                  {visiblePasswords.newPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="confirm-password"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Confirm New Password
+              </label>
+              <div className="relative">
+                <input
+                  id="confirm-password"
+                  type={visiblePasswords.confirmPassword ? "text" : "password"}
+                  name="confirmPassword"
+                  autoComplete="new-password"
+                  placeholder="Confirm new password"
+                  minLength={8}
+                  value={passwordData.confirmPassword}
+                  onChange={handlePasswordChange}
+                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3.5 pr-10 text-sm font-medium text-slate-800 outline-none transition focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("confirmPassword")}
+                  aria-label={`${visiblePasswords.confirmPassword ? "Hide" : "Show"} password confirmation`}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#081A59]"
+                >
+                  {visiblePasswords.confirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={savingPassword}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#081A59] to-[#0B3B8C] px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>{savingPassword ? "Updating..." : "Update Password"}</span>
+            </button>
+          </div>
+        </form>
+      </article>
     </div>
   );
 }

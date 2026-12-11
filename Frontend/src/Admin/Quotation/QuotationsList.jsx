@@ -276,6 +276,7 @@ export default function QuotationsList() {
     if (!query) return quotations;
     return quotations.filter((quotation) =>
       [
+        quotation.businessCode,
         quotation.quoteNumber,
         quotation.customerName,
         quotation.customerMobile,
@@ -836,7 +837,7 @@ export default function QuotationsList() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-[#081A59]">
-                          S No. {index + 1} · {quotation.quoteNumber}
+                          S No. {index + 1} · {quotation.businessCode || quotation.quoteNumber}
                         </span>
                         <h3 className="mt-2 truncate text-base font-extrabold text-[#081A59]">
                           {quotation.customerName}
@@ -957,13 +958,8 @@ export default function QuotationsList() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-4">
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
-                          {quotation.quoteNumber}
+                          {quotation.businessCode || quotation.quoteNumber}
                         </span>
-                        {quotation.businessCode && (
-                          <p className="mt-1 font-mono text-[10px] font-semibold text-emerald-700">
-                            {quotation.businessCode}
-                          </p>
-                        )}
                       </td>
                       <td className="px-4 py-4">
                         <p className="font-bold text-[#081A59]">{quotation.customerName}</p>
@@ -1064,7 +1060,7 @@ export default function QuotationsList() {
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-300">
                   <FileText className="h-3.5 w-3.5" />
-                  {viewingQuotation.quoteNumber}
+                  {viewingQuotation.businessCode || viewingQuotation.quoteNumber}
                 </p>
                 <h2 id="quotation-view-title" className="mt-1 truncate text-lg font-extrabold">
                   Quotation Details · {viewingQuotation.customerName}
@@ -1291,7 +1287,7 @@ export default function QuotationsList() {
                   Cancel quotation
                 </h2>
                 <p className="mt-0.5 text-xs text-rose-100">
-                  {cancellationTarget.quoteNumber}
+                  {cancellationTarget.businessCode || cancellationTarget.quoteNumber}
                 </p>
               </div>
             </header>
@@ -1374,7 +1370,7 @@ export default function QuotationsList() {
                   Schedule quotation follow-up
                 </h2>
                 <p className="mt-0.5 text-xs text-violet-100">
-                  {followUpTarget.quoteNumber}
+                  {followUpTarget.businessCode || followUpTarget.quoteNumber}
                 </p>
               </div>
             </header>

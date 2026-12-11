@@ -1,6 +1,7 @@
 import { rateLimit } from "express-rate-limit";
 import { Router } from "express";
 import {
+  changePassword,
   getMe,
   login,
   patchMe,
@@ -20,5 +21,6 @@ router.post("/register", authenticationLimiter, register);
 router.post("/login", authenticationLimiter, login);
 router.get("/me", requireAuth, getMe);
 router.patch("/me", requireAuth, patchMe);
+router.patch("/me/password", requireAuth, changePassword);
 
 export default router;

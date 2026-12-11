@@ -120,3 +120,22 @@ export async function updateCurrentUser(userId, fields) {
 
   return getActiveUserById(userId);
 }
+
+export async function changeCurrentUserPassword(userId, currentPassword, newPassword) {
+  const [rows] = await database.execute(
+    "SELECT password_hash FROM users WHERE user_id = ? AND status = 'Active' LIMIT 1",
+    [userId],
+  );
+  const user = rows[0];
+
+  if (!user || !(await bcrypt.compare(currentPassword, user.password_hash))) {
+    return false;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const [result] = await database.execute(
+    "UPDATE users SET password_hash = ? WHERE user_id = ? AND status = 'Active'",
+    [passwordHash, userId],
+  );
+  return result.affectedRows > 0;
+}
