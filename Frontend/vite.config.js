@@ -7,19 +7,19 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "https://ozoneindustrys.com",
+        target: "https://ozone.qtechx.com",
         changeOrigin: true,
       },
       "/banners": {
-        target: "https://ozoneindustrys.com",
+        target: "https://ozone.qtechx.com",
         changeOrigin: true,
       },
       "/videos": {
-        target: "https://ozoneindustrys.com",
+        target: "https://ozone.qtechx.com",
         changeOrigin: true,
       },
       "/uploads": {
-        target: "https://ozoneindustrys.com",
+        target: "https://ozone.qtechx.com",
         changeOrigin: true,
       },
     },

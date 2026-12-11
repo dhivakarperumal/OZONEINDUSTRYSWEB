@@ -17,7 +17,7 @@ function getStoredToken() {
   return localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey);
 }
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
+async function request(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = {};
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
@@ -33,6 +33,7 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
       ...(body !== undefined
         ? { body: isFormData ? body : JSON.stringify(body) }
         : {}),
+      ...(signal ? { signal } : {}),
     },
   );
   const responseText = await response.text();

@@ -10,43 +10,81 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/effect-fade';
 
-const Hero = () => {
-  const [catalogueOpen, setCatalogueOpen] = useState(false);
-  const [banners, setBanners] = useState([]);
-  const [bannerLoading, setBannerLoading] = useState(true);
-  const [bannerError, setBannerError] = useState('');
+const BANNER_CACHE_DURATION = 60_000;
+let cachedHeroBanners = null;
+let cachedHeroBannersAt = 0;
+let heroBannersRequest = null;
 
-  useEffect(() => {
-    let active = true;
+function getHeroBanners() {
+  if (
+    cachedHeroBanners !== null &&
+    Date.now() - cachedHeroBannersAt < BANNER_CACHE_DURATION
+  ) {
+    return Promise.resolve(cachedHeroBanners);
+  }
+  if (heroBannersRequest) return heroBannersRequest;
 
-    api.get('/banners', { auth: false })
-      .then(({ data }) => {
-        if (!Array.isArray(data)) {
-          throw new Error('The banners API returned an invalid response.');
-        }
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
+  heroBannersRequest = api.get('/banners', {
+    auth: false,
+    signal: controller.signal,
+  })
+    .then(({ data }) => {
+      if (!Array.isArray(data)) {
+        throw new Error('The banners API returned an invalid response.');
+      }
 
-        const heroBanners = data.filter(
+      const banners = data
+        .filter(
           (banner) =>
             banner?.active === true &&
             banner.type === 'hero' &&
             typeof banner.image === 'string' &&
             banner.image,
-        );
+        )
+        .map((banner) => ({
+          id: banner.id,
+          tag: 'Sales & Services',
+          title: banner.title,
+          highlight: banner.subtitle,
+          desc: banner.description,
+          bgImage: getBackendAssetUrl(banner.image),
+          mobileImage: banner.mobile_image
+            ? getBackendAssetUrl(banner.mobile_image)
+            : '',
+          link: banner.link,
+        }));
+
+      cachedHeroBanners = banners;
+      cachedHeroBannersAt = Date.now();
+      return banners;
+    })
+    .finally(() => {
+      window.clearTimeout(timeoutId);
+      heroBannersRequest = null;
+    });
+
+  return heroBannersRequest;
+}
+
+const Hero = () => {
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [banners, setBanners] = useState(cachedHeroBanners ?? []);
+  const [bannerLoading, setBannerLoading] = useState(cachedHeroBanners === null);
+  const [bannerError, setBannerError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    getHeroBanners()
+      .then((heroBanners) => {
         if (active) {
-          setBanners(heroBanners.map((banner) => ({
-            id: banner.id,
-            tag: 'Sales & Services',
-            title: banner.title,
-            highlight: banner.subtitle,
-            desc: banner.description,
-            bgImage: getBackendAssetUrl(banner.image),
-            mobileImage: banner.mobile_image
-              ? getBackendAssetUrl(banner.mobile_image)
-              : '',
-            link: banner.link,
-          })));
+          setBanners(heroBanners);
           if (heroBanners.length === 0) {
             setBannerError('No active hero banners are available.');
+          } else {
+            setBannerError('');
           }
         }
       })

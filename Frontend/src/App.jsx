@@ -119,6 +119,13 @@ function getCleanPath(pathname) {
   return pathname.replace(/\/?$/, "").replace(/\/+/g, "/") || "/";
 }
 
+const routeTransition = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -12 },
+  transition: { duration: 0.35, ease: "easeOut" },
+};
+
 function App() {
   const [loading] = useState(false);
   const location = useLocation();
@@ -132,42 +139,39 @@ function App() {
   return (
     <>
       <Seo {...seo} />
-      <AnimatePresence mode="wait">
+      <div className="flex min-h-screen min-w-0 flex-col">
         <motion.div
-          key={location.pathname}
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.05, ease: "easeOut" }}
+        >
+          <TopHeader />
+        </motion.div>
+
+        <Navbar />
+
+        <ScrollToTop />
+        <ScrollNavigator />
+        <AnimatePresence mode="wait">
+          <motion.main
+            key={location.pathname}
+            {...routeTransition}
+            className="relative min-w-0 flex-grow"
+          >
+            <Outlet />
+          </motion.main>
+        </AnimatePresence>
+
+        <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-          className="flex min-h-screen min-w-0 flex-col"
+          transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
         >
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.05, ease: "easeOut" }}
-          >
-            <TopHeader />
-          </motion.div>
-
-          <Navbar />
-
-          <ScrollToTop />
-          <ScrollNavigator />
-          <main className="relative min-w-0 flex-grow">
-            <Outlet />
-          </main>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
-          >
-            <Footer />
-          </motion.div>
-
-          <FloatingActions />
+          <Footer />
         </motion.div>
-      </AnimatePresence>
+
+        <FloatingActions />
+      </div>
     </>
   );
 }
