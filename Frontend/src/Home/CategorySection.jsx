@@ -56,9 +56,9 @@ const CategorySection = () => {
                             key={category.id}
                             to="/products"
                             state={{ category: category.name }}
-                            className="group"
+                            className="group h-full"
                         >
-                            <div className="relative bg-white rounded-[32px] p-8 shadow-lg border border-gray-100 hover:border-[#0c5940]/30 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl overflow-hidden">
+                            <div className="relative flex h-full flex-col bg-white rounded-[32px] p-8 shadow-lg border border-gray-100 hover:border-[#0c5940]/30 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl overflow-hidden">
 
                                 {/* Background Circle */}
                                 <div className="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-gradient-to-br from-[#0c5940]/15 to-[#081A59]/10 group-hover:scale-125 transition duration-700"></div>
@@ -81,15 +81,15 @@ const CategorySection = () => {
                                 </div>
 
                                 {/* Content */}
-                                <div className="relative z-10 mt-8 text-center">
-                                    <h3 className="text-xl font-bold bg-gradient-to-r from-[#0c5940] via-[#0a7d5a] to-[#08124E] bg-clip-text text-transparent">
+                                <div className="relative z-10 mt-8 flex flex-1 flex-col text-center">
+                                    <h3 className="min-h-14 text-xl font-bold bg-gradient-to-r from-[#0c5940] via-[#0a7d5a] to-[#08124E] bg-clip-text text-transparent">
                                         {category.name}
                                     </h3>
 
                                     {/* <p className="mt-3 text-sm text-slate-500">
                                         Premium fitment collection with elegant finishes.
                                     </p> */}
-                                    <div className="mt-6 inline-flex items-center gap-2 font-semibold group-hover:gap-4 transition-all duration-300">
+                                    <div className="mt-auto inline-flex items-center justify-center gap-2 font-semibold group-hover:gap-4 transition-all duration-300">
                                         <span className="bg-gradient-to-r from-[#08124E] to-[#0c5940] bg-clip-text text-transparent">
                                             Explore
                                         </span>
