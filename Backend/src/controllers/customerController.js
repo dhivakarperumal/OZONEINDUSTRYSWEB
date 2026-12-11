@@ -6,6 +6,7 @@ import {
   updateCustomer as updateCustomerRecord,
 } from "../modules/customerModule.js";
 import { parseDateRangeQuery } from "../modules/dateRange.js";
+import { isValidGstin, normalizeGstin } from "../modules/gstinValidation.js";
 
 const allowedFields = new Set([
   "customerName",
@@ -54,7 +55,7 @@ function validateCustomer(body) {
     mobileNumber: 10,
     alternateMobileNumber: 10,
     email: 254,
-    gstNumber: 40,
+    gstNumber: 15,
     fullAddress: 1000,
     doorNumber: 80,
     streetName: 150,
@@ -86,6 +87,10 @@ function validateCustomer(body) {
   }
   if (fields.email && !emailPattern.test(fields.email)) {
     return { error: "Email address is invalid." };
+  }
+  fields.gstNumber = normalizeGstin(fields.gstNumber);
+  if (fields.gstNumber && !isValidGstin(fields.gstNumber)) {
+    return { error: "GST number must be a valid 15-character GSTIN." };
   }
 
   const status = body.status === undefined ? "Active" : body.status;

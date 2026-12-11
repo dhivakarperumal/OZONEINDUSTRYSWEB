@@ -1,13 +1,25 @@
-@import "tailwindcss";
-
 /* Google Font */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
 
-html{
+html {
   scroll-behavior: smooth;
 }
 
-body{
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  overflow-x: hidden;
   font-family: "Poppins", sans-serif;
   background: var(--color-background);
   color: var(--color-text);
@@ -75,13 +87,11 @@ img{
 }
 
 a{
-    transition:.3s;
     text-decoration:none;
 }
 
 button{
     cursor:pointer;
-    transition:.35s;
 }
 
 
@@ -247,6 +257,17 @@ background-position:0% 50%;
 
 }
 
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 

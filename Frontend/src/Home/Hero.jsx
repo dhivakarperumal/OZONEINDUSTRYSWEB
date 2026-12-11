@@ -10,43 +10,81 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/effect-fade';
 
-const Hero = () => {
-  const [catalogueOpen, setCatalogueOpen] = useState(false);
-  const [banners, setBanners] = useState([]);
-  const [bannerLoading, setBannerLoading] = useState(true);
-  const [bannerError, setBannerError] = useState('');
+const BANNER_CACHE_DURATION = 60_000;
+let cachedHeroBanners = null;
+let cachedHeroBannersAt = 0;
+let heroBannersRequest = null;
 
-  useEffect(() => {
-    let active = true;
+function getHeroBanners() {
+  if (
+    cachedHeroBanners !== null &&
+    Date.now() - cachedHeroBannersAt < BANNER_CACHE_DURATION
+  ) {
+    return Promise.resolve(cachedHeroBanners);
+  }
+  if (heroBannersRequest) return heroBannersRequest;
 
-    api.get('/banners', { auth: false })
-      .then(({ data }) => {
-        if (!Array.isArray(data)) {
-          throw new Error('The banners API returned an invalid response.');
-        }
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
+  heroBannersRequest = api.get('/banners', {
+    auth: false,
+    signal: controller.signal,
+  })
+    .then(({ data }) => {
+      if (!Array.isArray(data)) {
+        throw new Error('The banners API returned an invalid response.');
+      }
 
-        const heroBanners = data.filter(
+      const banners = data
+        .filter(
           (banner) =>
             banner?.active === true &&
             banner.type === 'hero' &&
             typeof banner.image === 'string' &&
             banner.image,
-        );
+        )
+        .map((banner) => ({
+          id: banner.id,
+          tag: 'Sales & Services',
+          title: banner.title,
+          highlight: banner.subtitle,
+          desc: banner.description,
+          bgImage: getBackendAssetUrl(banner.image),
+          mobileImage: banner.mobile_image
+            ? getBackendAssetUrl(banner.mobile_image)
+            : '',
+          link: banner.link,
+        }));
+
+      cachedHeroBanners = banners;
+      cachedHeroBannersAt = Date.now();
+      return banners;
+    })
+    .finally(() => {
+      window.clearTimeout(timeoutId);
+      heroBannersRequest = null;
+    });
+
+  return heroBannersRequest;
+}
+
+const Hero = () => {
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [banners, setBanners] = useState(cachedHeroBanners ?? []);
+  const [bannerLoading, setBannerLoading] = useState(cachedHeroBanners === null);
+  const [bannerError, setBannerError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    getHeroBanners()
+      .then((heroBanners) => {
         if (active) {
-          setBanners(heroBanners.map((banner) => ({
-            id: banner.id,
-            tag: 'Sales & Services',
-            title: banner.title,
-            highlight: banner.subtitle,
-            desc: banner.description,
-            bgImage: getBackendAssetUrl(banner.image),
-            mobileImage: banner.mobile_image
-              ? getBackendAssetUrl(banner.mobile_image)
-              : '',
-            link: banner.link,
-          })));
+          setBanners(heroBanners);
           if (heroBanners.length === 0) {
             setBannerError('No active hero banners are available.');
+          } else {
+            setBannerError('');
           }
         }
       })
@@ -69,7 +107,7 @@ const Hero = () => {
   const slides = banners;
 
   return (
-    <section className="relative overflow-hidden bg-gray-900 h-[90vh] md:h-[600px] lg:h-[700px]">
+    <section className="relative h-[78svh] min-h-[500px] max-h-[700px] overflow-hidden bg-gray-900 md:h-[600px] md:min-h-0 md:max-h-none lg:h-[700px]">
       {slides.length > 0 ? (
         <Swiper
           modules={[Autoplay, Pagination, EffectFade]}
@@ -146,23 +184,23 @@ const Hero = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.55 }}
-                    className="hidden md:flex flex-col sm:flex-row items-center justify-start gap-4"
+                    className="mt-4 flex flex-col items-stretch justify-start gap-2 sm:flex-row sm:items-center sm:gap-3 md:mt-0 md:gap-4"
                   >
                     {slide.link && /^https?:\/\//i.test(slide.link) ? (
-                      <a href={slide.link} target="_blank" rel="noreferrer" className="w-full sm:w-auto px-8 py-4 bg-[#0c5940] hover:bg-[#094230] text-white rounded-full font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-[#0c5940]/40">
+                      <a href={slide.link} target="_blank" rel="noreferrer" className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0c5940] px-5 py-3 font-semibold text-white shadow-lg shadow-[#0c5940]/40 transition hover:bg-[#094230] sm:w-auto sm:px-7 sm:py-3.5">
                         Learn More <ArrowRight size={20} />
                       </a>
                     ) : (
-                      <Link to={slide.link || "/products"} className="w-full sm:w-auto px-8 py-4 bg-[#0c5940] hover:bg-[#094230] text-white rounded-full font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-[#0c5940]/40">
+                      <Link to={slide.link || "/products"} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0c5940] px-5 py-3 font-semibold text-white shadow-lg shadow-[#0c5940]/40 transition hover:bg-[#094230] sm:w-auto sm:px-7 sm:py-3.5">
                         {slide.link ? "Learn More" : "Explore Products"} <ArrowRight size={20} />
                       </Link>
                     )}
-                    <Link to="/contact" className="w-full sm:w-auto px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/30 text-white rounded-full font-semibold transition backdrop-blur-md flex items-center justify-center gap-2">
+                    <Link to="/contact" className="flex w-full items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 font-semibold text-white backdrop-blur-md transition hover:bg-white/20 sm:w-auto sm:px-7 sm:py-3.5">
                       <PlayCircle size={20} /> Get a Quote
                     </Link>
                     <button
                       onClick={() => setCatalogueOpen(true)}
-                      className="w-full sm:w-auto px-8 py-4 bg-amber-400 hover:bg-amber-300 text-gray-900 rounded-full font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/30"
+                      className="hidden items-center justify-center gap-2 rounded-full bg-amber-400 px-7 py-3.5 font-bold text-gray-900 shadow-lg shadow-amber-500/30 transition hover:bg-amber-300 md:flex"
                     >
                       <BookOpen size={20} /> Download Catalogue
                     </button>
@@ -183,6 +221,12 @@ const Hero = () => {
 
       <a
         href="#about-section"
+        onClick={(event) => {
+          event.preventDefault();
+          document
+            .getElementById("about-section")
+            ?.scrollIntoView({ behavior: "smooth" });
+        }}
         className="hidden md:flex absolute bottom-8 left-1/2 z-20 -translate-x-1/2 flex-col items-center gap-2 text-sm font-semibold uppercase tracking-[0.25em] text-white/90"
       >
         <span>Scroll Down</span>

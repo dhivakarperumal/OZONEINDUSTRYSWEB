@@ -30,6 +30,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import api from "../../api";
+import { GSTIN_PATTERN, normalizeGstin } from "../../utils/gstin.js";
 import DateFilter from "../DateFilter/DateFilter.jsx";
 import {
   DEFAULT_DATE_RANGE,
@@ -63,7 +64,7 @@ function customerPayload(form) {
     mobileNumber: form.mobileNumber.trim(),
     alternateMobileNumber: form.alternateMobileNumber.trim(),
     email: (form.email || "").trim(),
-    gstNumber: form.gstNumber.trim(),
+    gstNumber: normalizeGstin(form.gstNumber),
     fullAddress: form.fullAddress.trim(),
     doorNumber: form.doorNumber.trim(),
     streetName: form.streetName.trim(),
@@ -271,11 +272,18 @@ function DetailModal({ customer, onClose, onEdit, onCreateQuotation }) {
 }
 
 function CustomerFormModal({ customer, saving, onClose, onSubmit }) {
-  const [form, setForm] = useState(() => ({ ...initialForm, ...customer }));
+  const [form, setForm] = useState(() => ({
+    ...initialForm,
+    ...customer,
+    gstNumber: normalizeGstin(customer?.gstNumber || ""),
+  }));
   const [validationError, setValidationError] = useState("");
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    const value = name === "gstNumber"
+      ? normalizeGstin(event.target.value)
+      : event.target.value;
     setForm((previous) => ({ ...previous, [name]: value }));
   };
 
@@ -410,7 +418,10 @@ function CustomerFormModal({ customer, saving, onClose, onSubmit }) {
                   name="gstNumber"
                   value={form.gstNumber}
                   onChange={handleChange}
-                  maxLength={40}
+                  maxLength={15}
+                  pattern={GSTIN_PATTERN}
+                  title="Enter a valid 15-character GSTIN, or leave blank"
+                  autoCapitalize="characters"
                   className={inputClass}
                 />
               </label>

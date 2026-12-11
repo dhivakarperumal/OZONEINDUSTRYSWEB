@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { NavLink, Link } from "react-router-dom";
-import { ChevronDown, X, Phone, Mail, ArrowUpRight } from "lucide-react";
+import { X, Phone, Mail, ArrowUpRight } from "lucide-react";
 import { FaInstagram, FaFacebookF, FaYoutube } from "react-icons/fa";
 import PageContainer from "./PageContainer";
 
@@ -25,10 +25,6 @@ const navLinks = [
 
 const Navbar = () => {
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [productsOpen, setProductsOpen] = useState(false);
-  const [fitmentOpen, setFitmentOpen] = useState(false);
-  const productsRef = useRef();
-  const fitmentRef = useRef();
 
   // lock body scroll when menu open
   useEffect(() => {
@@ -36,23 +32,12 @@ const Navbar = () => {
     return () => { document.body.style.overflow = ""; };
   }, [mobileMenu]);
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (productsRef.current && !productsRef.current.contains(e.target)) setProductsOpen(false);
-      if (fitmentRef.current && !fitmentRef.current.contains(e.target)) setFitmentOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
   const closeMobile = () => {
     setMobileMenu(false);
-    setProductsOpen(false);
-    setFitmentOpen(false);
   };
 
   const navClass = ({ isActive }) =>
-    `px-3 py-2 text-sm font-semibold tracking-wide transition flex flex-col justify-center relative group ${
+    `group relative flex flex-col justify-center px-2 py-2 text-xs font-semibold tracking-wide transition xl:px-2.5 xl:text-sm ${
       isActive
         ? "text-[#0c5940] after:content-[''] after:absolute after:bottom-0 after:left-3 after:right-3 after:h-[2.5px] after:bg-[#0c5940]"
         : "text-gray-800 hover:text-[#0c5940] after:content-[''] after:absolute after:bottom-0 after:left-3 after:right-3 after:h-[2.5px] after:bg-[#0c5940] after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-300"
@@ -64,15 +49,15 @@ const Navbar = () => {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
-        className="sticky top-0 z-[60] w-full bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-sm py-2 md:py-3 border-b border-gray-100"
+        className="sticky top-0 z-[60] w-full border-b border-gray-100 bg-white/95 py-1.5 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 sm:py-2.5"
       >
         <PageContainer>
-          <div className="flex items-center justify-between relative">
+          <div className="relative flex items-center justify-between gap-3">
 
             {/* Logo */}
-            <div className="flex-1 lg:flex-none z-10">
+            <div className="z-10 shrink-0">
               <Link to="/" className="flex items-center" onClick={closeMobile}>
-                <img src="/logo.png" alt="Ozone Enterprises" className="h-10 md:h-12 object-contain" />
+                <img src="/logo.png" alt="Ozone Enterprises" className="h-9 object-contain sm:h-11" />
               </Link>
             </div>
 
@@ -81,7 +66,7 @@ const Navbar = () => {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center justify-center gap-1 lg:gap-2 xl:gap-4 w-max z-0"
+              className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 px-2 lg:flex xl:gap-1"
             >
               <NavLink to="/" className={navClass}>Home</NavLink>
               <NavLink to="/about" className={navClass}>About Us</NavLink>
@@ -96,10 +81,10 @@ const Navbar = () => {
               initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
-              className="hidden lg:block shrink-0 z-10"
+              className="z-10 hidden shrink-0 lg:block"
             >
               <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
-                <Link to="/contact" className="flex items-center gap-2 bg-[#0c5940] hover:bg-[#094230] text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition shadow-md">
+                <Link to="/contact" className="flex items-center gap-2 rounded-xl bg-[#0c5940] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#094230] xl:px-5">
                   Get a Quote
                 </Link>
               </motion.div>
@@ -113,10 +98,13 @@ const Navbar = () => {
               className="flex items-center lg:hidden z-10"
             >
               <motion.button
+                type="button"
                 whileTap={{ scale: 0.9 }}
                 onClick={() => setMobileMenu(!mobileMenu)}
-                className="flex items-center justify-center w-11 h-11 rounded-xl hover:bg-gray-50 transition"
-                aria-label="Toggle menu"
+                className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:bg-gray-50"
+                aria-label={mobileMenu ? "Close menu" : "Open menu"}
+                aria-expanded={mobileMenu}
+                aria-controls="mobile-navigation"
               >
                 {mobileMenu ? <X size={26} className="text-white" strokeWidth={2.5} /> : <SwooshMenuIcon />}
               </motion.button>
@@ -131,7 +119,7 @@ const Navbar = () => {
         initial={false}
         animate={{ opacity: mobileMenu ? 1 : 0 }}
         transition={{ duration: 0.3 }}
-        className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-400 lg:hidden ${
+        className={`fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm transition-opacity duration-400 lg:hidden ${
           mobileMenu ? "pointer-events-auto" : "pointer-events-none"
         }`}
         onClick={closeMobile}
@@ -139,7 +127,8 @@ const Navbar = () => {
 
       {/* Drawer */}
       <div
-        className={`fixed top-0 right-0 h-full w-full z-50 lg:hidden flex flex-col
+        id="mobile-navigation"
+        className={`fixed right-0 top-0 z-[80] flex h-full w-full flex-col shadow-2xl sm:w-[28rem] lg:hidden
           bg-linear-to-b from-[#081A59] via-[#0c2e50] to-[#0c5940]
           transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
           ${mobileMenu ? "translate-x-0" : "translate-x-full"}`}
@@ -154,7 +143,9 @@ const Navbar = () => {
             <img src="/logo.png" alt="Ozone" className="h-9 object-contain brightness-0 invert" />
           </Link>
           <button
+            type="button"
             onClick={closeMobile}
+            aria-label="Close navigation menu"
             className="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition"
           >
             <X size={18} />

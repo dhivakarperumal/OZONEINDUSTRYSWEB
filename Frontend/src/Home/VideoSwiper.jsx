@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Heading from "../Heading";
 import {
   FaHeart,
   FaCommentDots,
   FaShare,
   FaEllipsisH,
-  FaPlay,
 } from "react-icons/fa";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
@@ -28,15 +27,6 @@ export default function VideoSwiper() {
   const match = url.match(regExp);
   return match ? match[1] : url;
 };
-
-  const resolveMediaUrl = (url) => {
-    if (!url || typeof url !== 'string') return null;
-    if (url.startsWith('http') || url.startsWith('data:')) return url;
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
-    const cleanPath = url.replace(/\\/g, '/');
-    const finalPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-    return `${backendUrl}${finalPath}`;
-  };
 
   useEffect(() => {
     const fetchVideos = async () => {

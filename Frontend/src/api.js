@@ -1,4 +1,8 @@
-const backendUrl = (import.meta.env.VITE_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "");
+const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL?.trim();
+const backendUrl = (
+  configuredBackendUrl ||
+  (import.meta.env.DEV ? "" : window.location.origin)
+).replace(/\/+$/, "");
 const authTokenKey = "ozone.auth.token";
 
 class ApiError extends Error {
@@ -13,7 +17,7 @@ function getStoredToken() {
   return localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey);
 }
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
+async function request(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = {};
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
@@ -29,6 +33,7 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
       ...(body !== undefined
         ? { body: isFormData ? body : JSON.stringify(body) }
         : {}),
+      ...(signal ? { signal } : {}),
     },
   );
   const responseText = await response.text();

@@ -7,6 +7,7 @@ import {
   removeTemporaryMarketingUpload,
   verifyMarketingImage,
 } from "../middleware/marketingUpload.js";
+import { isValidGstin, normalizeGstin } from "../modules/gstinValidation.js";
 
 const profileFields = new Set([
   "businessName",
@@ -51,7 +52,7 @@ function validateProfile(body, userId) {
     businessName: 150,
     logoUrl: 500,
     address: 1000,
-    gstNo: 40,
+    gstNo: 15,
     tinNo: 40,
     cstNo: 40,
     website: 255,
@@ -82,6 +83,10 @@ function validateProfile(body, userId) {
   }
   if (profile.email && !emailPattern.test(profile.email)) {
     return { error: "Business email address is invalid." };
+  }
+  profile.gstNo = normalizeGstin(profile.gstNo);
+  if (profile.gstNo && !isValidGstin(profile.gstNo)) {
+    return { error: "GST number must be a valid 15-character GSTIN." };
   }
 
   const validityDays = body.validityDays === undefined ? 15 : body.validityDays;

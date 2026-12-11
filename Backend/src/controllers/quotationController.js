@@ -20,6 +20,7 @@ import {
   updateSavedQuotation as replaceSavedQuotation,
 } from "../modules/savedQuotationModule.js";
 import { validateQuotationImageFields } from "../modules/quotationImageValidation.js";
+import { isValidGstin, normalizeGstin } from "../modules/gstinValidation.js";
 import {
   removeTemporaryMarketingUpload,
   verifyMarketingImage,
@@ -107,7 +108,7 @@ function validateQuotation(body, profile) {
   const customerAddress = validateText(body.customerAddress, "Customer address", 1000);
   const customerMobile = validateText(body.customerMobile, "Customer mobile", 32);
   const customerEmail = validateText(body.customerEmail, "Customer email", 254);
-  const customerGstNo = validateText(body.customerGstNo, "Customer GST number", 40);
+  const customerGstNo = validateText(body.customerGstNo, "Customer GST number", 15);
   if (
     customerName.error ||
     customerAddress.error ||
@@ -126,6 +127,9 @@ function validateQuotation(body, profile) {
   }
   if (customerEmail.value && !emailPattern.test(customerEmail.value)) {
     return { error: "Customer email address is invalid." };
+  }
+  if (customerGstNo.value && !isValidGstin(customerGstNo.value)) {
+    return { error: "Customer GST number must be a valid 15-character GSTIN." };
   }
 
   const issueDate = body.issueDate;
@@ -196,7 +200,7 @@ function validateQuotation(body, profile) {
     customerAddress: customerAddress.value,
     customerMobile: customerMobile.value,
     customerEmail: customerEmail.value,
-    customerGstNo: customerGstNo.value,
+    customerGstNo: normalizeGstin(customerGstNo.value),
     quotationImageUrl: imageFields.quotationImageUrl,
     quotationImageUrls: imageFields.quotationImageUrls,
   };
@@ -317,6 +321,11 @@ export async function updateSavedQuotationStatusHandler(request, response) {
     })),
   );
   if (!quotation) return response.status(404).json({ message: "Quotation not found." });
+  if (quotation.status === "Completed" && body.status !== "Completed") {
+    return response.status(409).json({
+      message: "Completed quotations cannot be changed.",
+    });
+  }
   return response.json({ quotation });
 }
 
@@ -382,6 +391,16 @@ export async function createSavedQuotationHandler(request, response) {
 export async function updateSavedQuotationHandler(request, response) {
   const id = parseId(request.params.id);
   if (!id) return response.status(400).json({ message: "Quotation ID is invalid." });
+
+  const existingQuotation = await findSavedQuotation(request.auth.userId, id);
+  if (!existingQuotation) {
+    return response.status(404).json({ message: "Quotation not found." });
+  }
+  if (existingQuotation.status === "Completed") {
+    return response.status(409).json({
+      message: "Completed quotations cannot be edited.",
+    });
+  }
 
   const profile = await getDocumentProfile(request.auth.userId);
   const validation = validateQuotation(request.body, profile);

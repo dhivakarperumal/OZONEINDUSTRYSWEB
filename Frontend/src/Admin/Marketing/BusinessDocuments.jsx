@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import api, { getBackendAssetUrl } from "../../api";
 import QuotationPrint from "../Quotation/QuotationPrint";
+import { GSTIN_PATTERN, normalizeGstin } from "../../utils/gstin.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyItem = () => ({
@@ -158,6 +159,9 @@ function TextField({
   min,
   step,
   maxLength,
+  pattern,
+  title,
+  autoCapitalize,
   placeholder,
   wide = false,
 }) {
@@ -173,6 +177,9 @@ function TextField({
         min={min}
         step={step}
         maxLength={maxLength}
+        pattern={pattern}
+        title={title}
+        autoCapitalize={autoCapitalize}
         placeholder={placeholder}
         className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#08C98B] focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
       />
@@ -235,7 +242,16 @@ function BusinessProfileFields({
         <TextField label="Website" name="website" value={profile.website} onChange={onChange} />
         <TextField label="Primary mobile" name="phonePrimary" value={profile.phonePrimary} onChange={onChange} />
         <TextField label="Alternate mobile" name="phoneSecondary" value={profile.phoneSecondary} onChange={onChange} />
-        <TextField label="GST number" name="gstNo" value={profile.gstNo} onChange={onChange} />
+        <TextField
+          label="GST number"
+          name="gstNo"
+          value={profile.gstNo}
+          onChange={onChange}
+          maxLength={15}
+          pattern={GSTIN_PATTERN}
+          title="Enter a valid 15-character GSTIN, or leave blank"
+          autoCapitalize="characters"
+        />
         <TextField label="TIN number" name="tinNo" value={profile.tinNo} onChange={onChange} />
         <TextField label="CST number" name="cstNo" value={profile.cstNo} onChange={onChange} />
         <TextField label="Bank account number" name="bankAccountNo" value={profile.bankAccountNo} onChange={onChange} />
@@ -405,7 +421,10 @@ export default function BusinessDocuments({ startInCreate = false }) {
       ) || !Array.isArray(quoteResponse.data?.quotations)) {
         throw new Error("The business documents response was invalid.");
       }
-      const loadedProfile = profileResponse.data.profile;
+      const loadedProfile = {
+        ...profileResponse.data.profile,
+        gstNo: normalizeGstin(profileResponse.data.profile.gstNo || ""),
+      };
       setProfile(loadedProfile);
       setDocuments(
         isReceipt
@@ -633,7 +652,10 @@ export default function BusinessDocuments({ startInCreate = false }) {
   }, [profile, quotations, receiptForm]);
 
   const handleProfileChange = (event) => {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    const value = name === "gstNo"
+      ? normalizeGstin(event.target.value)
+      : event.target.value;
     setProfile((current) => ({
       ...current,
       [name]: ["validityDays", "cgstRate", "sgstRate"].includes(name)
@@ -652,7 +674,7 @@ export default function BusinessDocuments({ startInCreate = false }) {
       customerAddress: quotation.customerAddress || "",
       customerMobile: quotation.customerMobile || "",
       customerEmail: quotation.customerEmail || "",
-      customerGstNo: quotation.customerGstNo || "",
+      customerGstNo: normalizeGstin(quotation.customerGstNo || ""),
       technicianCharges: String(quotation.technicianCharges ?? 0),
       cgstRate: String(quotation.cgstRate ?? 0),
       sgstRate: String(quotation.sgstRate ?? 0),
@@ -780,7 +802,10 @@ export default function BusinessDocuments({ startInCreate = false }) {
   };
 
   const handleQuotationChange = (event) => {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    const value = name === "customerGstNo"
+      ? normalizeGstin(event.target.value)
+      : event.target.value;
     if (name === "customerMobile") {
       const previousAutoFill = autoFilledCustomerRef.current;
       if (previousAutoFill && value.trim() !== previousAutoFill.mobile) {
@@ -1277,7 +1302,17 @@ export default function BusinessDocuments({ startInCreate = false }) {
                       <TextField label="Customer name" name="customerName" value={quotationForm.customerName} onChange={handleQuotationChange} required maxLength={150} placeholder="Customer full name" />
                       <TextField label="Mobile number" name="customerMobile" value={quotationForm.customerMobile} onChange={handleQuotationChange} maxLength={32} placeholder="10-digit mobile" />
                       <TextField label="Email address" name="customerEmail" type="email" value={quotationForm.customerEmail} onChange={handleQuotationChange} maxLength={254} placeholder="customer@example.com" />
-                      <TextField label="Customer GST number" name="customerGstNo" value={quotationForm.customerGstNo} onChange={handleQuotationChange} maxLength={40} placeholder="Optional GSTIN" />
+                      <TextField
+                        label="Customer GST number"
+                        name="customerGstNo"
+                        value={quotationForm.customerGstNo}
+                        onChange={handleQuotationChange}
+                        maxLength={15}
+                        pattern={GSTIN_PATTERN}
+                        title="Enter a valid 15-character GSTIN, or leave blank"
+                        autoCapitalize="characters"
+                        placeholder="Optional GSTIN"
+                      />
                       {customerLookup.mobile === quotationForm.customerMobile.trim() &&
                         customerLookup.status !== "idle" && (
                           <p

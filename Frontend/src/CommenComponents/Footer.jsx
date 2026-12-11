@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
@@ -24,7 +24,7 @@ const Footer = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: "easeOut", delay: 0.1 }}
-      className="bg-[#021333] text-white pt-16 pb-12 "
+      className="bg-[#021333] pb-8 pt-12 text-white sm:pb-10 md:pb-12 md:pt-16"
     >
       <PageContainer>
 
@@ -34,7 +34,7 @@ const Footer = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-10 mb-12"
+          className="mb-10 flex flex-col items-start justify-between gap-8 lg:mb-12 lg:flex-row lg:items-center lg:gap-10"
         >
 
           {/* Left: Tailor-Made Solutions */}
