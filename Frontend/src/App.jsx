@@ -139,7 +139,7 @@ function App() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="flex flex-col min-h-screen"
+          className="flex min-h-screen min-w-0 flex-col"
         >
           <motion.div
             initial={{ opacity: 0, y: -12 }}
@@ -153,7 +153,7 @@ function App() {
 
           <ScrollToTop />
           <ScrollNavigator />
-          <main className="flex-grow relative">
+          <main className="relative min-w-0 flex-grow">
             <Outlet />
           </main>
 

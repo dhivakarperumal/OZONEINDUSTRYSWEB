@@ -1,4 +1,8 @@
-const backendUrl = (import.meta.env.VITE_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "");
+const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL?.trim();
+const backendUrl = (
+  configuredBackendUrl ||
+  (import.meta.env.DEV ? "" : window.location.origin)
+).replace(/\/+$/, "");
 const authTokenKey = "ozone.auth.token";
 
 class ApiError extends Error {

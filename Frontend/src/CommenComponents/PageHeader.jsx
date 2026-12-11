@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
 
@@ -11,12 +11,25 @@ const PageHeader = ({ title, subtitle, background }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
+    if (!ctx) return;
 
-    const particles = Array.from({ length: 55 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
+    let width = 0;
+    let height = 0;
+    const resizeCanvas = () => {
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    };
+    resizeCanvas();
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const particleCount = window.innerWidth < 640 ? 24 : 55;
+    const particles = Array.from({ length: particleCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
       r: Math.random() * 2 + 0.5,
       dx: (Math.random() - 0.5) * 0.4,
       dy: (Math.random() - 0.5) * 0.4,
@@ -25,7 +38,7 @@ const PageHeader = ({ title, subtitle, background }) => {
 
     let animId;
     const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, width, height);
       particles.forEach((p) => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -33,18 +46,26 @@ const PageHeader = ({ title, subtitle, background }) => {
         ctx.fill();
         p.x += p.dx;
         p.y += p.dy;
-        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+        if (p.x < 0 || p.x > width) p.dx *= -1;
+        if (p.y < 0 || p.y > height) p.dy *= -1;
       });
-      animId = requestAnimationFrame(draw);
+      if (!reducedMotion) animId = requestAnimationFrame(draw);
     };
+    const handleResize = () => {
+      resizeCanvas();
+      if (reducedMotion) draw();
+    };
+    window.addEventListener("resize", handleResize);
     draw();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animId);
+    };
   }, []);
 
   return (
     <div
-      className="relative w-full h-[220px] sm:h-[250px] md:h-[280px] flex items-center justify-center overflow-hidden"
+      className="relative flex min-h-[220px] w-full items-center justify-center overflow-hidden px-3 py-10 sm:min-h-[250px] sm:py-12 md:min-h-[280px] md:py-14"
       style={{
         backgroundImage: `url(${bgImage})`,
         backgroundSize: "cover",
@@ -57,7 +78,7 @@ const PageHeader = ({ title, subtitle, background }) => {
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
       {/* Animated particle canvas */}
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60" />
+      <canvas aria-hidden="true" ref={canvasRef} className="absolute inset-0 h-full w-full opacity-60" />
 
       {/* Left glowing vertical accent */}
       <div className="absolute left-0 top-0 h-full w-1.5 bg-gradient-to-b from-transparent via-[#0c5940] to-transparent"></div>
@@ -74,16 +95,16 @@ const PageHeader = ({ title, subtitle, background }) => {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-40 rounded-full bg-[var(--primary)] opacity-10 blur-3xl pointer-events-none"></div>
 
       {/* Main Content */}
-      <div className="relative z-10 text-center px-6 flex flex-col items-center gap-4">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-3 px-3 text-center sm:gap-4 sm:px-6">
 
         {/* Eyebrow badge */}
-        <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-md shadow-lg">
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 shadow-lg backdrop-blur-md sm:px-5">
           <span className="w-2 h-2 rounded-full bg-[#0c5940] animate-ping"></span>
           <span className="text-xs font-bold tracking-[0.2em] text-white/80 uppercase">Ozone Enterprises</span>
         </div>
 
         {/* Title with gradient highlight */}
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight drop-shadow-2xl">
+        <h1 className="break-words text-3xl font-black leading-tight tracking-tight text-white drop-shadow-2xl sm:text-4xl md:text-5xl lg:text-6xl">
           <span className="relative">
             {title}
             {/* Underline glow */}
@@ -93,13 +114,13 @@ const PageHeader = ({ title, subtitle, background }) => {
 
         {/* Subtitle */}
         {subtitle && (
-          <p className="text-sm sm:text-base text-gray-300 max-w-xl leading-relaxed">
+          <p className="max-w-xl text-xs leading-relaxed text-gray-300 sm:text-sm md:text-base">
             {subtitle}
           </p>
         )}
 
         {/* Breadcrumb pill */}
-        <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 backdrop-blur-md rounded-full px-5 py-2 text-sm text-gray-300 shadow-md mt-1">
+        <div className="mt-1 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs text-gray-300 shadow-md backdrop-blur-md sm:px-5 sm:text-sm">
           <Link to="/" className="flex items-center gap-1 hover:text-white transition-colors font-semibold text-white">
             <Home size={13} />
             Home

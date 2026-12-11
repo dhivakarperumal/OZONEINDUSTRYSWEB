@@ -2,7 +2,7 @@ import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
 import { upsertCustomerFromQuotationWithinTransaction } from "./customerModule.js";
 import { getExclusiveEndDate } from "./dateRange.js";
-import { allocateBusinessCode } from "./businessCodeModule.js";
+import { allocateQuotationReference } from "./quotationReference.js";
 
 function mapQuotation(row) {
   const quotationData = parseJsonValue(
@@ -129,18 +129,18 @@ export async function createSavedQuotation(
   try {
     await connection.beginTransaction();
     transactionStarted = true;
-    const businessCode = await allocateBusinessCode(
+    const quoteNumber = await allocateQuotationReference(
       connection,
       userId,
-      "quotation",
+      fields.issueDate,
     );
     const [result] = await connection.execute(
       `INSERT INTO saved_quotations
-        (user_id, quote_number, business_code, issue_date, customer_name, status, quotation_data)
-       VALUES (?, NULL, ?, ?, ?, 'Pending', ?)`,
+        (user_id, quote_number, issue_date, customer_name, status, quotation_data)
+       VALUES (?, ?, ?, ?, 'Pending', ?)`,
       [
         userId,
-        businessCode,
+        quoteNumber,
         fields.issueDate,
         fields.customerName,
         JSON.stringify({
@@ -149,16 +149,6 @@ export async function createSavedQuotation(
           profileSnapshot: profile,
         }),
       ],
-    );
-
-    const issueYear = Number(fields.issueDate.slice(0, 4));
-    const issueMonth = Number(fields.issueDate.slice(5, 7));
-    const fiscalYearStart = issueMonth >= 4 ? issueYear : issueYear - 1;
-    const quoteNumber =
-      `OE-N-${String(result.insertId).padStart(4, "0")}-${fiscalYearStart}-${fiscalYearStart + 1}`;
-    await connection.execute(
-      "UPDATE saved_quotations SET quote_number = ? WHERE id = ? AND user_id = ?",
-      [quoteNumber, result.insertId, userId],
     );
 
     const customerSyncStatus = await upsertCustomerFromQuotationWithinTransaction(
@@ -226,21 +216,15 @@ export async function copyLegacyQuotations(userId, quotations) {
       const quotationData = { ...quotation };
       delete quotationData.id;
       delete quotationData.createdAt;
-      const businessCode = await allocateBusinessCode(
-        connection,
-        userId,
-        "quotation",
-      );
 
       await connection.execute(
         `INSERT INTO saved_quotations
-          (user_id, quote_number, business_code, issue_date, customer_name,
+          (user_id, quote_number, issue_date, customer_name,
            quotation_data, source_quotation_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?)`,
         [
           userId,
           quotation.quoteNumber,
-          businessCode,
           quotation.issueDate,
           quotation.customerName,
           JSON.stringify(quotationData),
@@ -342,13 +326,18 @@ export async function updateSavedQuotationStatus(
     await connection.beginTransaction();
     transactionStarted = true;
     const [existingRows] = await connection.execute(
-      "SELECT id FROM saved_quotations WHERE id = ? AND user_id = ? LIMIT 1",
+      "SELECT id, status FROM saved_quotations WHERE id = ? AND user_id = ? LIMIT 1 FOR UPDATE",
       [id, userId],
     );
     if (!existingRows[0]) {
       await connection.rollback();
       transactionStarted = false;
       return null;
+    }
+    if (existingRows[0].status === "Completed") {
+      await connection.rollback();
+      transactionStarted = false;
+      return getSavedQuotation(userId, id);
     }
 
     const firstFollowUp = status === "Follow-up" ? followUps[0] : null;

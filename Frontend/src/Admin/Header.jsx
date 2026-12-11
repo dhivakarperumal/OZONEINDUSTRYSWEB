@@ -242,7 +242,7 @@ const Header = ({ onMenuClick }) => {
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-lg font-extrabold tracking-tight text-[#081A59] sm:text-xl">
+              <h1 className="truncate text-base font-extrabold tracking-tight text-[#081A59] sm:text-xl">
                 {getPageTitle()}
               </h1>
               <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200/80 sm:inline-flex">
@@ -262,7 +262,7 @@ const Header = ({ onMenuClick }) => {
             <div
               className={`flex items-center transition-all duration-300 ${
                 showSearch
-                  ? "mr-2 w-48 opacity-100 sm:w-72"
+                  ? "absolute right-0 top-full z-[100] mt-2 w-[calc(100vw-2rem)] max-w-72 rounded-2xl border border-slate-200 bg-white p-2 opacity-100 shadow-xl md:static md:mr-2 md:mt-0 md:w-72 md:max-w-none md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none"
                   : "pointer-events-none w-0 overflow-hidden opacity-0"
               }`}
             >
@@ -385,7 +385,7 @@ const Header = ({ onMenuClick }) => {
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 z-50 mt-3 w-80 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
+              <div className="absolute right-0 z-50 mt-3 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-[#08C98B]" />

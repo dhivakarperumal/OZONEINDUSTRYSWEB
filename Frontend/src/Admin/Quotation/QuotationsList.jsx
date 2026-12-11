@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import {
   CalendarDays,
-  ArrowRightLeft,
   CheckCircle2,
+  Download,
   Eye,
   FileText,
   LayoutGrid,
@@ -19,7 +21,6 @@ import {
   Sparkles,
   Trash2,
   X,
-  XCircle,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../api";
@@ -36,7 +37,7 @@ import {
 } from "./quotationImageUtils.js";
 
 const quotationStatuses = ["Pending", "Follow-up", "Converted", "Completed", "Cancelled"];
-const quotationStatusFilters = ["All", ...quotationStatuses];
+const quotationStatusFilters = ["All", "Pending", "Completed"];
 const quotationStatusTones = {
   Pending: "border-amber-200 bg-amber-50 text-amber-800 focus:border-amber-400",
   "Follow-up": "border-violet-200 bg-violet-50 text-violet-800 focus:border-violet-400",
@@ -44,6 +45,55 @@ const quotationStatusTones = {
   Completed: "border-emerald-200 bg-emerald-50 text-emerald-800 focus:border-emerald-400",
   Cancelled: "border-rose-200 bg-rose-50 text-rose-800 focus:border-rose-400",
 };
+
+function normalizePdfColors(document) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Could not prepare colors for the quotation PDF.");
+
+  const normalizedColors = new Map();
+  const normalizeColor = (color) => {
+    if (!normalizedColors.has(color)) {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = "#000";
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+      normalizedColors.set(
+        color,
+        `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`,
+      );
+    }
+    return normalizedColors.get(color);
+  };
+  const normalizeRules = (rules) => {
+    for (const rule of rules) {
+      if (rule.style) {
+        for (const property of Array.from(rule.style)) {
+          const value = rule.style.getPropertyValue(property);
+          if (value.includes("oklch(")) {
+            rule.style.setProperty(
+              property,
+              value.replace(/oklch\([^)]*\)/gi, normalizeColor),
+              rule.style.getPropertyPriority(property),
+            );
+          }
+        }
+      }
+      if (rule.cssRules) normalizeRules(rule.cssRules);
+    }
+  };
+
+  for (const stylesheet of document.styleSheets) {
+    if (
+      stylesheet.href &&
+      new URL(stylesheet.href, document.baseURI).origin !== document.location.origin
+    ) {
+      continue;
+    }
+    normalizeRules(stylesheet.cssRules);
+  }
+}
 
 function formatMoney(value) {
   return new Intl.NumberFormat("en-IN", {
@@ -65,14 +115,18 @@ function formatDate(value) {
 function StatusControl({ quotation, onChange, disabled = false }) {
   const status = quotation.status || "Pending";
   const currentStatusIndex = quotationStatuses.indexOf(status);
-  const statuses = quotationStatuses.slice(currentStatusIndex >= 0 ? currentStatusIndex : 0);
+  const statuses = status === "Completed"
+    ? [status]
+    : quotationStatuses.slice(currentStatusIndex >= 0 ? currentStatusIndex : 0);
+  const isLocked = disabled || status === "Completed";
   return (
     <select
       value={status}
       onChange={(event) => onChange(quotation, event.target.value)}
-      disabled={disabled}
+      disabled={isLocked}
+      title={status === "Completed" ? "Completed quotations cannot be changed" : undefined}
       aria-label={`Set status for ${quotation.quoteNumber}`}
-      className={`min-w-[132px] rounded-lg border px-2.5 py-1.5 text-xs font-bold outline-none transition disabled:cursor-wait disabled:opacity-60 ${
+      className={`min-w-[132px] rounded-lg border px-2.5 py-1.5 text-xs font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${
         quotationStatusTones[status] || quotationStatusTones.Pending
       }`}
     >
@@ -165,6 +219,9 @@ export default function QuotationsList() {
   const [viewMode, setViewMode] = useState("table");
   const [viewingQuotation, setViewingQuotation] = useState(null);
   const [printQuotation, setPrintQuotation] = useState(null);
+  const [downloadQuotation, setDownloadQuotation] = useState(null);
+  const [downloadingQuotationId, setDownloadingQuotationId] = useState(null);
+  const downloadRootRef = useRef(null);
   const [updatingStatusIds, setUpdatingStatusIds] = useState(() => new Set());
   const [cancellationTarget, setCancellationTarget] = useState(null);
   const [cancellationReason, setCancellationReason] = useState("");
@@ -196,6 +253,73 @@ export default function QuotationsList() {
     };
   }, [printQuotation]);
 
+  useEffect(() => {
+    if (!downloadQuotation) return undefined;
+    let active = true;
+
+    const downloadPdf = async () => {
+      try {
+        const element = downloadRootRef.current?.querySelector(".quotation-print");
+        if (!element) throw new Error("Quotation PDF content could not be loaded.");
+
+        const canvas = await html2canvas(element, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          onclone: (clonedDocument) => {
+            normalizePdfColors(clonedDocument);
+            const downloadRoot = clonedDocument.querySelector(
+              ".quotation-download-root",
+            );
+            if (!downloadRoot) {
+              throw new Error("Quotation PDF content could not be prepared.");
+            }
+            downloadRoot.style.opacity = "1";
+          },
+        });
+        if (!active) return;
+
+        const margin = 5;
+        const pageWidth = 210;
+        const imageWidth = pageWidth - margin * 2;
+        const imageHeight = imageWidth * (canvas.height / canvas.width);
+        const pageHeight = imageHeight + margin * 2;
+        const pdf = new jsPDF({
+          orientation: pageHeight >= pageWidth ? "portrait" : "landscape",
+          unit: "mm",
+          format: [pageWidth, pageHeight],
+        });
+        pdf.addImage(
+          canvas.toDataURL("image/png"),
+          "PNG",
+          margin,
+          margin,
+          imageWidth,
+          imageHeight,
+        );
+
+        const filename = String(downloadQuotation.quoteNumber || "quotation")
+          .replace(/[^A-Za-z0-9._-]/g, "_");
+        pdf.save(`${filename}.pdf`);
+      } catch (downloadError) {
+        if (active) {
+          toast.error(downloadError.message || "Could not download the quotation PDF.");
+        }
+      } finally {
+        if (active) {
+          setDownloadQuotation(null);
+          setDownloadingQuotationId(null);
+        }
+      }
+    };
+
+    const frame = window.requestAnimationFrame(() => void downloadPdf());
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [downloadQuotation]);
+
   const loadQuotations = useCallback(async () => {
     const requestId = ++quotationRequestId.current;
     setLoading(true);
@@ -219,44 +343,59 @@ export default function QuotationsList() {
     }
   }, [quotationDateRange]);
 
+  const preparePrintableQuotation = async (quotation) => {
+    let printableQuotation = quotation;
+    const { data: quotationData } = await api.get("/api/admin/quotations");
+    if (!Array.isArray(quotationData?.quotations)) {
+      throw new Error("The quotation image response was invalid.");
+    }
+    const imageMatch =
+      findLatestQuotationImages(
+        quotationData.quotations,
+        normalizeQuotationMobile(quotation.customerMobile),
+        quotation.customerName,
+        quotation.customerEmail,
+      ) ||
+      getUnambiguousQuotationImageFallback(quotationData.quotations);
+    if (imageMatch) {
+      printableQuotation = {
+        ...quotation,
+        quotationImageUrl: imageMatch.imageUrls[0],
+        quotationImageUrls: imageMatch.imageUrls,
+        quotationImageCustomerName: imageMatch.customerName,
+      };
+    }
+
+    const { data: profileData } = await api.get("/api/admin/document-profile");
+    if (!profileData?.profile || typeof profileData.profile !== "object") {
+      throw new Error("The business document profile response was invalid.");
+    }
+
+    return {
+      ...printableQuotation,
+      profileSnapshot: {
+        ...printableQuotation.profileSnapshot,
+        logoUrl: profileData.profile.logoUrl || "",
+      },
+    };
+  };
+
   const handlePrint = async (quotation) => {
     try {
-      let printableQuotation = quotation;
-      const { data: quotationData } = await api.get("/api/admin/quotations");
-      if (!Array.isArray(quotationData?.quotations)) {
-        throw new Error("The quotation image response was invalid.");
-      }
-      const imageMatch =
-        findLatestQuotationImages(
-          quotationData.quotations,
-          normalizeQuotationMobile(quotation.customerMobile),
-          quotation.customerName,
-          quotation.customerEmail,
-        ) ||
-        getUnambiguousQuotationImageFallback(quotationData.quotations);
-      if (imageMatch) {
-        printableQuotation = {
-          ...quotation,
-          quotationImageUrl: imageMatch.imageUrls[0],
-          quotationImageUrls: imageMatch.imageUrls,
-          quotationImageCustomerName: imageMatch.customerName,
-        };
-      }
-
-      const { data: profileData } = await api.get("/api/admin/document-profile");
-      if (!profileData?.profile || typeof profileData.profile !== "object") {
-        throw new Error("The business document profile response was invalid.");
-      }
-
-      setPrintQuotation({
-        ...printableQuotation,
-        profileSnapshot: {
-          ...printableQuotation.profileSnapshot,
-          logoUrl: profileData.profile.logoUrl || "",
-        },
-      });
+      setPrintQuotation(await preparePrintableQuotation(quotation));
     } catch (requestError) {
-      toast.error(requestError.message || "Could not load the business logo.");
+      toast.error(requestError.message || "Could not load the quotation for printing.");
+    }
+  };
+
+  const handleDownload = async (quotation) => {
+    if (downloadingQuotationId !== null) return;
+    setDownloadingQuotationId(quotation.id);
+    try {
+      setDownloadQuotation(await preparePrintableQuotation(quotation));
+    } catch (requestError) {
+      setDownloadingQuotationId(null);
+      toast.error(requestError.message || "Could not prepare the quotation PDF.");
     }
   };
 
@@ -368,6 +507,7 @@ export default function QuotationsList() {
   ) => {
     if (
       !quotationStatuses.includes(status) ||
+      quotation.status === "Completed" ||
       (status === (quotation.status || "Pending") && status !== "Follow-up")
     ) {
       return false;
@@ -502,24 +642,6 @@ export default function QuotationsList() {
       dotClass: "bg-amber-200",
     },
     {
-      status: "Follow-up",
-      label: "Follow-up",
-      badge: "Scheduled",
-      icon: CalendarDays,
-      cardBg: "from-[#4C1D95] via-[#6D28D9] to-[#A78BFA] border-violet-300/30 shadow-violet-950/20",
-      glowClass: "bg-violet-200/30",
-      dotClass: "bg-violet-200",
-    },
-    {
-      status: "Converted",
-      label: "Converted",
-      badge: "Converted",
-      icon: ArrowRightLeft,
-      cardBg: "from-[#0C4A6E] via-[#0369A1] to-[#38B6FF] border-sky-200/35 shadow-sky-950/20",
-      glowClass: "bg-white/25",
-      dotClass: "bg-sky-200",
-    },
-    {
       status: "Completed",
       label: "Completed",
       badge: "Completed",
@@ -528,19 +650,10 @@ export default function QuotationsList() {
       glowClass: "bg-emerald-200/30",
       dotClass: "bg-[#6EE7B7]",
     },
-    {
-      status: "Cancelled",
-      label: "Cancelled",
-      badge: "Cancelled",
-      icon: XCircle,
-      cardBg: "from-[#881337] via-[#BE123C] to-[#FB7185] border-rose-300/30 shadow-rose-950/20",
-      glowClass: "bg-rose-200/30",
-      dotClass: "bg-rose-200",
-    },
   ].map((card) => ({
     ...card,
-    value: statusCounts[card.status].toLocaleString("en-IN"),
-    subtitle: `${formatMoney(statusAmounts[card.status])} total amount`,
+    count: statusCounts[card.status].toLocaleString("en-IN"),
+    amount: formatMoney(statusAmounts[card.status]),
     onClick: () => changeStatusFilter(card.status),
     selected: statusFilter === card.status,
   }));
@@ -670,12 +783,14 @@ export default function QuotationsList() {
 
                   <div className="mt-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
-                      {card.label}
+                      Total amount
                     </p>
                     <p className="mt-1 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
-                      {card.value}
+                      {card.amount}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-white/75">{card.subtitle}</p>
+                    <p className="mt-2 text-[11px] font-semibold text-white/75">
+                      {card.label} · {card.count} quotation{card.count === "1" ? "" : "s"}
+                    </p>
                   </div>
                 </button>
               );
@@ -883,15 +998,28 @@ export default function QuotationsList() {
                       <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
                       View
                     </button>
-                    <Link
-                      to={`/admin/quote?edit=${quotation.id}`}
-                      state={{ quotation }}
-                      aria-label={`Edit ${quotation.quoteNumber}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
-                    >
-                      <Pencil className="h-3.5 w-3.5 text-violet-600" />
-                      Edit
-                    </Link>
+                    {quotation.status !== "Completed" ? (
+                      <Link
+                        to={`/admin/quote?edit=${quotation.id}`}
+                        state={{ quotation }}
+                        aria-label={`Edit ${quotation.quoteNumber}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-violet-600" />
+                        Edit
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="Completed quotations cannot be edited"
+                        aria-label={`Edit disabled for ${quotation.quoteNumber}`}
+                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-400 opacity-70"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handlePrint(quotation)}
@@ -900,6 +1028,21 @@ export default function QuotationsList() {
                     >
                       <Printer className="h-3.5 w-3.5 text-[#059669]" />
                       Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownload(quotation)}
+                      disabled={downloadingQuotationId !== null}
+                      aria-label={`Download ${quotation.quoteNumber} PDF`}
+                      title={`Download ${quotation.quoteNumber}.pdf`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {downloadingQuotationId === quotation.id ? (
+                        <LoaderCircle className="h-3.5 w-3.5 animate-spin text-sky-600" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5 text-sky-600" />
+                      )}
+                      Download
                     </button>
                     <button
                       type="button"
@@ -959,11 +1102,6 @@ export default function QuotationsList() {
                         <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#081A59]">
                           {quotation.quoteNumber}
                         </span>
-                        {quotation.businessCode && (
-                          <p className="mt-1 font-mono text-[10px] font-semibold text-emerald-700">
-                            {quotation.businessCode}
-                          </p>
-                        )}
                       </td>
                       <td className="px-4 py-4">
                         <p className="font-bold text-[#081A59]">{quotation.customerName}</p>
@@ -1007,16 +1145,29 @@ export default function QuotationsList() {
                             <Eye className="h-3.5 w-3.5 text-[#38B6FF]" />
                             View
                           </button>
-                          <Link
-                            to={`/admin/quote?edit=${quotation.id}`}
-                            state={{ quotation }}
-                            title="Edit quotation"
-                            aria-label={`Edit ${quotation.quoteNumber}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
-                          >
-                            <Pencil className="h-3.5 w-3.5 text-violet-600" />
-                            Edit
-                          </Link>
+                          {quotation.status !== "Completed" ? (
+                            <Link
+                              to={`/admin/quote?edit=${quotation.id}`}
+                              state={{ quotation }}
+                              title="Edit quotation"
+                              aria-label={`Edit ${quotation.quoteNumber}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-violet-300 hover:bg-violet-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-violet-600" />
+                              Edit
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title="Completed quotations cannot be edited"
+                              aria-label={`Edit disabled for ${quotation.quoteNumber}`}
+                              className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-400 opacity-70"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void handlePrint(quotation)}
@@ -1026,6 +1177,21 @@ export default function QuotationsList() {
                           >
                             <Printer className="h-3.5 w-3.5 text-[#059669]" />
                             Print
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDownload(quotation)}
+                            disabled={downloadingQuotationId !== null}
+                            title={`Download ${quotation.quoteNumber}.pdf`}
+                            aria-label={`Download ${quotation.quoteNumber} PDF`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#081A59] transition hover:border-sky-300 hover:bg-sky-50 disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {downloadingQuotationId === quotation.id ? (
+                              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-sky-600" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5 text-sky-600" />
+                            )}
+                            Download
                           </button>
                           <button
                             type="button"
@@ -1248,6 +1414,19 @@ export default function QuotationsList() {
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDownload(viewingQuotation)}
+                disabled={downloadingQuotationId !== null}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-4 py-2 text-xs font-bold text-sky-800 transition hover:bg-sky-50 disabled:cursor-wait disabled:opacity-60"
+              >
+                {downloadingQuotationId === viewingQuotation.id ? (
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                Download PDF
               </button>
               <button
                 type="button"
@@ -1491,6 +1670,16 @@ export default function QuotationsList() {
       )}
 
       {printQuotation && <QuotationPrint quotation={printQuotation} />}
+      {downloadQuotation && (
+        <div
+          ref={downloadRootRef}
+          aria-hidden="true"
+          className="quotation-download-root pointer-events-none fixed left-0 top-0 bg-white"
+          style={{ width: "194mm", opacity: 0 }}
+        >
+          <QuotationPrint quotation={downloadQuotation} preview />
+        </div>
+      )}
     </>
   );
 }

@@ -27,6 +27,8 @@ import PageHeader from "../CommenComponents/PageHeader";
 // 4. Go to Account → API Keys → paste your Public Key below
 const EMAILJS_SERVICE_ID = "service_v0zovjm";
 const EMAILJS_TEMPLATE_ID = "template_u8r3kha";
+const EMAILJS_PUBLIC_KEY = "4hcGirIm9Zp7LTKFV";
+emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FadeIn = ({ children, delay = 0, className = "" }) => {

@@ -85,9 +85,6 @@ const ServiceSwiper = () => {
                         // remove default pagination dots
                         loop={services.length >= 4}
                         spaceBetween={30}
-                        // improve slide rendering and updates
-                        preloadImages={true}
-                        lazy={false}
                         observer={true}
                         observeParents={true}
                         watchSlidesProgress={true}

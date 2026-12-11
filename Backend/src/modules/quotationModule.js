@@ -1,6 +1,6 @@
 import { database } from "../config/database.js";
 import { parseJsonValue } from "./businessDocumentUtils.js";
-import { allocateBusinessCode } from "./businessCodeModule.js";
+import { allocateQuotationReference } from "./quotationReference.js";
 
 const quotationColumns = `
   q.id,
@@ -184,15 +184,21 @@ export async function createQuotation(userId, fields, calculation, profile) {
   try {
     await connection.beginTransaction();
     transactionStarted = true;
+    const quoteNumber = await allocateQuotationReference(
+      connection,
+      userId,
+      fields.issueDate,
+    );
     const [result] = await connection.execute(
       `INSERT INTO quotation_pdf_preview
         (user_id, quote_number, issue_date, valid_days, customer_name,
          customer_address, customer_mobile, customer_email, customer_gst_no,
          quotation_image_url, quotation_image_urls, profile_snapshot, subtotal, technician_charges, cgst_rate, cgst_amount,
          sgst_rate, sgst_amount, round_off, total_amount, amount_in_words)
-       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
+        quoteNumber,
         fields.issueDate,
         fields.validDays,
         fields.customerName,
@@ -213,21 +219,6 @@ export async function createQuotation(userId, fields, calculation, profile) {
         calculation.totalAmount,
         calculation.amountInWords,
       ],
-    );
-
-    const issueYear = Number(fields.issueDate.slice(0, 4));
-    const issueMonth = Number(fields.issueDate.slice(5, 7));
-    const fiscalYearStart = issueMonth >= 4 ? issueYear : issueYear - 1;
-    const quoteNumber =
-      `OE-${String(result.insertId).padStart(4, "0")}-${fiscalYearStart}-${fiscalYearStart + 1}`;
-    const businessCode = await allocateBusinessCode(
-      connection,
-      userId,
-      "quotation",
-    );
-    await connection.execute(
-      "UPDATE quotation_pdf_preview SET quote_number = ?, business_code = ? WHERE id = ? AND user_id = ?",
-      [quoteNumber, businessCode, result.insertId, userId],
     );
 
     for (const item of calculation.items) {

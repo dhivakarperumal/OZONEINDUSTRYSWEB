@@ -9,7 +9,7 @@ const AdminLayout = () => {
   const mainPadding =
     pathname === "/admin/tack-orders"
       ? "p-2"
-      : "p-4 sm:p-6 lg:p-8";
+      : "p-3 sm:p-5 lg:p-7";
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -29,7 +29,7 @@ const AdminLayout = () => {
   }, []);
 
   return (
-    <div className="admin-root flex min-h-screen bg-[#F4F7FB] text-slate-900">
+    <div className="admin-root flex min-h-screen min-w-0 bg-[#F4F7FB] text-slate-900">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -44,14 +44,14 @@ const AdminLayout = () => {
       >
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
-        <main className={`admin-main flex-1 overflow-y-auto ${mainPadding}`}>
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main className={`admin-main min-w-0 flex-1 overflow-y-auto ${mainPadding}`}>
+          <div className="mx-auto w-full min-w-0 max-w-[1440px]">
             <Outlet />
           </div>
         </main>
 
         {!hideFooter && (
-          <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-6 py-4 backdrop-blur-sm">
+          <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-4 py-3 backdrop-blur-sm sm:px-6 sm:py-4">
             <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-2 text-xs font-medium text-slate-500 sm:flex-row">
               <span>
                 © {new Date().getFullYear()} Ozone Enterprises. Admin Workspace.

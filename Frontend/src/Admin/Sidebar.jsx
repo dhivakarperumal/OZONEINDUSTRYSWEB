@@ -15,12 +15,10 @@ import {
   ShieldCheck,
   Tags,
   FileText,
-  Phone,
   List,
   Clock3,
   ArrowLeftRight,
   CheckCircle2,
-  XCircle,
   Users,
   Star,
   Megaphone,
@@ -49,8 +47,7 @@ const navSections = [
           { path: "/admin/quotations?status=Pending", label: "Pending Quotations", icon: Clock3 },
           { path: "/admin/quotations?status=Converted", label: "Converted Quotations", icon: ArrowLeftRight },
           { path: "/admin/quotations?status=Completed", label: "Completed Quotations", icon: CheckCircle2 },
-          { path: "/admin/quotations?status=Cancelled", label: "Cancelled Quotations", icon: XCircle },
-          
+
           // { path: "/admin/contact?from=sales", label: "Contact Sales", icon: Phone },
         ],
       },
