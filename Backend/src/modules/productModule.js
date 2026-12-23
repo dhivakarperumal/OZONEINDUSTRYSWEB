@@ -153,7 +153,7 @@ export async function listPublicProducts() {
     `SELECT ${publicProductFields}
      FROM products
      WHERE is_active = 1 AND product_id IS NOT NULL
-     ORDER BY id DESC`,
+     ORDER BY id ASC`,
   );
   const [categoryRows] = await database.execute(
     "SELECT DISTINCT category FROM products WHERE is_active = 1 AND product_id IS NOT NULL ORDER BY category",
