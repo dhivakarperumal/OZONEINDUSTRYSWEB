@@ -1,5 +1,6 @@
 import {
   getCurrentUser,
+  changeCurrentUserPassword,
   loginUser as authenticateUser,
   listCustomerUsers,
   registerUser as createUser,
@@ -167,4 +168,34 @@ export async function patchMe(request, response) {
     if (handleConflict(error, response)) return;
     throw error;
   }
+}
+
+export async function changePassword(request, response) {
+  const body = request.body;
+  if (!isObject(body)) {
+    return response.status(400).json({ message: "A JSON object is required." });
+  }
+
+  const { currentPassword, newPassword } = body;
+  if (typeof currentPassword !== "string" || !currentPassword) {
+    return response.status(400).json({ message: "Current password is required." });
+  }
+  if (
+    typeof newPassword !== "string" ||
+    newPassword.length < 8 ||
+    Buffer.byteLength(newPassword, "utf8") > 72
+  ) {
+    return response.status(400).json({ message: "New password must be 8 to 72 bytes." });
+  }
+
+  const changed = await changeCurrentUserPassword(
+    request.auth.userId,
+    currentPassword,
+    newPassword,
+  );
+  if (!changed) {
+    return response.status(401).json({ message: "Current password is incorrect." });
+  }
+
+  return response.json({ message: "Password updated successfully." });
 }
