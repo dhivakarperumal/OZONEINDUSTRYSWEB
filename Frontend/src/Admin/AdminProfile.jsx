@@ -112,7 +112,10 @@ function AdminProfile() {
     }
   };
 
-  const displayName = user?.name || user?.username || "Admin";
+  const displayName =
+    user?.name === "Ozoneent Erprises"
+      ? "Ozone Enterprises"
+      : user?.name || user?.username || "Admin";
   const displayRole = user?.role
     ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
     : "Administrator";
