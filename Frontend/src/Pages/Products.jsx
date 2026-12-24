@@ -290,8 +290,11 @@ export default function Products() {
               <main className={`flex-grow transition-all duration-300 ${showFilters ? "lg:w-3/4" : "lg:w-full"}`}>
                 <div className="mb-6 flex justify-between items-center text-sm text-gray-500">
                   <span>
-                    Showing {filteredProducts.length === 0 ? 0 : startIndex + 1}-
-                    {Math.min(startIndex + itemsPerPage, filteredProducts.length)} of {filteredProducts.length} results
+                    {loading
+                      ? "Loading products..."
+                      : productsError
+                        ? "Products unavailable"
+                        : `Showing ${filteredProducts.length === 0 ? 0 : startIndex + 1}-${Math.min(startIndex + itemsPerPage, filteredProducts.length)} of ${filteredProducts.length} results`}
                   </span>
                   {activeCategory !== "All" && (
                     <span className="bg-gray-100 px-3 py-1 rounded-full text-gray-700">
@@ -417,6 +420,28 @@ export default function Products() {
                       </div>
                     )}
                   </>
+                ) : loading ? (
+                  <div
+                    role="status"
+                    aria-label="Loading products"
+                    className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${showFilters ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"}`}
+                  >
+                    <span className="sr-only">Loading products...</span>
+                    {Array.from({ length: itemsPerPage }, (_, index) => (
+                      <div
+                        key={index}
+                        className="animate-pulse overflow-hidden rounded-2xl border border-gray-100 bg-white"
+                      >
+                        <div className="h-62 bg-gray-200" />
+                        <div className="space-y-3 p-5">
+                          <div className="h-3 w-1/3 rounded bg-gray-200" />
+                          <div className="h-5 w-3/4 rounded bg-gray-200" />
+                          <div className="h-4 rounded bg-gray-200" />
+                          <div className="h-4 w-5/6 rounded bg-gray-200" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 ) : (
                   <div className="text-center py-24 bg-white rounded-2xl border border-gray-100 shadow-sm">
                     <Filter className="w-12 h-12 text-gray-300 mx-auto mb-4" />

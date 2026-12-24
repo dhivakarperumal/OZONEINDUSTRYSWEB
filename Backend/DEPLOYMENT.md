@@ -12,7 +12,9 @@
 
 ## Domain routing
 
-The Node application serves the API, `/banners`, `/videos`, and `/uploads`; the Vite development proxy is not used in production. Configure the domain's Apache/Passenger routing so requests for all four path groups reach this application and are not rewritten to the frontend SPA's `index.html`. The frontend may continue serving other paths normally. cPanel's Application URL and the site's existing `.htaccess` rules determine this routing; coordinate with GoDaddy support if the account does not allow path-based Passenger routing. Verify that each path returns API/media content rather than the frontend HTML after deploying.
+The Node application serves the API, `/banners`, `/videos`, and `/uploads`; the Vite development proxy is not used in production. Configure the domain's Apache/Passenger routing so requests for all four path groups reach this application and are not rewritten to the frontend SPA's `index.html`. The frontend should serve the built app at `/`; its page routes are URL fragments and do not need server-side routing. cPanel's Application URL and the site's existing `.htaccess` rules determine this routing; coordinate with GoDaddy support if the account does not allow path-based Passenger routing. Verify that each path returns API/media content rather than the frontend HTML after deploying.
+
+The frontend uses hash-based routes, such as `https://example.com/#/products`. The browser sends only `/` to the server when opening or refreshing one of these routes, so the server does not need SPA fallback rules for frontend pages. Do not use clean frontend paths such as `/products` unless the web server is configured to redirect or rewrite them to the frontend entry point.
 
 ## Environment variables
 
